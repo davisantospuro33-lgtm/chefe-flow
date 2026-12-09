@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as PainelRouteImport } from './routes/painel'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as DescobrirRouteImport } from './routes/descobrir'
 import { Route as AcompanharRouteImport } from './routes/acompanhar'
 import { Route as IndexRouteImport } from './routes/index'
@@ -29,6 +30,11 @@ import { Route as ApiPublicQuickReplyRouteImport } from './routes/api/public/qui
 const PainelRoute = PainelRouteImport.update({
   id: '/painel',
   path: '/painel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DescobrirRoute = DescobrirRouteImport.update({
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
   '/descobrir': typeof DescobrirRoute
+  '/login': typeof LoginRoute
   '/painel': typeof PainelRouteWithChildren
   '/painel/agenda': typeof PainelAgendaRoute
   '/painel/avaliacoes': typeof PainelAvaliacoesRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
   '/descobrir': typeof DescobrirRoute
+  '/login': typeof LoginRoute
   '/painel/agenda': typeof PainelAgendaRoute
   '/painel/avaliacoes': typeof PainelAvaliacoesRoute
   '/painel/configuracoes': typeof PainelConfiguracoesRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
   '/descobrir': typeof DescobrirRoute
+  '/login': typeof LoginRoute
   '/painel': typeof PainelRouteWithChildren
   '/painel/agenda': typeof PainelAgendaRoute
   '/painel/avaliacoes': typeof PainelAvaliacoesRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acompanhar'
     | '/descobrir'
+    | '/login'
     | '/painel'
     | '/painel/agenda'
     | '/painel/avaliacoes'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acompanhar'
     | '/descobrir'
+    | '/login'
     | '/painel/agenda'
     | '/painel/avaliacoes'
     | '/painel/configuracoes'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acompanhar'
     | '/descobrir'
+    | '/login'
     | '/painel'
     | '/painel/agenda'
     | '/painel/avaliacoes'
@@ -221,6 +233,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AcompanharRoute: typeof AcompanharRoute
   DescobrirRoute: typeof DescobrirRoute
+  LoginRoute: typeof LoginRoute
   PainelRoute: typeof PainelRouteWithChildren
   ApiPublicQuickReplyRoute: typeof ApiPublicQuickReplyRoute
 }
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       path: '/painel'
       fullPath: '/painel'
       preLoaderRoute: typeof PainelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/descobrir': {
@@ -377,6 +397,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AcompanharRoute: AcompanharRoute,
   DescobrirRoute: DescobrirRoute,
+  LoginRoute: LoginRoute,
   PainelRoute: PainelRouteWithChildren,
   ApiPublicQuickReplyRoute: ApiPublicQuickReplyRoute,
 }

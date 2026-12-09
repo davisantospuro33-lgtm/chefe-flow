@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Play, Scissors, Plus, Minus, Clock, RotateCcw, Users, Inbox, Check, X, MessageCircle, User, ImagePlus, Trash2, Upload, Cpu, Film, Radar, Sparkles } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useChefeStore, type ChefeStatus } from "@/lib/chefe-store";
+import { PinLock } from "@/components/chefe/PinLock";
 import { GradientAvatar } from "@/components/chefe/GradientAvatar";
 import { ShareButton } from "@/components/chefe/ShareButton";
 import { ConfigAI } from "@/components/chefe/ConfigAI";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/painel/")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: Painel,
+  component: PainelWithLegacyGate,
 });
 
 const statuses: ChefeStatus[] = ["available", "busy", "break", "closed"];
@@ -34,6 +35,21 @@ const statusMeta: Record<ChefeStatus, { label: string; emoji: string }> = {
   break: { label: "Pausa", emoji: "🟡" },
   closed: { label: "Encerrado", emoji: "🔴" },
 };
+
+/**
+ * Visão geral legada. O PinLock aqui é o gate LEGADO da ORDEM 08 (o casco
+ * `/painel` passou a usar o ProfessionalAuthGate na ORDEM 09): até a
+ * migração de identidade ser aplicada e o primeiro profissional ser
+ * vinculado, a página legada continua exigindo o PIN — provisório, marcado
+ * como tal, nunca tratado como autenticação profissional segura.
+ */
+function PainelWithLegacyGate() {
+  return (
+    <PinLock>
+      <Painel />
+    </PinLock>
+  );
+}
 
 function Painel() {
   const [tab, setTab] = useState<Tab>("operacao");

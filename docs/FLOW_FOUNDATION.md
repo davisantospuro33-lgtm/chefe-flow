@@ -65,5 +65,7 @@ para não poluir o diff; a formatação dele é dívida pré-existente.
 
 ## Próximo bloco
 
-Autenticação profissional segura → identidade multi-profissional →
-catálogo real de serviços → conexão painel ↔ vitrine (Fases A–C).
+ORDEM 09 — autenticação profissional segura e identidade multi-profissional:
+`docs/AUTH_IDENTITY.md` (gate do painel com Supabase Auth, contexto de
+acesso validado no servidor, migração de identidade preparada, PIN legado
+como transição). Reconciliação da ORDEM 08: `docs/ORDEM08_RECONCILIATION.md`.
