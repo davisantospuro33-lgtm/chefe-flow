@@ -14,6 +14,9 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "sonner";
 import { useChefeStore } from "@/lib/chefe-store";
 import { ensureServiceWorker } from "@/lib/push-client";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { useTheme } from "@/components/theme/useTheme";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 function NotFoundComponent() {
   return (
@@ -86,16 +89,36 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "CHEFE" },
       { name: "mobile-web-app-capable", content: "yes" },
       { title: "CHEFE — Barbearia Inteligente em Tempo Real" },
-      { name: "description", content: "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização." },
+      {
+        name: "description",
+        content:
+          "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização.",
+      },
       { name: "author", content: "CHEFE" },
       { property: "og:title", content: "CHEFE — Barbearia Inteligente em Tempo Real" },
-      { property: "og:description", content: "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização." },
+      {
+        property: "og:description",
+        content:
+          "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "CHEFE — Barbearia Inteligente em Tempo Real" },
-      { name: "twitter:description", content: "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72b24805-dbfd-4114-9e01-0f7b05e254a6/id-preview-f87b931a--30acd831-4f2c-4d32-b3e1-ed8b9e3ddd63.lovable.app-1783430188875.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72b24805-dbfd-4114-9e01-0f7b05e254a6/id-preview-f87b931a--30acd831-4f2c-4d32-b3e1-ed8b9e3ddd63.lovable.app-1783430188875.png" },
+      {
+        name: "twitter:description",
+        content:
+          "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72b24805-dbfd-4114-9e01-0f7b05e254a6/id-preview-f87b931a--30acd831-4f2c-4d32-b3e1-ed8b9e3ddd63.lovable.app-1783430188875.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/72b24805-dbfd-4114-9e01-0f7b05e254a6/id-preview-f87b931a--30acd831-4f2c-4d32-b3e1-ed8b9e3ddd63.lovable.app-1783430188875.png",
+      },
     ],
     links: [
       {
@@ -128,9 +151,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className="dark">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
+        {/* Script anti-flash: aplica a classe light/dark em <html> antes
+            da primeira pintura; o ThemeProvider assume a partir daí. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -138,6 +164,11 @@ function RootShell({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
+}
+
+function ThemedToaster() {
+  const { resolved } = useTheme();
+  return <Toaster position="top-center" theme={resolved} closeButton />;
 }
 
 function RootComponent() {
@@ -153,9 +184,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster position="top-center" theme="dark" richColors closeButton />
+      <ThemeProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <ThemedToaster />
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

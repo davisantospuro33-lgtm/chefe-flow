@@ -10,7 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as PainelRouteImport } from './routes/painel'
+import { Route as DescobrirRouteImport } from './routes/descobrir'
+import { Route as AcompanharRouteImport } from './routes/acompanhar'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PainelIndexRouteImport } from './routes/painel/index'
+import { Route as PainelSolicitacoesRouteImport } from './routes/painel/solicitacoes'
+import { Route as PainelServicosRouteImport } from './routes/painel/servicos'
+import { Route as PainelPublicacoesRouteImport } from './routes/painel/publicacoes'
+import { Route as PainelPortfolioRouteImport } from './routes/painel/portfolio'
+import { Route as PainelPerfilRouteImport } from './routes/painel/perfil'
+import { Route as PainelHorariosRouteImport } from './routes/painel/horarios'
+import { Route as PainelFilaRouteImport } from './routes/painel/fila'
+import { Route as PainelConfiguracoesRouteImport } from './routes/painel/configuracoes'
+import { Route as PainelAvaliacoesRouteImport } from './routes/painel/avaliacoes'
+import { Route as PainelAgendaRouteImport } from './routes/painel/agenda'
 import { Route as ApiPublicQuickReplyRouteImport } from './routes/api/public/quick-reply'
 
 const PainelRoute = PainelRouteImport.update({
@@ -18,10 +31,75 @@ const PainelRoute = PainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DescobrirRoute = DescobrirRouteImport.update({
+  id: '/descobrir',
+  path: '/descobrir',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcompanharRoute = AcompanharRouteImport.update({
+  id: '/acompanhar',
+  path: '/acompanhar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PainelIndexRoute = PainelIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelSolicitacoesRoute = PainelSolicitacoesRouteImport.update({
+  id: '/solicitacoes',
+  path: '/solicitacoes',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelServicosRoute = PainelServicosRouteImport.update({
+  id: '/servicos',
+  path: '/servicos',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelPublicacoesRoute = PainelPublicacoesRouteImport.update({
+  id: '/publicacoes',
+  path: '/publicacoes',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelPortfolioRoute = PainelPortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelPerfilRoute = PainelPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelHorariosRoute = PainelHorariosRouteImport.update({
+  id: '/horarios',
+  path: '/horarios',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelFilaRoute = PainelFilaRouteImport.update({
+  id: '/fila',
+  path: '/fila',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelConfiguracoesRoute = PainelConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelAvaliacoesRoute = PainelAvaliacoesRouteImport.update({
+  id: '/avaliacoes',
+  path: '/avaliacoes',
+  getParentRoute: () => PainelRoute,
+} as any)
+const PainelAgendaRoute = PainelAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
+  getParentRoute: () => PainelRoute,
 } as any)
 const ApiPublicQuickReplyRoute = ApiPublicQuickReplyRouteImport.update({
   id: '/api/public/quick-reply',
@@ -31,31 +109,119 @@ const ApiPublicQuickReplyRoute = ApiPublicQuickReplyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/painel': typeof PainelRoute
+  '/acompanhar': typeof AcompanharRoute
+  '/descobrir': typeof DescobrirRoute
+  '/painel': typeof PainelRouteWithChildren
+  '/painel/agenda': typeof PainelAgendaRoute
+  '/painel/avaliacoes': typeof PainelAvaliacoesRoute
+  '/painel/configuracoes': typeof PainelConfiguracoesRoute
+  '/painel/fila': typeof PainelFilaRoute
+  '/painel/horarios': typeof PainelHorariosRoute
+  '/painel/perfil': typeof PainelPerfilRoute
+  '/painel/portfolio': typeof PainelPortfolioRoute
+  '/painel/publicacoes': typeof PainelPublicacoesRoute
+  '/painel/servicos': typeof PainelServicosRoute
+  '/painel/solicitacoes': typeof PainelSolicitacoesRoute
+  '/painel/': typeof PainelIndexRoute
   '/api/public/quick-reply': typeof ApiPublicQuickReplyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/painel': typeof PainelRoute
+  '/acompanhar': typeof AcompanharRoute
+  '/descobrir': typeof DescobrirRoute
+  '/painel/agenda': typeof PainelAgendaRoute
+  '/painel/avaliacoes': typeof PainelAvaliacoesRoute
+  '/painel/configuracoes': typeof PainelConfiguracoesRoute
+  '/painel/fila': typeof PainelFilaRoute
+  '/painel/horarios': typeof PainelHorariosRoute
+  '/painel/perfil': typeof PainelPerfilRoute
+  '/painel/portfolio': typeof PainelPortfolioRoute
+  '/painel/publicacoes': typeof PainelPublicacoesRoute
+  '/painel/servicos': typeof PainelServicosRoute
+  '/painel/solicitacoes': typeof PainelSolicitacoesRoute
+  '/painel': typeof PainelIndexRoute
   '/api/public/quick-reply': typeof ApiPublicQuickReplyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/painel': typeof PainelRoute
+  '/acompanhar': typeof AcompanharRoute
+  '/descobrir': typeof DescobrirRoute
+  '/painel': typeof PainelRouteWithChildren
+  '/painel/agenda': typeof PainelAgendaRoute
+  '/painel/avaliacoes': typeof PainelAvaliacoesRoute
+  '/painel/configuracoes': typeof PainelConfiguracoesRoute
+  '/painel/fila': typeof PainelFilaRoute
+  '/painel/horarios': typeof PainelHorariosRoute
+  '/painel/perfil': typeof PainelPerfilRoute
+  '/painel/portfolio': typeof PainelPortfolioRoute
+  '/painel/publicacoes': typeof PainelPublicacoesRoute
+  '/painel/servicos': typeof PainelServicosRoute
+  '/painel/solicitacoes': typeof PainelSolicitacoesRoute
+  '/painel/': typeof PainelIndexRoute
   '/api/public/quick-reply': typeof ApiPublicQuickReplyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/painel' | '/api/public/quick-reply'
+  fullPaths:
+    | '/'
+    | '/acompanhar'
+    | '/descobrir'
+    | '/painel'
+    | '/painel/agenda'
+    | '/painel/avaliacoes'
+    | '/painel/configuracoes'
+    | '/painel/fila'
+    | '/painel/horarios'
+    | '/painel/perfil'
+    | '/painel/portfolio'
+    | '/painel/publicacoes'
+    | '/painel/servicos'
+    | '/painel/solicitacoes'
+    | '/painel/'
+    | '/api/public/quick-reply'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/painel' | '/api/public/quick-reply'
-  id: '__root__' | '/' | '/painel' | '/api/public/quick-reply'
+  to:
+    | '/'
+    | '/acompanhar'
+    | '/descobrir'
+    | '/painel/agenda'
+    | '/painel/avaliacoes'
+    | '/painel/configuracoes'
+    | '/painel/fila'
+    | '/painel/horarios'
+    | '/painel/perfil'
+    | '/painel/portfolio'
+    | '/painel/publicacoes'
+    | '/painel/servicos'
+    | '/painel/solicitacoes'
+    | '/painel'
+    | '/api/public/quick-reply'
+  id:
+    | '__root__'
+    | '/'
+    | '/acompanhar'
+    | '/descobrir'
+    | '/painel'
+    | '/painel/agenda'
+    | '/painel/avaliacoes'
+    | '/painel/configuracoes'
+    | '/painel/fila'
+    | '/painel/horarios'
+    | '/painel/perfil'
+    | '/painel/portfolio'
+    | '/painel/publicacoes'
+    | '/painel/servicos'
+    | '/painel/solicitacoes'
+    | '/painel/'
+    | '/api/public/quick-reply'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  PainelRoute: typeof PainelRoute
+  AcompanharRoute: typeof AcompanharRoute
+  DescobrirRoute: typeof DescobrirRoute
+  PainelRoute: typeof PainelRouteWithChildren
   ApiPublicQuickReplyRoute: typeof ApiPublicQuickReplyRoute
 }
 
@@ -68,12 +234,103 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PainelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/descobrir': {
+      id: '/descobrir'
+      path: '/descobrir'
+      fullPath: '/descobrir'
+      preLoaderRoute: typeof DescobrirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acompanhar': {
+      id: '/acompanhar'
+      path: '/acompanhar'
+      fullPath: '/acompanhar'
+      preLoaderRoute: typeof AcompanharRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/painel/': {
+      id: '/painel/'
+      path: '/'
+      fullPath: '/painel/'
+      preLoaderRoute: typeof PainelIndexRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/solicitacoes': {
+      id: '/painel/solicitacoes'
+      path: '/solicitacoes'
+      fullPath: '/painel/solicitacoes'
+      preLoaderRoute: typeof PainelSolicitacoesRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/servicos': {
+      id: '/painel/servicos'
+      path: '/servicos'
+      fullPath: '/painel/servicos'
+      preLoaderRoute: typeof PainelServicosRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/publicacoes': {
+      id: '/painel/publicacoes'
+      path: '/publicacoes'
+      fullPath: '/painel/publicacoes'
+      preLoaderRoute: typeof PainelPublicacoesRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/portfolio': {
+      id: '/painel/portfolio'
+      path: '/portfolio'
+      fullPath: '/painel/portfolio'
+      preLoaderRoute: typeof PainelPortfolioRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/perfil': {
+      id: '/painel/perfil'
+      path: '/perfil'
+      fullPath: '/painel/perfil'
+      preLoaderRoute: typeof PainelPerfilRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/horarios': {
+      id: '/painel/horarios'
+      path: '/horarios'
+      fullPath: '/painel/horarios'
+      preLoaderRoute: typeof PainelHorariosRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/fila': {
+      id: '/painel/fila'
+      path: '/fila'
+      fullPath: '/painel/fila'
+      preLoaderRoute: typeof PainelFilaRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/configuracoes': {
+      id: '/painel/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/painel/configuracoes'
+      preLoaderRoute: typeof PainelConfiguracoesRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/avaliacoes': {
+      id: '/painel/avaliacoes'
+      path: '/avaliacoes'
+      fullPath: '/painel/avaliacoes'
+      preLoaderRoute: typeof PainelAvaliacoesRouteImport
+      parentRoute: typeof PainelRoute
+    }
+    '/painel/agenda': {
+      id: '/painel/agenda'
+      path: '/agenda'
+      fullPath: '/painel/agenda'
+      preLoaderRoute: typeof PainelAgendaRouteImport
+      parentRoute: typeof PainelRoute
     }
     '/api/public/quick-reply': {
       id: '/api/public/quick-reply'
@@ -85,11 +342,54 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface PainelRouteChildren {
+  PainelAgendaRoute: typeof PainelAgendaRoute
+  PainelAvaliacoesRoute: typeof PainelAvaliacoesRoute
+  PainelConfiguracoesRoute: typeof PainelConfiguracoesRoute
+  PainelFilaRoute: typeof PainelFilaRoute
+  PainelHorariosRoute: typeof PainelHorariosRoute
+  PainelPerfilRoute: typeof PainelPerfilRoute
+  PainelPortfolioRoute: typeof PainelPortfolioRoute
+  PainelPublicacoesRoute: typeof PainelPublicacoesRoute
+  PainelServicosRoute: typeof PainelServicosRoute
+  PainelSolicitacoesRoute: typeof PainelSolicitacoesRoute
+  PainelIndexRoute: typeof PainelIndexRoute
+}
+
+const PainelRouteChildren: PainelRouteChildren = {
+  PainelAgendaRoute: PainelAgendaRoute,
+  PainelAvaliacoesRoute: PainelAvaliacoesRoute,
+  PainelConfiguracoesRoute: PainelConfiguracoesRoute,
+  PainelFilaRoute: PainelFilaRoute,
+  PainelHorariosRoute: PainelHorariosRoute,
+  PainelPerfilRoute: PainelPerfilRoute,
+  PainelPortfolioRoute: PainelPortfolioRoute,
+  PainelPublicacoesRoute: PainelPublicacoesRoute,
+  PainelServicosRoute: PainelServicosRoute,
+  PainelSolicitacoesRoute: PainelSolicitacoesRoute,
+  PainelIndexRoute: PainelIndexRoute,
+}
+
+const PainelRouteWithChildren =
+  PainelRoute._addFileChildren(PainelRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  PainelRoute: PainelRoute,
+  AcompanharRoute: AcompanharRoute,
+  DescobrirRoute: DescobrirRoute,
+  PainelRoute: PainelRouteWithChildren,
   ApiPublicQuickReplyRoute: ApiPublicQuickReplyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
