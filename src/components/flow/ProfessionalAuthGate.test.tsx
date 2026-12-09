@@ -7,6 +7,7 @@ import type { AccessContext } from "@/lib/identity";
 
 const mockGetMyAccessContext = vi.fn();
 const mockSignOut = vi.fn();
+let capturedAuthCallback: ((event: string, session: unknown) => void) | null = null;
 
 vi.mock("@/lib/identity.functions", () => ({
   getMyAccessContext: () => mockGetMyAccessContext(),
@@ -15,9 +16,10 @@ vi.mock("@/lib/identity.functions", () => ({
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: {
-      onAuthStateChange: () => ({
-        data: { subscription: { unsubscribe: () => {} } },
-      }),
+      onAuthStateChange: (cb: (event: string, session: unknown) => void) => {
+        capturedAuthCallback = cb;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
       signOut: (...args: unknown[]) => mockSignOut(...args),
     },
   },
@@ -68,6 +70,7 @@ describe("ProfessionalAuthGate", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
+    capturedAuthCallback = null;
     mockGetMyAccessContext.mockReset();
     mockSignOut.mockReset();
   });
@@ -119,6 +122,40 @@ describe("ProfessionalAuthGate", () => {
     await flush();
     expect(container.textContent).toContain("ainda não foi instalada");
     expect(container.textContent).toContain("Acesso legado (PIN)");
+  });
+
+  it("SIGNED_OUT → painel desmontado e tela de escolha (sem retorno por estado local)", async () => {
+    mockGetMyAccessContext
+      .mockResolvedValueOnce({ ok: true, context: MEMBER_CONTEXT })
+      .mockRejectedValueOnce(new Error("Unauthorized: No token"));
+    renderGate();
+    await flush();
+    expect(container.querySelector('[data-testid="panel-content"]')).not.toBeNull();
+    act(() => capturedAuthCallback?.("SIGNED_OUT", null));
+    await flush();
+    expect(container.querySelector('[data-testid="panel-content"]')).toBeNull();
+    expect(container.textContent).toContain("Entrar com conta profissional");
+  });
+
+  it("TOKEN_REFRESHED → revalida a sessão e mantém o painel", async () => {
+    mockGetMyAccessContext.mockResolvedValue({
+      ok: true,
+      context: MEMBER_CONTEXT,
+    });
+    renderGate();
+    await flush();
+    act(() => capturedAuthCallback?.("TOKEN_REFRESHED", { user: { id: "x" } }));
+    await flush();
+    expect(mockGetMyAccessContext).toHaveBeenCalledTimes(2);
+    expect(container.querySelector('[data-testid="panel-content"]')).not.toBeNull();
+  });
+
+  it("erro genérico (não-Unauthorized) → tela de erro com nova tentativa", async () => {
+    mockGetMyAccessContext.mockRejectedValue(new Error("fetch failed"));
+    renderGate();
+    await flush();
+    expect(container.textContent).toContain("fetch failed");
+    expect(container.textContent).toContain("Tentar novamente");
   });
 
   it("escolher PIN legado → abre o PinLock (tela do PIN)", async () => {

@@ -1,9 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Lock, Delete } from "lucide-react";
 import { chefeLogin, chefeCheckSession } from "@/lib/chefe-auth.functions";
-
-const CHEFE_PANEL_PIN = "3337";
 
 interface Props {
   children: ReactNode;
@@ -15,6 +13,9 @@ export function PinLock({ children }: Props) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState(false);
   const [checking, setChecking] = useState(false);
+  // PIN já enviado ao servidor nesta tentativa — evita reenvio em loop
+  // quando o efeito reage à mudança de `checking` com o PIN ainda completo.
+  const submittedRef = useRef("");
 
   useEffect(() => {
     chefeCheckSession()
@@ -25,14 +26,13 @@ export function PinLock({ children }: Props) {
 
   useEffect(() => {
     if (pin.length !== 4 || checking) return;
+    if (submittedRef.current === pin) return;
 
-    if (pin === CHEFE_PANEL_PIN) {
-      setUnlocked(true);
-      setError(false);
-      chefeLogin({ data: { pin: CHEFE_PANEL_PIN } }).catch(() => undefined);
-      return;
-    }
-
+    // ORDEM 10 (contenção V-01): o desbloqueio SÓ acontece quando o
+    // servidor confirma o PIN (chefeLogin → verifyPin + sessão assinada).
+    // Não existe mais comparação local do PIN nem desbloqueio antes da
+    // resposta do servidor — o PIN não está no bundle do cliente.
+    submittedRef.current = pin;
     setChecking(true);
     chefeLogin({ data: { pin } })
       .then((res) => {
@@ -43,6 +43,7 @@ export function PinLock({ children }: Props) {
           setTimeout(() => {
             setPin("");
             setError(false);
+            submittedRef.current = "";
           }, 600);
         }
       })
@@ -51,6 +52,7 @@ export function PinLock({ children }: Props) {
         setTimeout(() => {
           setPin("");
           setError(false);
+          submittedRef.current = "";
         }, 600);
       })
       .finally(() => setChecking(false));
@@ -95,9 +97,7 @@ export function PinLock({ children }: Props) {
                   : "border-border bg-white/[0.02]"
             } grid place-items-center`}
           >
-            {pin.length > i && (
-              <span className="h-3 w-3 rounded-full bg-gradient-ig" />
-            )}
+            {pin.length > i && <span className="h-3 w-3 rounded-full bg-gradient-ig" />}
           </div>
         ))}
       </motion.div>

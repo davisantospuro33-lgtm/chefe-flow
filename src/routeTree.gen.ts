@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DescobrirRouteImport } from './routes/descobrir'
@@ -27,6 +28,11 @@ import { Route as PainelAvaliacoesRouteImport } from './routes/painel/avaliacoes
 import { Route as PainelAgendaRouteImport } from './routes/painel/agenda'
 import { Route as ApiPublicQuickReplyRouteImport } from './routes/api/public/quick-reply'
 
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PainelRoute = PainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/descobrir': typeof DescobrirRoute
   '/login': typeof LoginRoute
   '/painel': typeof PainelRouteWithChildren
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/painel/agenda': typeof PainelAgendaRoute
   '/painel/avaliacoes': typeof PainelAvaliacoesRoute
   '/painel/configuracoes': typeof PainelConfiguracoesRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/acompanhar': typeof AcompanharRoute
   '/descobrir': typeof DescobrirRoute
   '/login': typeof LoginRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/painel/agenda': typeof PainelAgendaRoute
   '/painel/avaliacoes': typeof PainelAvaliacoesRoute
   '/painel/configuracoes': typeof PainelConfiguracoesRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/descobrir': typeof DescobrirRoute
   '/login': typeof LoginRoute
   '/painel': typeof PainelRouteWithChildren
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/painel/agenda': typeof PainelAgendaRoute
   '/painel/avaliacoes': typeof PainelAvaliacoesRoute
   '/painel/configuracoes': typeof PainelConfiguracoesRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/descobrir'
     | '/login'
     | '/painel'
+    | '/redefinir-senha'
     | '/painel/agenda'
     | '/painel/avaliacoes'
     | '/painel/configuracoes'
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
     | '/acompanhar'
     | '/descobrir'
     | '/login'
+    | '/redefinir-senha'
     | '/painel/agenda'
     | '/painel/avaliacoes'
     | '/painel/configuracoes'
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/descobrir'
     | '/login'
     | '/painel'
+    | '/redefinir-senha'
     | '/painel/agenda'
     | '/painel/avaliacoes'
     | '/painel/configuracoes'
@@ -235,11 +247,19 @@ export interface RootRouteChildren {
   DescobrirRoute: typeof DescobrirRoute
   LoginRoute: typeof LoginRoute
   PainelRoute: typeof PainelRouteWithChildren
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ApiPublicQuickReplyRoute: typeof ApiPublicQuickReplyRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/painel': {
       id: '/painel'
       path: '/painel'
@@ -399,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   DescobrirRoute: DescobrirRoute,
   LoginRoute: LoginRoute,
   PainelRoute: PainelRouteWithChildren,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
   ApiPublicQuickReplyRoute: ApiPublicQuickReplyRoute,
 }
 export const routeTree = rootRouteImport

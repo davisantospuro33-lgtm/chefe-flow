@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { loginErrorMessage, validateEmailOnly, validateLoginInput } from "./auth-validation";
+import {
+  loginErrorMessage,
+  validateEmailOnly,
+  validateLoginInput,
+  validateNewPasswordInput,
+} from "./auth-validation";
 
 describe("validateLoginInput", () => {
   it("aceita e-mail e senha válidos (com trim)", () => {
@@ -21,6 +26,27 @@ describe("validateEmailOnly", () => {
       email: "ana@exemplo.com",
     });
     expect(validateEmailOnly("ana").ok).toBe(false);
+  });
+});
+
+describe("validateNewPasswordInput", () => {
+  it("aceita senhas iguais com 6+ caracteres", () => {
+    const r = validateNewPasswordInput({ password: "nova12", confirmPassword: "nova12" });
+    expect(r.ok).toBe(true);
+  });
+
+  it("rejeita senhas diferentes e senha curta", () => {
+    expect(
+      validateNewPasswordInput({ password: "nova12", confirmPassword: "outra12" }),
+    ).toMatchObject({ ok: false });
+    expect(validateNewPasswordInput({ password: "123", confirmPassword: "123" })).toMatchObject({
+      ok: false,
+    });
+    const mismatch = validateNewPasswordInput({
+      password: "nova12",
+      confirmPassword: "outra12",
+    });
+    if (!mismatch.ok) expect(mismatch.errors.confirmPassword).toContain("não coincidem");
   });
 });
 

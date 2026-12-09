@@ -42,22 +42,62 @@ grant existente — o rollback não afeta o legado.
   com backup prévio e janela de manutenção. Até lá, o legado segue pelo
   acesso PIN (provisório) e os novos fluxos leem só vínculos reais.
 
+## Revisão ORDEM 10 (2026-12-09) — 3 vulnerabilidades corrigidas, sem aplicar
+
+Verificação local com PGlite (`src/lib/migration-identity.test.ts`, 8 testes,
+todos passando) encontrou e corrigiu:
+
+1. **Recursão infinita de RLS (CRÍTICO).** A policy `members_self_or_manager`
+   consultava a própria tabela `professional_members` → erro `infinite
+   recursion detected in policy`. O mesmo defeito existe na fundação Elite
+   (`20260903000000`, não aplicada). Correção: checagens centralizadas em
+   funções `SECURITY DEFINER` (`is_professional_member` /
+   `is_professional_manager`, com `search_path = public`), usadas por todas
+   as policies que consultam vínculos. O teste prova: outsider vê 0 vínculos,
+   staff vê só o próprio, dono vê os do profissional.
+2. **Manager podia apagar o profissional.** A policy antiga era `for all`
+   (inclui DELETE) para owner/manager. Correção: políticas separadas por
+   operação — DELETE só do dono; INSERT só do dono; UPDATE dono ou
+   owner/manager.
+3. **Vitrine expunha `owner_id`.** A policy pública na tabela liberava a linha
+   inteira para anônimo. Correção: leitura pública só pela view
+   `professionals_public` (`security_invoker=false`, só colunas públicas,
+   só publicados); anônimo sem grant na tabela.
+4. **Idempotência.** `drop policy if exists` antes de cada `create policy` +
+   `create or replace view` — a migração roda 2x sem erro (provado no teste).
+5. **pgcrypto removida.** `gen_random_uuid()` é nativa do Postgres 13+.
+
 ## Políticas de acesso previstas
 
 - `profiles_self`: usuário só vê/gerencia o próprio perfil.
-- `professionals_public_read`: vitrine lê só publicados.
-- `professionals_member_manage`: gestão só dono ou membro owner/manager.
+- `professionals_public` (view, `security_invoker=false`): vitrine pública —
+  só colunas públicas (`id`, `display_name`, `slug`, `city`, `is_published`,
+  `created_at`), só publicados. Anônimo nunca lê a tabela (sem grant);
+  `owner_id` não vaza na vitrine.
+- `professionals_member_read`: dono ou qualquer membro lê a linha completa.
+- `professionals_member_insert`: só o dono cria (`owner_id = auth.uid()`).
+- `professionals_member_update`: dono ou membro owner/manager.
+- `professionals_owner_delete`: **só o dono apaga** (manager não apaga o
+  profissional — correção da revisão ORDEM 10).
 - `members_self_or_manager`: vínculos visíveis ao próprio usuário e a
   owner/manager do profissional. **Sem policy de INSERT**: vínculos são
   criados pelo servidor após convite aprovado.
 - `organizations_member_read`: leitura só para membros da organização.
-- Grants mínimos: anônimo só `select` em `professionals` (via policy).
+- Grants mínimos: anônimo só `select` na view pública.
 
 ## Testes necessários antes da aplicação
 
+**Já executados localmente (PGlite, ORDEM 10):** aplicação 2x (idempotência),
+4 tabelas com RLS on, view pública (só publicados, sem `owner_id`), anon
+bloqueado nas tabelas, outsider com 0 vínculos, staff com só o próprio vínculo
+e sem update/delete, dono com update/delete, ninguém insere vínculo direto,
+membro lê organização / outsider não.
+
+**Ainda pendentes, em staging (projeto Supabase de teste):**
+
 1. Aplicar em banco de staging (ou projeto Supabase de teste) e rodar a
    migração duas vezes (idempotência — `if not exists`).
-2. Verificar as 4 tabelas + RLS on + 5 policies via metadados.
+2. Verificar as 4 tabelas + RLS on + 7 policies + 2 funções helper via metadados.
 3. Teste negativo: usuário anônimo não lê `professional_members`;
    autenticado sem vínculo não lê vínculos alheios; membro staff não
    gerencia `professionals`.

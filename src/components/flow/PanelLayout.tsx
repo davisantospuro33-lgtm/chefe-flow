@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { LogoutButton } from "./LogoutButton";
 import { PANEL_SECTIONS } from "@/lib/flow-navigation";
 import { cn } from "@/lib/utils";
 
@@ -57,9 +58,12 @@ export function PanelLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-3">{nav}</div>
-        <div className="flex items-center justify-between border-t border-border p-3">
-          <span className="text-xs text-muted-foreground">Área privada</span>
-          <ThemeToggle />
+        <div className="space-y-2 border-t border-border p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">Área privada</span>
+            <ThemeToggle />
+          </div>
+          <LogoutButton />
         </div>
       </aside>
 
@@ -72,7 +76,10 @@ export function PanelLayout({ children }: { children: ReactNode }) {
             </span>
             <span className="text-sm font-bold">CHEFE FLOW</span>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <LogoutButton />
+            <ThemeToggle />
+          </div>
         </div>
         <div className="overflow-x-auto px-2 pb-2">
           <div className="flex w-max gap-1">

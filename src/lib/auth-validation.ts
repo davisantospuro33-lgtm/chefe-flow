@@ -58,3 +58,38 @@ export function loginErrorMessage(error: unknown): string {
   }
   return "Não foi possível entrar. Tente novamente.";
 }
+
+/** Nova senha (fluxo de recuperação): senha + confirmação idênticas. */
+export const NewPasswordInputSchema = z
+  .object({
+    password: z
+      .string()
+      .min(1, "Informe a nova senha.")
+      .min(6, "A senha tem ao menos 6 caracteres.")
+      .max(128),
+    confirmPassword: z.string().min(1, "Confirme a nova senha."),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: "As senhas não coincidem.",
+    path: ["confirmPassword"],
+  });
+
+export type NewPasswordInput = z.infer<typeof NewPasswordInputSchema>;
+
+export type NewPasswordValidation =
+  | { ok: true; data: NewPasswordInput }
+  | { ok: false; errors: Record<string, string> };
+
+export function validateNewPasswordInput(input: {
+  password: string;
+  confirmPassword: string;
+}): NewPasswordValidation {
+  const parsed = NewPasswordInputSchema.safeParse(input);
+  if (parsed.success) return { ok: true, data: parsed.data };
+  const errors: Record<string, string> = {};
+  for (const issue of parsed.error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    errors[key] ??= issue.message;
+  }
+  return { ok: false, errors };
+}
