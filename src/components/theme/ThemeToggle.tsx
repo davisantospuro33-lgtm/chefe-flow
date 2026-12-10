@@ -6,7 +6,7 @@ import { themePreferenceLabel } from "@/lib/theme";
  * Botão de tema monocromático.
  * Cicla: sistema → claro → escuro → sistema.
  * Ícones usam currentColor (sem cor de destaque) para manter a identidade
- * monocromática do CHEFE FLOW.
+ * monocromática do CEO CHEFE.
  */
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const { preference, cyclePreference } = useTheme();

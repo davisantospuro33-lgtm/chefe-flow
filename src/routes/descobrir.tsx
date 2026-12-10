@@ -7,8 +7,8 @@ import { FlowButton } from "@/components/flow/FlowButton";
 export const Route = createFileRoute("/descobrir")({
   head: () => ({
     meta: [
-      { title: "Descobrir profissionais — CHEFE FLOW" },
-      { name: "description", content: "Descubra profissionais de atendimento no CHEFE FLOW." },
+      { title: "Descobrir profissionais — CEO CHEFE" },
+      { name: "description", content: "Descubra profissionais de atendimento no CEO CHEFE." },
     ],
   }),
   component: DescobrirPage,

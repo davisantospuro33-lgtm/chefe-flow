@@ -86,28 +86,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#09070f" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "CHEFE" },
+      { name: "apple-mobile-web-app-title", content: "CEO CHEFE" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { title: "CHEFE — Barbearia Inteligente em Tempo Real" },
+      { title: "CEO CHEFE — Atendimento Inteligente em Tempo Real" },
       {
         name: "description",
         content:
-          "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização.",
+          "Descubra profissionais, agende, acompanhe e receba alertas no CEO CHEFE em tempo real. Menos espera, mais organização.",
       },
-      { name: "author", content: "CHEFE" },
-      { property: "og:title", content: "CHEFE — Barbearia Inteligente em Tempo Real" },
+      { name: "author", content: "CEO CHEFE" },
+      { property: "og:title", content: "CEO CHEFE — Atendimento Inteligente em Tempo Real" },
       {
         property: "og:description",
         content:
-          "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização.",
+          "Descubra profissionais, agende, acompanhe e receba alertas no CEO CHEFE em tempo real. Menos espera, mais organização.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "CHEFE — Barbearia Inteligente em Tempo Real" },
+      { name: "twitter:title", content: "CEO CHEFE — Atendimento Inteligente em Tempo Real" },
       {
         name: "twitter:description",
         content:
-          "Agende, acompanhe e receba alertas do CHEFE em tempo real. Menos espera, mais organização.",
+          "Descubra profissionais, agende, acompanhe e receba alertas no CEO CHEFE em tempo real. Menos espera, mais organização.",
       },
       {
         property: "og:image",

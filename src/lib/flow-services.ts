@@ -1,5 +1,5 @@
 /**
- * Serviços compartilhados do CHEFE FLOW (ORDEM 08, Entrega 4).
+ * Serviços compartilhados do CEO CHEFE (ORDEM 08, Entrega 4).
  *
  * Leitura: adaptadores sobre o `useChefeStore` (singleton) que devolvem
  * os contratos tipados — painel e vitrine leem a MESMA projeção.

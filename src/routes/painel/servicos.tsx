@@ -6,7 +6,7 @@ import { FlowCard } from "@/components/flow/FlowCard";
 export const Route = createFileRoute("/painel/servicos")({
   head: () => ({
     meta: [
-      { title: "Catálogo de serviços — Painel CHEFE FLOW" },
+      { title: "Catálogo de serviços — Painel CEO CHEFE" },
       { name: "robots", content: "noindex" },
     ],
   }),

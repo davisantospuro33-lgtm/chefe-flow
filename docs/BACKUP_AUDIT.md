@@ -23,7 +23,7 @@ tem acesso.
 
 ## Ação exata que falta (responsável)
 
-1. Abrir o projeto Supabase do CHEFE FLOW (a partir do Lovable:
+1. Abrir o projeto Supabase do CEO CHEFE (a partir do Lovable:
    projeto → banco de dados → abrir no Supabase, ou
    `supabase.com/dashboard` com a conta do dono).
 2. Ir em **Settings → Database → Backups** (ou **Database → Backups**).

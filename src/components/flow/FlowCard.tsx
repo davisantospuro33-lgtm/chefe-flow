@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { cn } from "@/lib/utils";
 
 /**
- * Card do CHEFE FLOW: envolve o Card (shadcn). Superfícies usam os
+ * Card do CEO CHEFE: envolve o Card (shadcn). Superfícies usam os
  * tokens do tema (claro/escuro); nada de cor por módulo.
  */
 export function FlowCard({

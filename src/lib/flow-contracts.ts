@@ -1,5 +1,5 @@
 /**
- * Contratos tipados do CHEFE FLOW (ORDEM 08, Entrega 4).
+ * Contratos tipados do CEO CHEFE (ORDEM 08, Entrega 4).
  *
  * Painel e vitrine consomem os MESMOS contratos. Nada aqui escreve no
  * banco remoto: as escritas passam pelo guarda `blockedWrite` até os

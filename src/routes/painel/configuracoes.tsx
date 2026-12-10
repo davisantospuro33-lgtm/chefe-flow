@@ -4,7 +4,7 @@ import { SectionShell } from "@/components/flow/SectionShell";
 
 export const Route = createFileRoute("/painel/configuracoes")({
   head: () => ({
-    meta: [{ title: "Configurações — Painel CHEFE FLOW" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Configurações — Painel CEO CHEFE" }, { name: "robots", content: "noindex" }],
   }),
   component: ConfiguracoesSection,
 });
@@ -15,7 +15,7 @@ function ConfiguracoesSection() {
       title="Configurações"
       description="IA de configuração, mapa e ajustes da operação."
       status="ready"
-      statusNote="A IA de configuração existe, mas o tool runSQL (SQL arbitrário) é um risco conhecido (V-07) e será removido na Fase D — esta página não o usa como funcionalidade."
+      statusNote="A IA de configuração existe. O tool runSQL (SQL arbitrário, V-07) foi removido na ORDEM 11 — FEATURE_DISABLED; o chat usa só as tools especializadas."
     >
       <ConfigAI />
     </SectionShell>

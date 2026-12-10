@@ -192,7 +192,7 @@ interface ChefeState {
   startCut: () => Promise<void>;
   completeAndNext: () => Promise<void>;
   addTenMinutes: () => Promise<void>;
-  resetDemo: () => Promise<void>;
+  resetDemo: (opts: { confirmed: true }) => Promise<void>;
 
   addToQueue: (name: string, phone?: string) => Promise<void>;
   removeClient: (id: string) => Promise<void>;
@@ -414,7 +414,16 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     set({ extraMinutes: next });
     await supabase.from("chefe_state").update({ extra_minutes: next }).eq("id", 1);
   },
-  resetDemo: async () => {
+  resetDemo: async (opts: { confirmed: true }) => {
+    // ORDEM 11 (§11.3): reset destrutivo exige confirmação explícita e é
+    // recusado em produção. O guarda é a segunda camada (a UI usa
+    // ConfirmDialog); a função recusa sem `confirmed` mesmo se chamada direto.
+    const { canResetDemo } = await import("./reset-demo-guard");
+    const check = canResetDemo({
+      confirmed: opts?.confirmed === true,
+      isProd: import.meta.env.PROD,
+    });
+    if (!check.allowed) throw new Error(check.reason);
     set({ stage: 0, extraMinutes: 0, presencialCount: 0, pessoasNoSalao: 0 });
     await Promise.all([
       supabase

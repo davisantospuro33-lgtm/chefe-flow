@@ -18,7 +18,7 @@ const JOURNEY_STEPS = [
 export const Route = createFileRoute("/acompanhar")({
   head: () => ({
     meta: [
-      { title: "Acompanhar atendimento — CHEFE FLOW" },
+      { title: "Acompanhar atendimento — CEO CHEFE" },
       {
         name: "description",
         content: "Acompanhe sua posição na fila e a chegada do seu atendimento.",

@@ -1,8 +1,12 @@
-# Fundação CHEFE FLOW — ORDEM 08
+# Fundação CEO CHEFE — ORDEM 08
 
 Primeiro ciclo de implementação real. Branch: `feature/chefe-flow-foundation`,
 base `main` `5283111`. Nada foi para `main` ou produção; nenhuma migration,
 RLS, variável ou dado foi tocado.
+
+> ORDEM 11 (2026-12-10): o produto passa a se chamar **CEO CHEFE** (antes
+> CHEFE FLOW). Ver `docs/CEO_CHEFE_IDENTITY.md` e `docs/CEO_CHEFE_LAB.md`.
+> A fundação descrita aqui (tema, navegação, contratos) continua valendo.
 
 ## O que foi entregue
 

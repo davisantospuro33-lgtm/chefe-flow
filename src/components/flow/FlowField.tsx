@@ -3,7 +3,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 /**
- * Campo de formulário do CHEFE FLOW: rótulo + input + dica/erro.
+ * Campo de formulário do CEO CHEFE: rótulo + input + dica/erro.
  * Estados de erro usam o token destructive (monocromático).
  */
 export function FlowField({

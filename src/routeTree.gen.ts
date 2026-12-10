@@ -13,6 +13,7 @@ import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DescobrirRouteImport } from './routes/descobrir'
+import { Route as CeoRouteImport } from './routes/ceo'
 import { Route as AcompanharRouteImport } from './routes/acompanhar'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PainelIndexRouteImport } from './routes/painel/index'
@@ -46,6 +47,11 @@ const LoginRoute = LoginRouteImport.update({
 const DescobrirRoute = DescobrirRouteImport.update({
   id: '/descobrir',
   path: '/descobrir',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CeoRoute = CeoRouteImport.update({
+  id: '/ceo',
+  path: '/ceo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AcompanharRoute = AcompanharRouteImport.update({
@@ -122,6 +128,7 @@ const ApiPublicQuickReplyRoute = ApiPublicQuickReplyRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
+  '/ceo': typeof CeoRoute
   '/descobrir': typeof DescobrirRoute
   '/login': typeof LoginRoute
   '/painel': typeof PainelRouteWithChildren
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
+  '/ceo': typeof CeoRoute
   '/descobrir': typeof DescobrirRoute
   '/login': typeof LoginRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
+  '/ceo': typeof CeoRoute
   '/descobrir': typeof DescobrirRoute
   '/login': typeof LoginRoute
   '/painel': typeof PainelRouteWithChildren
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/acompanhar'
+    | '/ceo'
     | '/descobrir'
     | '/login'
     | '/painel'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/acompanhar'
+    | '/ceo'
     | '/descobrir'
     | '/login'
     | '/redefinir-senha'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/acompanhar'
+    | '/ceo'
     | '/descobrir'
     | '/login'
     | '/painel'
@@ -244,6 +256,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AcompanharRoute: typeof AcompanharRoute
+  CeoRoute: typeof CeoRoute
   DescobrirRoute: typeof DescobrirRoute
   LoginRoute: typeof LoginRoute
   PainelRoute: typeof PainelRouteWithChildren
@@ -279,6 +292,13 @@ declare module '@tanstack/react-router' {
       path: '/descobrir'
       fullPath: '/descobrir'
       preLoaderRoute: typeof DescobrirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ceo': {
+      id: '/ceo'
+      path: '/ceo'
+      fullPath: '/ceo'
+      preLoaderRoute: typeof CeoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/acompanhar': {
@@ -416,6 +436,7 @@ const PainelRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AcompanharRoute: AcompanharRoute,
+  CeoRoute: CeoRoute,
   DescobrirRoute: DescobrirRoute,
   LoginRoute: LoginRoute,
   PainelRoute: PainelRouteWithChildren,

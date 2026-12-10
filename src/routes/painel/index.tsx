@@ -13,6 +13,7 @@ import { AgendaAdmin } from "@/components/chefe/AgendaAdmin";
 import { EmergencyBanner } from "@/components/chefe/EmergencyBanner";
 import { StoriesManager } from "@/components/chefe/StoriesManager";
 import { ThemeToggle } from "@/components/chefe/ThemeToggle";
+import { ConfirmDialog } from "@/components/flow/ConfirmDialog";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/painel/")({
@@ -80,15 +81,24 @@ function Painel() {
         </Link>
         <div className="flex items-center gap-2">
         <ThemeToggle />
-        <button
-          onClick={() => {
-            resetDemo();
-            toast("Demo resetada");
+        <ConfirmDialog
+          title="Resetar a demo?"
+          description="Isso apaga a fila inteira e zera o status. Não há recuperação. Em produção, o reset é bloqueado."
+          confirmLabel="Resetar"
+          onConfirm={async () => {
+            try {
+              await resetDemo({ confirmed: true });
+              toast("Demo resetada");
+            } catch (error) {
+              toast(error instanceof Error ? error.message : "Não foi possível resetar.");
+            }
           }}
-          className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1.5 text-[11px] font-semibold text-muted-foreground"
-        >
-          <RotateCcw className="h-3 w-3" /> Reset
-        </button>
+          trigger={
+            <button className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+              <RotateCcw className="h-3 w-3" /> Reset
+            </button>
+          }
+        />
         </div>
       </header>
 

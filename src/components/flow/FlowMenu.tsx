@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-/** Menu suspenso do CHEFE FLOW: envolve o DropdownMenu (shadcn/Radix). */
+/** Menu suspenso do CEO CHEFE: envolve o DropdownMenu (shadcn/Radix). */
 export function FlowMenu({
   trigger,
   items,

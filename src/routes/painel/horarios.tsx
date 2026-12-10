@@ -8,7 +8,7 @@ const DAY_NAMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", 
 export const Route = createFileRoute("/painel/horarios")({
   head: () => ({
     meta: [
-      { title: "Horários e disponibilidade — Painel CHEFE FLOW" },
+      { title: "Horários e disponibilidade — Painel CEO CHEFE" },
       { name: "robots", content: "noindex" },
     ],
   }),

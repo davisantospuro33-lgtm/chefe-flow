@@ -3,7 +3,7 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Botão do CHEFE FLOW: envolve o Button (shadcn) com as variantes
+ * Botão do CEO CHEFE: envolve o Button (shadcn) com as variantes
  * monocromáticas do design system. Sem cores de destaque por módulo.
  */
 export function FlowButton({ className, ...props }: ButtonProps) {

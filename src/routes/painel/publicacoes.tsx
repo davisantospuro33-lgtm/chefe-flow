@@ -4,7 +4,7 @@ import { SectionShell } from "@/components/flow/SectionShell";
 
 export const Route = createFileRoute("/painel/publicacoes")({
   head: () => ({
-    meta: [{ title: "Publicações — Painel CHEFE FLOW" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Publicações — Painel CEO CHEFE" }, { name: "robots", content: "noindex" }],
   }),
   component: PublicacoesSection,
 });

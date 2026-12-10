@@ -20,7 +20,7 @@ export function ClientLayout({ children }: { children: ReactNode }) {
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
               C
             </span>
-            <span className="text-sm font-bold">CHEFE FLOW</span>
+            <span className="text-sm font-bold">CEO CHEFE</span>
           </Link>
           <nav aria-label="Experiência do cliente" className="flex items-center gap-1">
             {CLIENT_SECTIONS.map((section) => {
@@ -52,7 +52,7 @@ export function ClientLayout({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-border py-4">
         <p className="text-center text-xs text-muted-foreground">
-          CHEFE FLOW — plataforma universal de atendimento
+          CEO CHEFE — plataforma universal de atendimento
         </p>
       </footer>
     </div>

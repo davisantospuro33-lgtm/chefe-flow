@@ -36,9 +36,15 @@ autorização expressa: aplicar
 Após a migração, com o UID do passo 1, o responsável (ou o agente, com
 autorização e via service-role) executa:
 
+**Estado na ORDEM 11:** a vinculação está preparada em código
+(`src/lib/professional-profile.ts`, `buildFirstProfessionalLink` — valida
+user id UUID, nome comercial e slug antes de qualquer escrita) e o
+Laboratório (`/ceo`) mostra o estado NOT_CONFIGURED até a migração ser
+aplicada. A execução continua bloqueada até backup + autorização.
+
 ```sql
 insert into public.professionals (owner_id, display_name, slug, is_published)
-values ('<USER_UID>', 'CHEFE FLOW — Davi', 'chefe-flow-davi', true);
+values ('<USER_UID>', 'CEO CHEFE — Davi', 'chefe-flow-davi', true);
 
 insert into public.professional_members (professional_id, user_id, role)
 select id, '<USER_UID>', 'owner'

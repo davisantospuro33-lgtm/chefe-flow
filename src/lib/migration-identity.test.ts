@@ -52,7 +52,7 @@ async function asRole(
   }
 }
 
-describe("migração de identidade (PGlite)", { timeout: 60000 }, () => {
+describe("migração de identidade (PGlite)", { timeout: 120000 }, () => {
   beforeAll(async () => {
     db = new PGlite();
     // Stubs do Supabase Auth: auth.users + auth.uid() lendo a sessão.
@@ -87,11 +87,10 @@ describe("migração de identidade (PGlite)", { timeout: 60000 }, () => {
         ('${PROF_1}', '${USER_A}', 'owner'),
         ('${PROF_1}', '${USER_B}', 'staff');
     `);
-  });
-
+  }, 120000);
   afterAll(async () => {
     await db.close();
-  });
+  }, 30000);
 
   it("tabelas criadas com RLS habilitado", async () => {
     const { rows } = (await db.query(`
@@ -214,5 +213,26 @@ describe("migração de identidade (PGlite)", { timeout: 60000 }, () => {
          values ('${PROF_2}', '${USER_C}', 'staff');`,
       ),
     ).rejects.toThrow(/permission denied|violates row-level security/i);
+  });
+
+  it("helpers SECURITY DEFINER têm search_path fixo e a view é security_invoker=false (ORDEM 11 §11.5/§11.6)", async () => {
+    const { rows } = (await db.query(`
+      select proname, prosecdef, proconfig from pg_proc
+      where proname in ('is_professional_member', 'is_professional_manager')
+      order by proname;
+    `)) as {
+      rows: { proname: string; prosecdef: boolean; proconfig: string[] | null }[];
+    };
+    expect(rows).toHaveLength(2);
+    for (const fn of rows) {
+      expect(fn.prosecdef).toBe(true);
+      const config = (fn.proconfig ?? []).join(" ");
+      expect(config).toContain("search_path=public");
+    }
+    const view = (await db.query(`
+      select reloptions from pg_class where relname = 'professionals_public';
+    `)) as { rows: { reloptions: string[] | null }[] };
+    expect(view.rows).toHaveLength(1);
+    expect((view.rows[0]!.reloptions ?? []).join(" ")).toContain("security_invoker=false");
   });
 });

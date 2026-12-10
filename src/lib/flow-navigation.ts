@@ -1,5 +1,5 @@
 /**
- * Modelo de navegação do CHEFE FLOW — as duas experiências.
+ * Modelo de navegação do CEO CHEFE — as duas experiências.
  *
  * Fonte única da estrutura de navegação: painel profissional e vitrine
  * do cliente listam as mesmas seções aqui, com um estado honesto por

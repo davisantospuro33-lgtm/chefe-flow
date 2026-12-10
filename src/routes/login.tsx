@@ -84,7 +84,7 @@ function ProfessionalLogin() {
           Entrar — Profissional
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Acesso ao painel do CHEFE FLOW. Sua sessão é validada no servidor e seu contexto
+          Acesso ao painel do CEO CHEFE. Sua sessão é validada no servidor e seu contexto
           profissional é resolvido a partir dos seus vínculos.
         </p>
 

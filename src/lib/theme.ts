@@ -1,5 +1,5 @@
 /**
- * Sistema de tema do CHEFE FLOW — identidade monocromática.
+ * Sistema de tema do CEO CHEFE — identidade monocromática.
  *
  * Preferência do usuário: "light" | "dark" | "system".
  * - "system" usa a preferência do sistema operacional (prefers-color-scheme).

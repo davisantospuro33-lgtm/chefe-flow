@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Identidade multi-profissional do CHEFE FLOW — ORDEM 09.
+ * Identidade multi-profissional do CEO CHEFE — ORDEM 09.
  *
  * O modelo distingue explicitamente:
  * - `UserIdentity`: quem está autenticado (Supabase Auth).

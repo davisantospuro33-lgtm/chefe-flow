@@ -53,7 +53,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
             C
           </span>
           <div className="leading-tight">
-            <p className="text-sm font-bold">CHEFE FLOW</p>
+            <p className="text-sm font-bold">CEO CHEFE</p>
             <p className="text-xs text-muted-foreground">Painel profissional</p>
           </div>
         </div>
@@ -74,7 +74,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-xs font-black text-primary-foreground">
               C
             </span>
-            <span className="text-sm font-bold">CHEFE FLOW</span>
+            <span className="text-sm font-bold">CEO CHEFE</span>
           </div>
           <div className="flex items-center gap-1">
             <LogoutButton />
