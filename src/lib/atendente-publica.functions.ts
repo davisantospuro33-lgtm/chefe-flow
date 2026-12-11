@@ -30,7 +30,10 @@ export const atendentePublicaChat = createServerFn({ method: "POST" })
     }
 
     const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY missing");
+    // Erro genérico para o cliente (ORDEM 13 §9): o nome da variável de
+    // configuração do servidor nunca vaza para a vitrine.
+    if (!key)
+      throw new Error("A atendente está indisponível no momento. Tente novamente mais tarde.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Busca contexto AO VIVO — minimização de dados (ORDEM 12 §5):

@@ -1,5 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 
+/**
+ * Envio de push — BLOQUEADO (ORDEM 13 §4). Operação de risco elevado.
+ *
+ * O que a função fazia (código removido; histórico em git, commit d618e4f):
+ * recebia `{ title, body, url?, requireInteraction?, tag?, image?,
+ * actions?, action_map? }` SEM validação (cast), lia TODAS as inscrições
+ * de chefe_push_subscriptions via supabaseAdmin e enviava a notificação
+ * para cada uma com web-push (VAPID), apagando as inscrições com 404/410.
+ *
+ * Por que foi bloqueada:
+ * - Destinatário sem delimitação: uma chamada atingia todos os usuários.
+ * - Entrada sem validação: título/corpo/URL/imagem arbitrários.
+ * - Sem rate limit e sem confirmação: repetição acidental ou maliciosa.
+ * - Sem identidade: bastava a sessão PIN (30 dias, copiável).
+ * - Nenhum fluxo da aplicação a chama (verificado por grep em src/).
+ * - Nenhuma notificação real foi disparada nesta ordem.
+ *
+ * Para reativar (ordem expressa, após a migração de identidade):
+ * identidade validada + membership, destinatário delimitado (por
+ * profissional/segmento), validação Zod (título/corpo/URL), confirmação
+ * explícita, rate limit por usuário e auditoria com idempotência.
+ */
 export const broadcastPush = createServerFn({ method: "POST" })
   .inputValidator(
     (input: unknown) =>
@@ -14,53 +36,8 @@ export const broadcastPush = createServerFn({ method: "POST" })
         action_map?: Record<string, string>;
       },
   )
-  .handler(async ({ data }) => {
-    const { requireChefeSession } = await import("./chefe-auth.server");
-    requireChefeSession();
-
-    const pub = process.env.VAPID_PUBLIC_KEY;
-    const priv = process.env.VAPID_PRIVATE_KEY;
-    const subject = process.env.VAPID_SUBJECT || "mailto:contato@chefe.app";
-    if (!pub || !priv) return { sent: 0, error: "VAPID keys missing" };
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { default: webpush } = await import("web-push");
-    webpush.setVapidDetails(subject, pub, priv);
-
-    const { data: subs } = await supabaseAdmin
-      .from("chefe_push_subscriptions")
-      .select("id, endpoint, p256dh, auth");
-    if (!subs || subs.length === 0) return { sent: 0 };
-
-    const payload = JSON.stringify({
-      title: data.title,
-      body: data.body,
-      url: data.url ?? "/",
-      requireInteraction: data.requireInteraction ?? true,
-      tag: data.tag ?? "chefe-status",
-      image: data.image,
-      actions: data.actions ?? [],
-      action_map: data.action_map ?? {},
-    });
-
-    let sent = 0;
-    const stale: string[] = [];
-    await Promise.all(
-      subs.map(async (s) => {
-        try {
-          await webpush.sendNotification(
-            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            payload,
-          );
-          sent++;
-        } catch (err: unknown) {
-          const status = (err as { statusCode?: number })?.statusCode;
-          if (status === 404 || status === 410) stale.push(s.id);
-        }
-      }),
+  .handler(async () => {
+    throw new Error(
+      "FEATURE_DISABLED: broadcastPush está desabilitada até a migração de identidade (ORDEM 13 §4).",
     );
-    if (stale.length > 0) {
-      await supabaseAdmin.from("chefe_push_subscriptions").delete().in("id", stale);
-    }
-    return { sent };
   });

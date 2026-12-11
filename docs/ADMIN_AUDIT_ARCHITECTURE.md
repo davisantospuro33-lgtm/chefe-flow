@@ -16,6 +16,22 @@ registro da decisão de acesso do `CeoGate` (`ceo.access`), para distinguir
 tentativa, autorização e execução **na interface**. Isso não transforma o
 mecanismo em trilha oficial. Nunca registrar senhas, tokens ou segredos.
 
+## Escritor server-side (ORDEM 13 §10) — código pronto, tabela ausente
+
+`src/lib/server-audit.ts` (`recordServerAudit`) escreve na tabela
+`admin_audit_log` via `supabaseAdmin`, com ator validado (user id do
+middleware), operação, recurso, resultado e correlação — e **nunca
+falha a operação que o chama**: se a tabela não existe, devolve
+`NOT_CONFIGURED`; se a escrita falhar, `WRITE_FAILED`. O primeiro
+chamador é `requestDemoReset` (ação `demo.reset`, detalhe
+`atomic:true/false`).
+
+A tabela ainda **não existe** (nenhuma migration aplicada): a trilha
+continua NÃO sendo auditoria persistente até a migration candidata
+ser aplicada e testada no remoto. Testes em
+`src/lib/server-audit.test.ts` (sucesso, tabela ausente, erro de
+escrita, ausência de campos de segredo).
+
 ## Arquitetura preparada (sem migration aplicada, sem escrita remota)
 
 Futura tabela `admin_audit_log` (nome provisório), criada somente em ordem

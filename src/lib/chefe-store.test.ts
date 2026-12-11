@@ -3,11 +3,31 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requestDemoReset: vi.fn(),
+  removeQueueEntry: vi.fn(),
+  cancelAgendaEntry: vi.fn(),
+  rejectPendingRequest: vi.fn(),
+  deleteReviewEntry: vi.fn(),
+  addQueueEntry: vi.fn(),
+  requestFitIn: vi.fn(),
+  bookAgendaEntry: vi.fn(),
   supabaseCalls: [] as string[],
 }));
 
 vi.mock("@/lib/demo-reset.functions", () => ({
   requestDemoReset: mocks.requestDemoReset,
+}));
+
+vi.mock("@/lib/operational-delete.functions", () => ({
+  removeQueueEntry: mocks.removeQueueEntry,
+  cancelAgendaEntry: mocks.cancelAgendaEntry,
+  rejectPendingRequest: mocks.rejectPendingRequest,
+  deleteReviewEntry: mocks.deleteReviewEntry,
+}));
+
+vi.mock("@/lib/client-checkin.functions", () => ({
+  addQueueEntry: mocks.addQueueEntry,
+  requestFitIn: mocks.requestFitIn,
+  bookAgendaEntry: mocks.bookAgendaEntry,
 }));
 
 vi.mock("@/integrations/supabase/client", () => {
@@ -99,5 +119,107 @@ describe("resetDemo via servidor", () => {
     expect(resetBlock).toContain("requestDemoReset");
     expect(resetBlock).not.toContain('from("chefe_queue")');
     expect(resetBlock).not.toContain(".delete()");
+  });
+});
+
+/**
+ * Exclusões e check-in via servidor — ORDEM 13 (§5).
+ * O store não escreve mais direto nas tabelas nestas 7 operações:
+ * a exclusão vai para a server function (sessão dupla) e o check-in
+ * para a server function pública (validação + rate limit).
+ */
+describe("exclusões e check-in via servidor", () => {
+  const UUID = "11111111-1111-4111-8111-111111111111";
+
+  beforeEach(() => {
+    for (const fn of [
+      mocks.removeQueueEntry,
+      mocks.cancelAgendaEntry,
+      mocks.rejectPendingRequest,
+      mocks.deleteReviewEntry,
+      mocks.addQueueEntry,
+      mocks.requestFitIn,
+      mocks.bookAgendaEntry,
+    ]) {
+      fn.mockReset();
+    }
+    mocks.supabaseCalls.length = 0;
+  });
+
+  it.each([
+    ["removeClient", mocks.removeQueueEntry, "removeQueueEntry"],
+    ["cancelAgenda", mocks.cancelAgendaEntry, "cancelAgendaEntry"],
+    ["recusarPendente", mocks.rejectPendingRequest, "rejectPendingRequest"],
+    ["deleteReview", mocks.deleteReviewEntry, "deleteReviewEntry"],
+  ])("%s vai ao servidor e NÃO apaga direto", async (method, fn) => {
+    fn.mockResolvedValue({ ok: true });
+    const store = useChefeStore.getState();
+    await (store[method as keyof typeof store] as (id: string) => Promise<void>)(UUID);
+    expect(fn).toHaveBeenCalledWith({ data: { id: UUID } });
+    expect(mocks.supabaseCalls).not.toContain("delete");
+  });
+
+  it("addToQueue vai ao servidor e NÃO insere direto", async () => {
+    mocks.addQueueEntry.mockResolvedValue({
+      id: UUID,
+      name: "Davi",
+      phone: null,
+      position: 1,
+    });
+    await useChefeStore.getState().addToQueue("Davi", undefined);
+    expect(mocks.addQueueEntry).toHaveBeenCalledWith({
+      data: { name: "Davi", phone: null },
+    });
+    expect(mocks.supabaseCalls).not.toContain("insert");
+  });
+
+  it("pedirEncaixe vai ao servidor e retorna a linha; falha retorna null", async () => {
+    mocks.requestFitIn.mockResolvedValue({
+      id: UUID,
+      name: "Davi",
+      phone: "",
+      referencia: "perto",
+      perfil: "encaixe",
+      qtd: 1,
+    });
+    const ok = await useChefeStore.getState().pedirEncaixe({
+      name: "Davi",
+      referencia: "perto",
+    });
+    expect(ok?.id).toBe(UUID);
+    expect(mocks.supabaseCalls).not.toContain("insert");
+
+    mocks.requestFitIn.mockRejectedValue(new Error("Muitas requisições."));
+    const fail = await useChefeStore.getState().pedirEncaixe({
+      name: "Davi",
+      referencia: "perto",
+    });
+    expect(fail).toBeNull();
+  });
+
+  it("bookAgenda vai ao servidor e retorna o agendamento; falha retorna null", async () => {
+    mocks.bookAgendaEntry.mockResolvedValue({
+      id: UUID,
+      name: "Davi",
+      phone: null,
+      scheduled_at: "2026-12-12T14:00:00.000Z",
+      status: "pendente",
+      notified_leave: false,
+    });
+    const ok = await useChefeStore.getState().bookAgenda({
+      name: "Davi",
+      phone: "11999999999",
+      scheduledAt: new Date("2026-12-12T14:00:00.000Z"),
+    });
+    expect(ok?.id).toBe(UUID);
+    expect(mocks.supabaseCalls).not.toContain("insert");
+
+    mocks.bookAgendaEntry.mockRejectedValue(new Error("Muitas requisições."));
+    const fail = await useChefeStore.getState().bookAgenda({
+      name: "Davi",
+      phone: "11999999999",
+      scheduledAt: new Date("2026-12-12T14:00:00.000Z"),
+    });
+    expect(fail).toBeNull();
   });
 });

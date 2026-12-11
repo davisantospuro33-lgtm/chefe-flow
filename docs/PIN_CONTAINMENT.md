@@ -22,9 +22,9 @@ sem passar por server function e sem verificar a sessão do PIN no dado.
 
 | Server function | Arquivo | Efeito |
 |---|---|---|
-| `configAssistantChat` | `config-ai.functions.ts` | Assistente de IA do painel, incluindo `runSQL` (SQL arbitrário via `chefe_admin_exec_sql`, V-07) |
-| `translateDailyInstruction` | `instruction-ai.functions.ts` | Tradução de instrução diária (LLM) |
-| `broadcastPush` | `push.functions.ts` | Envio de push para inscritos |
+| `configAssistantChat` | `config-ai.functions.ts` | Assistente de IA do painel — **BLOQUEADA na ORDEM 13 §4** (FEATURE_DISABLED; sem chamadores). Antes: `runSQL` removido na ORDEM 11 (V-07) |
+| `translateDailyInstruction` | `instruction-ai.functions.ts` | Tradução de instrução diária (LLM) — **BLOQUEADA na ORDEM 13 §4** (FEATURE_DISABLED; sem chamadores) |
+| `broadcastPush` | `push.functions.ts` | Envio de push para inscritos — **BLOQUEADA na ORDEM 13 §4** (FEATURE_DISABLED; sem chamadores; envio em massa sem delimitação) |
 
 ## O que o PIN NÃO consegue
 

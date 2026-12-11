@@ -92,5 +92,8 @@ describe("atendente-publica.functions.ts — minimização de dados e rate limit
     // Validador Zod real, não cast.
     expect(source).toContain("AtendenteInputSchema");
     expect(source).not.toContain("input as {");
+    // ORDEM 13 §9: erro de configuração do servidor nunca vaza para o cliente.
+    expect(source).not.toContain("LOVABLE_API_KEY missing");
+    expect(source).toContain("A atendente está indisponível no momento");
   });
 });

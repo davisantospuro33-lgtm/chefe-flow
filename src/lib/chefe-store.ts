@@ -432,13 +432,14 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   addToQueue: async (name, phone) => {
-    const position = (get().queue.at(-1)?.position ?? 0) + 1;
-    await supabase
-      .from("chefe_queue")
-      .insert({ name, phone: phone ?? null, position });
+    // ORDEM 13 (§5): check-in via servidor (validação + rate limit).
+    const { addQueueEntry } = await import("@/lib/client-checkin.functions");
+    await addQueueEntry({ data: { name, phone: phone ?? null } });
   },
   removeClient: async (id) => {
-    await supabase.from("chefe_queue").delete().eq("id", id);
+    // ORDEM 13 (§5): exclusão via servidor (sessão dupla).
+    const { removeQueueEntry } = await import("@/lib/operational-delete.functions");
+    await removeQueueEntry({ data: { id } });
   },
   reorderQueue: async (ids) => {
     // Optimistic local reorder
@@ -472,31 +473,40 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     await supabase.from("chefe_pendentes").delete().eq("id", id);
   },
   recusarPendente: async (id) => {
-    await supabase.from("chefe_pendentes").delete().eq("id", id);
+    // ORDEM 13 (§5): exclusão via servidor (sessão dupla).
+    const { rejectPendingRequest } = await import("@/lib/operational-delete.functions");
+    await rejectPendingRequest({ data: { id } });
   },
 
   pedirEncaixe: async ({ name, referencia }) => {
-    const { data, error } = await supabase
-      .from("chefe_pendentes")
-      .insert({ name, phone: "", referencia, perfil: "encaixe", qtd: 1 })
-      .select("id,name,phone,referencia,perfil,qtd")
-      .maybeSingle();
-    if (error || !data) return null;
-    return data as Pendente;
+    // ORDEM 13 (§5): check-in via servidor (validação + rate limit).
+    // Contrato preservado: falha retorna null (o chamador já trata).
+    try {
+      const { requestFitIn } = await import("@/lib/client-checkin.functions");
+      const row = await requestFitIn({ data: { name, referencia } });
+      return row as Pendente;
+    } catch {
+      return null;
+    }
   },
 
   bookAgenda: async ({ name, phone, scheduledAt }) => {
-    const iso = scheduledAt.toISOString();
-    const { data, error } = await supabase
-      .from("chefe_agenda")
-      .insert({ name, phone, scheduled_at: iso, status: "pendente" })
-      .select("id,name,phone,scheduled_at,status,notified_leave")
-      .maybeSingle();
-    if (error || !data) return null;
-    return mapAgenda(data);
+    // ORDEM 13 (§5): check-in via servidor (validação + rate limit).
+    // Contrato preservado: falha retorna null (o chamador já trata).
+    try {
+      const { bookAgendaEntry } = await import("@/lib/client-checkin.functions");
+      const row = await bookAgendaEntry({
+        data: { name, phone, scheduledAt: scheduledAt.toISOString() },
+      });
+      return mapAgenda(row);
+    } catch {
+      return null;
+    }
   },
   cancelAgenda: async (id) => {
-    await supabase.from("chefe_agenda").delete().eq("id", id);
+    // ORDEM 13 (§5): exclusão via servidor (sessão dupla).
+    const { cancelAgendaEntry } = await import("@/lib/operational-delete.functions");
+    await cancelAgendaEntry({ data: { id } });
   },
   confirmAgenda: async (id) => {
     await supabase.from("chefe_agenda").update({ status: "confirmado" }).eq("id", id);
@@ -533,7 +543,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     }
   },
   deleteReview: async (id) => {
-    await supabase.from("chefe_reviews").delete().eq("id", id);
+    // ORDEM 13 (§5): exclusão via servidor (sessão dupla).
+    const { deleteReviewEntry } = await import("@/lib/operational-delete.functions");
+    await deleteReviewEntry({ data: { id } });
   },
 
   uploadPortfolio: async (file) => {

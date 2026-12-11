@@ -17,9 +17,9 @@ comprovada; **PARCIAL** = proteção existe, mas fraca ou incompleta;
 | `getMyAccessContext` (contexto profissional) | server fn | Supabase JWT | vínculos via `professional_members` (tabela ausente → `NOT_CONFIGURED`) | APROVADA (infra pendente) |
 | `switchProfessional` (troca de profissional) | server fn | Supabase JWT | `professionalId` validado contra vínculos no servidor | APROVADA |
 | `requestDemoReset` (reset da demo) | server fn | Supabase JWT + sessão PIN (`requireChefeSession`) | dupla sessão + `{ confirmed: true }` + não-produção, tudo no servidor | APROVADA (ORDEM 12 §4) |
-| `configAssistantChat` (assistente do painel) | server fn | sessão PIN (`requireChefeSession`) | nenhuma por operação; tools restritas a `updateProfile`/`addReview`/`readProfile` | PARCIAL — PIN fraco (V-01/V-02); `runSQL`/`listTables` removidos na ORDEM 11 |
-| `translateDailyInstruction` (instrução diária) | server fn | sessão PIN | nenhuma por operação | PARCIAL — mesmo débito do PIN |
-| `broadcastPush` (push para clientes) | server fn | sessão PIN | nenhuma por operação | PARCIAL — mesmo débito do PIN |
+| `configAssistantChat` (assistente do painel) | server fn | nenhuma (handler lança FEATURE_DISABLED) | — | **BLOQUEADA** — ORDEM 13 §4: sem chamadores; PIN não era autorização suficiente |
+| `translateDailyInstruction` (instrução diária) | server fn | nenhuma (handler lança FEATURE_DISABLED) | — | **BLOQUEADA** — ORDEM 13 §4: sem chamadores |
+| `broadcastPush` (push para clientes) | server fn | nenhuma (handler lança FEATURE_DISABLED) | — | **BLOQUEADA** — ORDEM 13 §4: envio em massa sem delimitação; sem chamadores |
 | `atendentePublicaChat` (atendente pública) | server fn | nenhuma (pública por desenho) | nenhuma (pública por desenho) | ABERTA POR DESENHO — endurecida na ORDEM 12: Zod (20 msgs / 2000 chars), rate limit 10/min/IP, contexto sem nomes de clientes nem perfil inteiro |
 | `chefeLogin` / `chefeLogout` / `chefeCheckSession` | server fn | PIN (login) / cookie HMAC (sessão) | — | PARCIAL — credencial legada em transição (V-01/V-02) |
 | `POST /api/public/quick-reply` | rota API | nenhuma (pública por desenho) | nenhuma | ABERTA POR DESENHO — Zod + rate limit 5/min/IP (ORDEM 11); sem allowlist fechada porque o emissor legítimo é externo e desconhecido |
