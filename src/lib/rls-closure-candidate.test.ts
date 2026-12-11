@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -294,5 +294,131 @@ describe("RLS closure — policies restritivas (PGlite)", { timeout: 120000 }, (
       `select name from storage.objects where bucket_id = 'chefe-media' order by name`,
     );
     expect(a.rows.map((x) => x.name)).toEqual([`${PROF_1}/foto.jpg`, `${PROF_2}/foto.jpg`]);
+  });
+});
+
+const ROLLBACK_SQL = readFileSync(
+  join(MIGRATIONS, "20261211000001_rls_closure_candidate.rollback.sql"),
+  "utf8",
+);
+const LEGACY_TABLES = [
+  "chefe_state",
+  "chefe_status_salao",
+  "chefe_profile",
+  "chefe_queue",
+  "chefe_agenda",
+  "chefe_pendentes",
+  "chefe_portfolio",
+  "chefe_stories",
+  "chefe_highlights",
+  "chefe_highlight_media",
+  "chefe_reviews",
+  "chefe_push_subscriptions",
+];
+
+function originalPoliciesSql(): string[] {
+  // Extrai as 48 policies originais das migrations legadas (fonte única:
+  // os arquivos SQL do repo). O teste prova o rollback contra a definição
+  // real, não contra uma cópia colada no teste.
+  const files = readdirSync(MIGRATIONS).filter((f: string) => /^2026(07|08)/.test(f));
+  const out: string[] = [];
+  for (const f of files) {
+    const text = readFileSync(join(MIGRATIONS, f), "utf8");
+    const found = text.match(/CREATE POLICY "[^"]*" ON [a-z_.]* FOR [A-Z]+[^;]*;/gi) ?? [];
+    out.push(...found);
+  }
+  return out;
+}
+
+async function snapshotPolicies(db: PGlite) {
+  const { rows } = (await db.query(
+    `
+    select schemaname, tablename, policyname, cmd, roles::text, qual, with_check
+    from pg_policies
+    where (schemaname = 'public' and tablename = any($1::text[]))
+       or (schemaname = 'storage' and tablename = 'objects')
+    order by schemaname, tablename, policyname
+  `,
+    [LEGACY_TABLES],
+  )) as { rows: Record<string, unknown>[] };
+  return rows;
+}
+
+async function snapshotGrants(db: PGlite) {
+  const { rows } = (await db.query(
+    `
+    select grantee, table_schema, table_name, privilege_type
+    from information_schema.role_table_grants
+    where grantee in ('anon', 'authenticated')
+      and ((table_schema = 'public' and table_name = any($1::text[]))
+        or (table_schema = 'storage' and table_name = 'objects'))
+    order by grantee, table_schema, table_name, privilege_type
+  `,
+    [LEGACY_TABLES],
+  )) as { rows: Record<string, unknown>[] };
+  return rows;
+}
+
+/**
+ * Rollback semântico — ORDEM 14 (§6).
+ *
+ * Aplica as policies originais (extraídas das migrations legadas),
+ * fotografa policies + grants, aplica a candidata, aplica o rollback e
+ * compara: o estado restaurado tem que ser idêntico ao fotografado
+ * (nome, tabela, comando, roles, USING, WITH CHECK + grants).
+ * O rollback é PARCIAL por desenho: o RPC `chefe_admin_exec_sql` NÃO é
+ * restaurado, as colunas/índices `professional_id` ficam e o backfill
+ * não é desfeito — o teste prova cada uma dessas exceções.
+ */
+describe("RLS closure — rollback semântico (PGlite)", { timeout: 120000 }, () => {
+  let db: PGlite;
+  beforeAll(async () => {
+    db = new PGlite();
+    await setupDb(db);
+  });
+  afterAll(async () => {
+    await db.close();
+  });
+
+  it("candidata + rollback restauram as 48 policies e os grants originais", async () => {
+    const originals = originalPoliciesSql();
+    expect(originals).toHaveLength(48);
+    for (const stmt of originals) await db.exec(stmt);
+    const beforePolicies = await snapshotPolicies(db);
+    expect(beforePolicies).toHaveLength(48);
+    const beforeGrants = await snapshotGrants(db);
+
+    await db.exec(CANDIDATE_SQL);
+    // A candidata remove as 48 e cria as restritivas.
+    const during = await snapshotPolicies(db);
+    expect(during).not.toEqual(beforePolicies);
+    expect(during.length).toBeLessThan(48);
+
+    await db.exec(ROLLBACK_SQL);
+    const afterPolicies = await snapshotPolicies(db);
+    const afterGrants = await snapshotGrants(db);
+    expect(afterPolicies).toEqual(beforePolicies);
+    expect(afterGrants).toEqual(beforeGrants);
+  });
+
+  it("o rollback remove as views e a tabela de auditoria; o RPC NÃO volta (PARCIAL declarado)", async () => {
+    const views = await db.query(
+      `select count(*)::int as n from pg_views where schemaname = 'public' and viewname in ('chefe_profile_public', 'chefe_agenda_public')`,
+    );
+    expect((views.rows[0] as { n: number }).n).toBe(0);
+    const audit = await db.query(`select to_regclass('public.admin_audit_log') as t`);
+    expect((audit.rows[0] as { t: string | null }).t).toBeNull();
+    // O RPC removido pela candidata não é restaurado (precisaria ser
+    // recriado a partir do histórico — ver o cabeçalho do rollback).
+    const rpc = await db.query(
+      `select count(*)::int as n from pg_proc where proname = 'chefe_admin_exec_sql'`,
+    );
+    expect((rpc.rows[0] as { n: number }).n).toBe(0);
+    // As colunas professional_id ficam (inofensivas sob policies abertas).
+    const cols = await db.query(
+      `select count(*)::int as n from information_schema.columns where table_schema = 'public' and column_name = 'professional_id' and table_name = any($1::text[])`,
+      [LEGACY_TABLES],
+    );
+    expect((cols.rows[0] as { n: number }).n).toBe(12);
   });
 });

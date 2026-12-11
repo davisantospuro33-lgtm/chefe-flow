@@ -239,11 +239,23 @@ function Painel() {
                 <div className="grid grid-cols-3 gap-2">
                   <motion.button
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => {
-                      const senha = (queue.at(-1)?.position ?? 0) + 1;
-                      aceitarPendente(p.id);
-                      toast.success(`${p.name} na fila · senha nº ${senha}`);
-                    }}
+                        onClick={async () => {
+                          const senha = (queue.at(-1)?.position ?? 0) + 1;
+                          try {
+                            await aceitarPendente(p.id);
+                            toast.success(
+                              `${p.name} na fila · senha nº ${senha}`,
+                            );
+                          } catch (e) {
+                            // ORDEM 14 (§4): aceite bloqueado até a identidade
+                            // por profissional — sem sucesso falso.
+                            toast.error(
+                              e instanceof Error
+                                ? e.message
+                                : "Não foi possível aceitar a solicitação.",
+                            );
+                          }
+                        }}
                     className="flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 px-2 py-2 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/30"
                   >
                     <Check className="h-3.5 w-3.5" /> Aceitar
@@ -266,10 +278,20 @@ function Painel() {
                   </motion.button>
                   <motion.button
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => {
-                      recusarPendente(p.id);
-                      toast(`${p.name} recusado`);
-                    }}
+                        onClick={async () => {
+                          try {
+                            await recusarPendente(p.id);
+                            toast(`${p.name} recusado`);
+                          } catch (e) {
+                            // ORDEM 14 (§3): exclusão bloqueada até a identidade
+                            // por profissional — sem sucesso falso.
+                            toast.error(
+                              e instanceof Error
+                                ? e.message
+                                : "Não foi possível recusar a solicitação.",
+                            );
+                          }
+                        }}
                     className="flex items-center justify-center gap-1 rounded-xl bg-rose-500/15 px-2 py-2 text-[11px] font-bold text-rose-300 ring-1 ring-rose-400/30"
                   >
                     <X className="h-3.5 w-3.5" /> Recusar
@@ -344,10 +366,20 @@ function Painel() {
               icon={Scissors}
               label="Concluir / Próximo"
               disabled={!current}
-              onClick={() => {
-                completeAndNext();
-                toast("Cliente concluído. Próximo na cadeira!");
-              }}
+                  onClick={async () => {
+                    try {
+                      await completeAndNext();
+                      toast("Cliente concluído. Próximo na cadeira!");
+                    } catch (e) {
+                      // ORDEM 14 (§4): concluir atendimento bloqueado até a
+                      // identidade por profissional — sem sucesso falso.
+                      toast.error(
+                        e instanceof Error
+                          ? e.message
+                          : "Não foi possível concluir o atendimento.",
+                      );
+                    }
+                  }}
               variant="ig"
             />
           </div>
@@ -878,8 +910,18 @@ function EditorPortfolio() {
                 <button
                   onClick={async () => {
                     if (!confirm("Excluir esta mídia?")) return;
-                    await deletePortfolio(p.id, p.storagePath);
-                    toast("Mídia excluída");
+                    try {
+                      await deletePortfolio(p.id, p.storagePath);
+                      toast("Mídia excluída");
+                    } catch (e) {
+                      // ORDEM 14 (§4): exclusão bloqueada até a identidade
+                      // por profissional — sem sucesso falso.
+                      toast.error(
+                        e instanceof Error
+                          ? e.message
+                          : "Não foi possível excluir a mídia.",
+                      );
+                    }
                   }}
                   className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-rose-500/90 py-1 text-[10px] font-bold text-white opacity-0 transition-opacity group-active:opacity-100"
                 >

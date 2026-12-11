@@ -123,7 +123,13 @@ export function AgendaBooking() {
   const cancel = async () => {
     if (!saved) return;
     if (!confirm("Cancelar sua reserva?")) return;
-    await cancelAgenda(saved.id);
+    try {
+      await cancelAgenda(saved.id);
+    } catch (e) {
+      // ORDEM 14 (§3): exclusão bloqueada até a identidade por profissional.
+      toast.error(e instanceof Error ? e.message : "Não foi possível cancelar a reserva.");
+      return;
+    }
     localStorage.removeItem(STORAGE_KEY);
     setSaved(null);
     toast("Reserva cancelada");

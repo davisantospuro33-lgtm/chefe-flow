@@ -399,6 +399,11 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     await supabase.from("chefe_state").update({ stage: next }).eq("id", 1);
   },
   completeAndNext: async () => {
+    // ORDEM 14 (§4): BLOQUEADO — a server function lança
+    // FEATURE_DISABLED antes de qualquer escrita (o delete da fila e o
+    // update do estado nunca acontecem enquanto bloqueado).
+    const { completeAndNextRequest } = await import("@/lib/operational-delete.functions");
+    await completeAndNextRequest();
     const q = get().queue;
     if (q.length > 0) {
       await supabase.from("chefe_queue").delete().eq("id", q[0].id);
@@ -437,7 +442,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     await addQueueEntry({ data: { name, phone: phone ?? null } });
   },
   removeClient: async (id) => {
-    // ORDEM 13 (§5): exclusão via servidor (sessão dupla).
+    // ORDEM 14 (§3): BLOQUEADA — a server function lança FEATURE_DISABLED
+    // até a identidade por profissional existir. O erro propaga para o
+    // chamador, que mostra o bloqueio (sem toast de sucesso falso).
     const { removeQueueEntry } = await import("@/lib/operational-delete.functions");
     await removeQueueEntry({ data: { id } });
   },
@@ -459,21 +466,17 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   aceitarPendente: async (id) => {
+    // ORDEM 14 (§4): BLOQUEADO — o fluxo legado fazia insert + delete
+    // direto com a chave anônima. A server function lança
+    // FEATURE_DISABLED até a identidade por profissional existir.
     const p = get().pendentes.find((x) => x.id === id);
     if (!p) return;
-    const position = (get().queue.at(-1)?.position ?? 0) + 1;
-    await supabase.from("chefe_queue").insert({
-      name: p.name,
-      phone: p.phone || null,
-      referencia: p.referencia,
-      perfil: p.perfil,
-      qtd: p.qtd,
-      position,
-    });
-    await supabase.from("chefe_pendentes").delete().eq("id", id);
+    const { acceptPendingRequest } = await import("@/lib/pending-accept.functions");
+    await acceptPendingRequest({ data: { id } });
   },
   recusarPendente: async (id) => {
-    // ORDEM 13 (§5): exclusão via servidor (sessão dupla).
+    // ORDEM 14 (§3): BLOQUEADA — a server function lança FEATURE_DISABLED
+    // até a identidade por profissional existir.
     const { rejectPendingRequest } = await import("@/lib/operational-delete.functions");
     await rejectPendingRequest({ data: { id } });
   },
@@ -504,7 +507,8 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     }
   },
   cancelAgenda: async (id) => {
-    // ORDEM 13 (§5): exclusão via servidor (sessão dupla).
+    // ORDEM 14 (§3): BLOQUEADA — a server function lança FEATURE_DISABLED
+    // até a identidade por profissional existir.
     const { cancelAgendaEntry } = await import("@/lib/operational-delete.functions");
     await cancelAgendaEntry({ data: { id } });
   },
@@ -543,7 +547,8 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     }
   },
   deleteReview: async (id) => {
-    // ORDEM 13 (§5): exclusão via servidor (sessão dupla).
+    // ORDEM 14 (§3): BLOQUEADA — a server function lança FEATURE_DISABLED
+    // até a identidade por profissional existir.
     const { deleteReviewEntry } = await import("@/lib/operational-delete.functions");
     await deleteReviewEntry({ data: { id } });
   },
@@ -568,6 +573,10 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     });
   },
   deletePortfolio: async (id, storagePath) => {
+    // ORDEM 14 (§4): BLOQUEADO — a server function lança
+    // FEATURE_DISABLED antes de qualquer escrita.
+    const { deletePortfolioEntry } = await import("@/lib/operational-delete.functions");
+    await deletePortfolioEntry({ data: { id } });
     await supabase.storage.from("chefe-media").remove([storagePath]).catch(() => {});
     await supabase.from("chefe_portfolio").delete().eq("id", id);
   },
@@ -591,6 +600,10 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     });
   },
   deleteStory: async (id, storagePath) => {
+    // ORDEM 14 (§4): BLOQUEADO — a server function lança
+    // FEATURE_DISABLED antes de qualquer escrita.
+    const { deleteStoryEntry } = await import("@/lib/operational-delete.functions");
+    await deleteStoryEntry({ data: { id } });
     if (storagePath) {
       await supabase.storage.from("chefe-media").remove([storagePath]).catch(() => {});
     }
@@ -617,6 +630,10 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     }
   },
   deleteHighlight: async (id) => {
+    // ORDEM 14 (§4): BLOQUEADO — a server function lança
+    // FEATURE_DISABLED antes de qualquer escrita.
+    const { deleteHighlightEntry } = await import("@/lib/operational-delete.functions");
+    await deleteHighlightEntry({ data: { id } });
     await supabase.from("chefe_highlights").delete().eq("id", id);
   },
 
@@ -659,6 +676,10 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   deleteHighlightMedia: async (id, storagePath) => {
+    // ORDEM 14 (§4): BLOQUEADO — a server function lança
+    // FEATURE_DISABLED antes de qualquer escrita.
+    const { deleteHighlightMediaEntry } = await import("@/lib/operational-delete.functions");
+    await deleteHighlightMediaEntry({ data: { id } });
     if (storagePath) {
       await supabase.storage.from("chefe-media").remove([storagePath]).catch(() => {});
     }

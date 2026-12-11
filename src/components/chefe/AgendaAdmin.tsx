@@ -84,11 +84,21 @@ export function AgendaAdmin() {
                   </button>
                 )}
                 <button
-                  onClick={async () => {
-                    if (!confirm(`Cancelar reserva de ${a.name}?`)) return;
-                    await cancelAgenda(a.id);
-                    toast("Reserva cancelada");
-                  }}
+                    onClick={async () => {
+                      if (!confirm(`Cancelar reserva de ${a.name}?`)) return;
+                      try {
+                        await cancelAgenda(a.id);
+                        toast("Reserva cancelada");
+                      } catch (e) {
+                        // ORDEM 14 (§3): exclusão bloqueada até a identidade
+                        // por profissional — o erro aparece, sem sucesso falso.
+                        toast.error(
+                          e instanceof Error
+                            ? e.message
+                            : "Não foi possível cancelar a reserva.",
+                        );
+                      }
+                    }}
                   className="rounded-xl bg-rose-500/15 px-2 py-1.5 text-rose-300 ring-1 ring-rose-400/30"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

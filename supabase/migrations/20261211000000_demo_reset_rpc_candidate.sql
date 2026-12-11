@@ -2,12 +2,15 @@
 -- CANDIDATE MIGRATION — NÃO APLICADA. NÃO EXECUTAR SEM AUTORIZAÇÃO EXPRESSA.
 -- ORDEM 13 (§3): RPC transacional do reset da demo.
 --
--- Dependências (ordem de aplicação):
---   1. Backup recuperável confirmado (docs/BACKUP_AUDIT.md).
---   2. Migração de identidade aplicada (20261209000000_identity_foundation.sql).
---   3. Tabelas chefe_state, chefe_status_salao e chefe_queue existentes
---      (migrations legadas, já aplicadas no remoto — ORDEM 06).
---   4. Autorização expressa do dono para esta migration.
+-- Dependências:
+--   TÉCNICAS (sem elas a função não existe): tabelas chefe_state,
+--   chefe_status_salao e chefe_queue (migrations legadas, já aplicadas
+--   no remoto — ORDEM 06). A função NÃO depende da migration de
+--   identidade: nenhum objeto de identidade é referenciado aqui.
+--   SEQUÊNCIA (ordem de implantação, não requisito técnico): backup
+--   recuperável confirmado + autorização expressa; a migration de
+--   identidade vem antes na sequência porque o reset é operação do
+--   profissional (ver docs/CEO_CHEFE_DEPLOYMENT_SEQUENCE.md).
 --
 -- O que faz: `public.chefe_demo_reset()` executa as três operações do
 -- reset da demo em UMA ÚNICA transação (uma chamada RPC = uma transação):

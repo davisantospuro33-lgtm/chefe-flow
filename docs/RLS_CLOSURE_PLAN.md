@@ -5,6 +5,41 @@ e do Storage. **Nada aplicado remotamente.** A migration candidata é
 `supabase/migrations/20261211000001_rls_closure_candidate.sql`; o
 rollback é `..._candidate.rollback.sql`.
 
+## Atualização ORDEM 14 (§6/§7) — rollback semântico e correções
+
+- **Comparação semântica do rollback (PROVEN, teste PGlite):** as 48
+  `CREATE POLICY` originais foram extraídas das 16 migrations legadas e
+  comparadas campo a campo (nome, tabela, comando, roles, USING, WITH CHECK)
+  com as 48 restaurações do rollback: **48/48, 0 divergentes**. O teste
+  `src/lib/rls-closure-candidate.test.ts` ("rollback semântico") prova a
+  restauração exata de policies **e grants** (snapshot de `pg_policies` +
+  `information_schema.role_table_grants` antes da candidata, comparado após
+  o rollback).
+- **Correção de grant encontrada na ORDEM 14:** a candidata revoga
+  `all on chefe_profile / chefe_agenda from anon` além de
+  TRUNCATE/TRIGGER/REFERENCES, mas o rollback da ORDEM 13 restaurava só
+  TRUNCATE/TRIGGER/REFERENCES — anon ficaria sem SELECT/INSERT/UPDATE em
+  profile e sem privilégio nenhum em agenda. O rollback ganhou as duas
+  linhas de restauração (com DELETE incluído, porque o estado vivo
+  pré-candidata tinha o grant DELETE para anon em profile — grant ≠ policy).
+- **Classificação do rollback: PARCIAL por desenho.** Não restaurado:
+  `chefe_admin_exec_sql` (removido pela candidata; recriar do histórico se
+  algum dia for preciso); colunas/índices `professional_id` permanecem
+  (inofensivos sob policies abertas); backfill não é desfeito. Policies +
+  grants: restauração exata.
+- **Correção `admin_audit_log` (§7):** o escritor server-side
+  (`src/lib/server-audit.ts`) insere uma coluna `detail` que a tabela
+  candidata não tinha (só `context jsonb`) — a auditoria falharia sempre
+  com WRITE_FAILED e nunca persistiria. A candidata ganhou
+  `detail text`. Ver `docs/CEO_CHEFE_DEPLOYMENT_SEQUENCE.md` (§7/§9).
+- **Operações destrutivas bloqueadas (ORDEM 14 §3/§4):** as 4 exclusões,
+  o aceite, o concluir/próximo e as 4 exclusões de mídia passam por server
+  functions que lançam `FEATURE_DISABLED` — a tabela abaixo foi atualizada
+  para refletir o bloqueio (antes dizia "servidor" como se estivessem
+  ativas). Reativação exige migration de identidade aplicada + membership +
+  checagem de propriedade + testes A/B (ver
+  `docs/DELETE_AUTHORIZATION_AUDIT.md` e `docs/CHECKIN_AUDIT.md`).
+
 ## Correção de auditoria anterior
 
 A ORDEM 12 (docs/SCALE_AUDIT.md) afirmava que as 16 migrations
@@ -20,14 +55,14 @@ nesta ordem.
 | `chefe_state` | nenhuma → `professional_id` (candidata) | via professional → organization | select público; update membro | 3 abertas (read/write/update) | 7 privilégios (incl. TRUNCATE/TRIGGER/REFERENCES) | store: setStatus, inc/dec, startCut, completeAndNext, addTenMinutes; resetDemo (servidor) | status/etapa do salão | `instrucoes_do_chefe` (texto exibido ao cliente — público por desenho, mas editável só por membro) |
 | `chefe_status_salao` | nenhuma → `professional_id` | idem | select público; upsert membro | 3 abertas (`salao_*_all`) | 7 privilégios | store: setPessoasNoSalao; resetDemo (servidor) | lotação | — |
 | `chefe_profile` | nenhuma → `professional_id` | idem | select público via view; all membro | 3 abertas | SELECT/INSERT/UPDATE (sem DELETE) + excessos | store: updateProfile; atendente (só price/duration); configAssistantChat (bloqueada) | username, bio, avatar, preço, duração, avaliação, cortes, saudação | phone_official, latitude, longitude, endereco |
-| `chefe_queue` | nenhuma → `professional_id` | idem | select público; insert via servidor; delete/update membro | 4 abertas | 7 privilégios | store: addToQueue (servidor), removeClient (servidor), reorderQueue, aceitarPendente | nome + posição (por desenho) | phone (visível no estado da página — limitação conhecida; a view pública futura deve omiti-lo) |
-| `chefe_agenda` | nenhuma → `professional_id` | idem | select via view pública; insert via servidor; all membro | 4 abertas | 7 privilégios | store: bookAgenda (servidor), cancelAgenda (servidor), confirmAgenda, markAgendaNotified | horário + status (view) | nome, telefone |
-| `chefe_pendentes` | nenhuma → `professional_id` | idem | insert via servidor; all membro | 4 abertas | 7 privilégios | store: pedirEncaixe (servidor), aceitarPendente, recusarPendente (servidor) | nada | nome, telefone, referência |
-| `chefe_portfolio` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: upload/deletePortfolio | mídia publicada | — |
-| `chefe_stories` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: upload/deleteStory | mídia publicada | — |
-| `chefe_highlights` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: save/delete/createHighlight, uploadHighlightCover | destaques publicados | — |
-| `chefe_highlight_media` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas ("Public * highlight media") | 7 privilégios | store: upload/deleteHighlightMedia | mídia publicada | — |
-| `chefe_reviews` | nenhuma → `professional_id` | idem | select público; insert via servidor; all membro | 4 abertas | 7 privilégios | store: saveReview, deleteReview (servidor) | avaliações publicadas | — |
+| `chefe_queue` | nenhuma → `professional_id` | idem | select público; insert via servidor; delete/update membro | 4 abertas | 7 privilégios | store: addToQueue (servidor), removeClient (**BLOQUEADA** ORDEM 14), reorderQueue, aceitarPendente (**BLOQUEADA** ORDEM 14) | nome + posição (por desenho) | phone (visível no estado da página — limitação conhecida; a view pública futura deve omiti-lo) |
+| `chefe_agenda` | nenhuma → `professional_id` | idem | select via view pública; insert via servidor; all membro | 4 abertas | 7 privilégios | store: bookAgenda (servidor), cancelAgenda (**BLOQUEADA** ORDEM 14), confirmAgenda, markAgendaNotified | horário + status (view) | nome, telefone |
+| `chefe_pendentes` | nenhuma → `professional_id` | idem | insert via servidor; all membro | 4 abertas | 7 privilégios | store: pedirEncaixe (servidor), aceitarPendente (**BLOQUEADA** ORDEM 14), recusarPendente (**BLOQUEADA** ORDEM 14) | nada | nome, telefone, referência |
+| `chefe_portfolio` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: upload/deletePortfolio (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
+| `chefe_stories` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: upload/deleteStory (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
+| `chefe_highlights` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: save/delete/createHighlight (**BLOQUEADA** ORDEM 14), uploadHighlightCover | destaques publicados | — |
+| `chefe_highlight_media` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas ("Public * highlight media") | 7 privilégios | store: upload/deleteHighlightMedia (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
+| `chefe_reviews` | nenhuma → `professional_id` | idem | select público; insert via servidor; all membro | 4 abertas | 7 privilégios | store: saveReview, deleteReview (**BLOQUEADA** ORDEM 14) | avaliações publicadas | — |
 | `chefe_push_subscriptions` | nenhuma → `professional_id` | idem | insert público (inscrição); select/delete membro | 3 abertas (read/insert/delete, sem update) | 7 privilégios | push-client: subscribe (upsert por endpoint); broadcastPush (bloqueada) | nada | endpoint, chaves p256dh/auth |
 
 **Nenhuma tabela pode receber policy segura sem remodelagem?** Não —
@@ -54,7 +89,11 @@ o código do cliente precisa dessa alteração antes da aplicação
 1. Backup recuperável confirmado.
 2. Migração de identidade aplicada (20261209000000).
 3. Primeiro profissional criado e vinculado.
-4. Todas as escritas do store migradas para server functions (as 7 da ORDEM 13 + as PREPARADO do inventário) — senão o painel quebra.
+4. Todas as escritas do store migradas para server functions com membership
+   (as 7 da ORDEM 13, das quais 4 foram **bloqueadas** na ORDEM 14 por falta
+   de prova de autorização por profissional, + as PREPARADO do inventário) —
+   senão o painel quebra. As 10 operações bloqueadas só reativam após a
+   migration de identidade + membership + testes A/B.
 5. `push-client.ts` passa a enviar `professional_id` na inscrição.
 6. Uploads por URL assinada (caminho `<professional_id>/...`).
 7. Aplicar a migration candidata (20261211000001) em staging, rodar os testes positivos/negativos, depois no remoto.
@@ -69,7 +108,10 @@ publicado, anon não escreve, membro lê/escreve só o próprio,
 estranho não vê nada, views públicas sem dados privados, backfill
 só com exatamente um profissional, RPC removido, `admin_audit_log`
 com RLS e sem leitura anon. **Não prova o remoto** (schema legado
-completo e Storage real só existem no Supabase).
+completo e Storage real só existem no Supabase). ORDEM 14 acrescentou o
+describe "rollback semântico" (48 policies + grants restaurados
+exatamente; views e `admin_audit_log` removidos; RPC segue removido —
+PARCIAL documentado; colunas `professional_id` permanecem).
 
 ## Matriz de impacto
 

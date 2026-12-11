@@ -74,8 +74,14 @@ export function SortableQueue() {
               }
               onRemove={async () => {
                 if (!confirm(`Remover ${c.name} da fila?`)) return;
-                await removeClient(c.id);
-                toast(`${c.name} removido`);
+                try {
+                  await removeClient(c.id);
+                  toast(`${c.name} removido`);
+                } catch (e) {
+                  // ORDEM 14 (§3): exclusão bloqueada até a identidade
+                  // por profissional — o erro aparece, sem sucesso falso.
+                  toast.error(e instanceof Error ? e.message : "Não foi possível remover da fila.");
+                }
               }}
             />
           ))}

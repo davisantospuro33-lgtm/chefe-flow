@@ -318,6 +318,7 @@ create table if not exists public.admin_audit_log (
   resource_id text,
   occurred_at timestamptz not null default now(),
   result text not null check (result in ('ok', 'denied', 'attempt')),
+  detail text,
   correlation_id text,
   context jsonb,
   prev_hash text,

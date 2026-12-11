@@ -21,12 +21,14 @@ import type { ServerAuditAdmin } from "./server-audit";
  * as etapas concluírem.
  */
 function isFunctionNotFoundError(error: { code?: string; message?: string }): boolean {
+  // Só o código PGRST202 ("Could not find the function") prova que o RPC
+  // não existe. Um "not found" genérico na mensagem NÃO basta: um erro
+  // interno do RPC (ex.: tabela ausente) poderia conter essas palavras e
+  // seria mascarado como "função inexistente" — o fallback sequencial
+  // esconderia a falha real. Erro diferente de função inexistente joga.
   if (error.code === "PGRST202") return true;
   const msg = error.message ?? "";
-  return (
-    msg.includes("chefe_demo_reset") &&
-    (/Could not find the function/i.test(msg) || /not found/i.test(msg))
-  );
+  return msg.includes("chefe_demo_reset") && /Could not find the function/i.test(msg);
 }
 
 export const requestDemoReset = createServerFn({ method: "POST" })

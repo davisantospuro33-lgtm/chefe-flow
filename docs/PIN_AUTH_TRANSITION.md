@@ -15,9 +15,10 @@ aplicada.**
 | Recuperação de senha (`/redefinir-senha`) | não | sim | não configurada | PRONTO |
 | Logout | sim (limpa o cookie) | sim (signOut) | — | PRONTO — limpa as duas sessões |
 | Troca de profissional (`switchProfessional`) | não | sim | validada no servidor | PRONTO — aguarda a migration |
-| Reset da demo | sim | sim (dual) | não configurada | MIGRADO — servidor, RPC transacional preparado (§3) |
-| Exclusões operacionais (4) | sim | sim (dual) | não configurada | MIGRADO — servidor (§5) |
-| Check-in público (3) | não | não (público) | — | PÚBLICO POR DESENHO — Zod + rate limit (§5) |
+| Reset da demo | sim | sim (dual) | não configurada | MIGRADO — servidor, RPC transacional preparado (§3); classificação de erro endurecida na ORDEM 14 (§8) |
+| Exclusões operacionais (4) | sim | sim (dual) | não configurada | **BLOQUEADAS (ORDEM 14 §3)** — Auth + PIN não provam dono do registro; ver docs/DELETE_AUTHORIZATION_AUDIT.md |
+| Aceite de pendente + concluir atendimento + exclusões de mídia (6) | sim | sim (dual, via server fn bloqueada) | não configurada | **BLOQUEADAS (ORDEM 14 §4)** — destrutivas sem autorização por profissional; ver docs/CHECKIN_AUDIT.md |
+| Check-in público (3) | não | não (público) | — | PÚBLICO POR DESENHO — Zod + rate limit (§5); resíduos: sem idempotência, corrida na posição (ORDEM 14 §4) |
 | Atendente pública | não | não (público) | — | PÚBLICO POR DESENHO — Zod + rate limit (ORDEM 12) |
 | Assistente de configuração (`configAssistantChat`) | sim | não | — | **BLOQUEADA** (§4) — sem chamadores |
 | Tradução da instrução (`translateDailyInstruction`) | sim | não | — | **BLOQUEADA** (§4) — sem chamadores |
@@ -26,10 +27,13 @@ aplicada.**
 
 ## O que pode migrar sem alteração remota (já migrado)
 
-- Reset da demo e exclusões operacionais: sessão dupla (Auth + PIN).
-  O PIN continua como segunda credencial de transição, mas nenhuma
-  dessas operações depende só dele.
+- Reset da demo: sessão dupla (Auth + PIN). O PIN continua como segunda
+  credencial de transição, mas nenhuma dessas operações depende só dele.
 - Check-in e atendente: públicos por desenho, com validação e rate limit.
+- As 4 exclusões NÃO migraram de fato na ORDEM 13: a sessão dupla não
+  provava autorização por profissional. A ORDEM 14 as bloqueou (ver
+  docs/DELETE_AUTHORIZATION_AUDIT.md) — a migração real delas exige a
+  identidade aplicada.
 
 ## O que depende da migration de identidade
 

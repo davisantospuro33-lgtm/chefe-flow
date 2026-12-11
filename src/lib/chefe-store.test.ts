@@ -7,6 +7,12 @@ const mocks = vi.hoisted(() => ({
   cancelAgendaEntry: vi.fn(),
   rejectPendingRequest: vi.fn(),
   deleteReviewEntry: vi.fn(),
+  deletePortfolioEntry: vi.fn(),
+  deleteStoryEntry: vi.fn(),
+  deleteHighlightEntry: vi.fn(),
+  deleteHighlightMediaEntry: vi.fn(),
+  completeAndNextRequest: vi.fn(),
+  acceptPendingRequest: vi.fn(),
   addQueueEntry: vi.fn(),
   requestFitIn: vi.fn(),
   bookAgendaEntry: vi.fn(),
@@ -22,6 +28,15 @@ vi.mock("@/lib/operational-delete.functions", () => ({
   cancelAgendaEntry: mocks.cancelAgendaEntry,
   rejectPendingRequest: mocks.rejectPendingRequest,
   deleteReviewEntry: mocks.deleteReviewEntry,
+  deletePortfolioEntry: mocks.deletePortfolioEntry,
+  deleteStoryEntry: mocks.deleteStoryEntry,
+  deleteHighlightEntry: mocks.deleteHighlightEntry,
+  deleteHighlightMediaEntry: mocks.deleteHighlightMediaEntry,
+  completeAndNextRequest: mocks.completeAndNextRequest,
+}));
+
+vi.mock("@/lib/pending-accept.functions", () => ({
+  acceptPendingRequest: mocks.acceptPendingRequest,
 }));
 
 vi.mock("@/lib/client-checkin.functions", () => ({
@@ -221,5 +236,101 @@ describe("exclusões e check-in via servidor", () => {
       scheduledAt: new Date("2026-12-12T14:00:00.000Z"),
     });
     expect(fail).toBeNull();
+  });
+});
+
+/**
+ * Operações destrutivas BLOQUEADAS — ORDEM 14 (§3/§4).
+ * O store chama a server function bloqueada ANTES de qualquer escrita:
+ * quando ela rejeita com FEATURE_DISABLED, nada é escrito direto e o
+ * erro propaga (sem sucesso falso, sem estado local alterado).
+ */
+describe("operações destrutivas bloqueadas", () => {
+  const UUID = "11111111-1111-4111-8111-111111111111";
+  const blocked = new Error(
+    "FEATURE_DISABLED: exclusão operacional bloqueada até a identidade por profissional (ORDEM 14 §3).",
+  );
+
+  beforeEach(() => {
+    for (const fn of [
+      mocks.removeQueueEntry,
+      mocks.cancelAgendaEntry,
+      mocks.rejectPendingRequest,
+      mocks.deleteReviewEntry,
+      mocks.deletePortfolioEntry,
+      mocks.deleteStoryEntry,
+      mocks.deleteHighlightEntry,
+      mocks.deleteHighlightMediaEntry,
+      mocks.completeAndNextRequest,
+      mocks.acceptPendingRequest,
+    ]) {
+      fn.mockReset();
+      fn.mockRejectedValue(blocked);
+    }
+    mocks.supabaseCalls.length = 0;
+    useChefeStore.setState({
+      stage: 2,
+      extraMinutes: 10,
+      queue: [{ id: UUID, name: "Davi", phone: null, position: 1 }],
+      pendentes: [
+        { id: UUID, name: "Davi", phone: "", referencia: "perto", perfil: "encaixe", qtd: 1 },
+      ],
+    });
+  });
+
+  it.each([
+    ["removeClient", mocks.removeQueueEntry, "removeQueueEntry"],
+    ["cancelAgenda", mocks.cancelAgendaEntry, "cancelAgendaEntry"],
+    ["recusarPendente", mocks.rejectPendingRequest, "rejectPendingRequest"],
+    ["deleteReview", mocks.deleteReviewEntry, "deleteReviewEntry"],
+  ])("%s: servidor bloqueia → erro propaga, nada é apagado direto", async (method, fn) => {
+    const store = useChefeStore.getState();
+    await expect(
+      (store[method as keyof typeof store] as (id: string) => Promise<void>)(UUID),
+    ).rejects.toThrow("FEATURE_DISABLED");
+    expect(fn).toHaveBeenCalledWith({ data: { id: UUID } });
+    expect(mocks.supabaseCalls).not.toContain("delete");
+  });
+
+  it("aceitarPendente: servidor bloqueia → sem insert na fila nem delete do pendente", async () => {
+    await expect(useChefeStore.getState().aceitarPendente(UUID)).rejects.toThrow(
+      "FEATURE_DISABLED",
+    );
+    expect(mocks.acceptPendingRequest).toHaveBeenCalledWith({ data: { id: UUID } });
+    expect(mocks.supabaseCalls).not.toContain("insert");
+    expect(mocks.supabaseCalls).not.toContain("delete");
+  });
+
+  it("completeAndNext: servidor bloqueia → fila e estado local intactos", async () => {
+    await expect(useChefeStore.getState().completeAndNext()).rejects.toThrow("FEATURE_DISABLED");
+    expect(mocks.completeAndNextRequest).toHaveBeenCalled();
+    expect(mocks.supabaseCalls).not.toContain("delete");
+    expect(mocks.supabaseCalls).not.toContain("update");
+    expect(useChefeStore.getState().stage).toBe(2);
+    expect(useChefeStore.getState().queue).toHaveLength(1);
+  });
+
+  it.each([
+    ["deletePortfolio", mocks.deletePortfolioEntry, "deletePortfolioEntry"],
+    ["deleteStory", mocks.deleteStoryEntry, "deleteStoryEntry"],
+    ["deleteHighlightMedia", mocks.deleteHighlightMediaEntry, "deleteHighlightMediaEntry"],
+  ])("%s: servidor bloqueia → sem remoção de arquivo nem delete direto", async (method, fn) => {
+    const store = useChefeStore.getState();
+    await expect(
+      (store[method as keyof typeof store] as (id: string, path: string) => Promise<void>)(
+        UUID,
+        "portfolio/foto.jpg",
+      ),
+    ).rejects.toThrow("FEATURE_DISABLED");
+    expect(fn).toHaveBeenCalledWith({ data: { id: UUID } });
+    expect(mocks.supabaseCalls).not.toContain("delete");
+  });
+
+  it("deleteHighlight: servidor bloqueia → sem delete direto", async () => {
+    await expect(useChefeStore.getState().deleteHighlight(UUID)).rejects.toThrow(
+      "FEATURE_DISABLED",
+    );
+    expect(mocks.deleteHighlightEntry).toHaveBeenCalledWith({ data: { id: UUID } });
+    expect(mocks.supabaseCalls).not.toContain("delete");
   });
 });

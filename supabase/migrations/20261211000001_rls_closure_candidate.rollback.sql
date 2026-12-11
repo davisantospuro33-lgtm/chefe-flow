@@ -103,6 +103,12 @@ create policy "chefe media public update" on storage.objects for update using (b
 create policy "chefe media public delete" on storage.objects for delete using (bucket_id = 'chefe-media');
 
 -- 3. Restaura os grants removidos (estado anterior: ORDEM 06).
+--    ATENÇÃO (ORDEM 14 §6): a candidata também faz `revoke all ... from
+--    anon` em chefe_profile e chefe_agenda (linhas 253–254) — sem as duas
+--    linhas abaixo o rollback deixaria anon sem SELECT/INSERT/UPDATE em
+--    profile e sem nenhum privilégio em agenda (rollback PARCIAL).
+grant select, insert, update, delete on public.chefe_profile to anon;
+grant select, insert, update, delete on public.chefe_agenda to anon;
 grant truncate, trigger, references on public.chefe_state to anon, authenticated;
 grant truncate, trigger, references on public.chefe_status_salao to anon, authenticated;
 grant truncate, trigger, references on public.chefe_profile to anon, authenticated;

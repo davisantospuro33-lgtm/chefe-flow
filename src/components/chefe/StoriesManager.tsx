@@ -52,7 +52,8 @@ export function StoriesManager() {
       toast.success("Story excluído");
     } catch (err) {
       console.error(err);
-      toast.error("Erro ao excluir story");
+      // ORDEM 14 (§4): mostra o bloqueio explícito, sem sucesso falso.
+      toast.error(err instanceof Error ? err.message : "Erro ao excluir story");
     }
   };
 
@@ -87,7 +88,8 @@ export function StoriesManager() {
       if (selectedHighlightId === id) setSelectedHighlightId(null);
     } catch (err) {
       console.error(err);
-      toast.error("Erro ao excluir destaque");
+      // ORDEM 14 (§4): mostra o bloqueio explícito, sem sucesso falso.
+      toast.error(err instanceof Error ? err.message : "Erro ao excluir destaque");
     }
   };
 

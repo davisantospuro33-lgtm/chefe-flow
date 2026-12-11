@@ -7,7 +7,7 @@ import { AgendaEntrySchema, FitInSchema, QueueEntrySchema } from "./client-check
 
 const UUID = "11111111-1111-4111-8111-111111111111";
 
-describe("exclusões operacionais — validação e proteção (ORDEM 13 §5)", () => {
+describe("exclusões operacionais — BLOQUEADAS (ORDEM 14 §3)", () => {
   it("DeleteByIdSchema: aceita uuid válido, rejeita o resto", () => {
     expect(DeleteByIdSchema.safeParse({ id: UUID }).success).toBe(true);
     expect(DeleteByIdSchema.safeParse({ id: "1" }).success).toBe(false);
@@ -15,21 +15,42 @@ describe("exclusões operacionais — validação e proteção (ORDEM 13 §5)", 
     expect(DeleteByIdSchema.safeParse({}).success).toBe(false);
   });
 
-  it("as exclusões exigem sessão dupla (middleware Supabase + PIN no handler)", () => {
+  it("as exclusões lançam FEATURE_DISABLED como primeira ação no handler", () => {
     const src = readFileSync(resolve(__dirname, "operational-delete.functions.ts"), "utf-8");
+    // Chamada anônima direta continua sem sessão: o middleware permanece.
     expect(src).toContain("requireSupabaseAuth");
-    expect(src).toContain("requireChefeSession");
-    expect(src).toContain("supabaseAdmin");
-    // Tabela fixa no código, por função: o cliente só envia o id.
-    for (const call of [
-      'deleteById("chefe_queue", data.id)',
-      'deleteById("chefe_agenda", data.id)',
-      'deleteById("chefe_pendentes", data.id)',
-      'deleteById("chefe_reviews", data.id)',
+    // O caminho de delete sumiu: sem sessão PIN, sem service_role, sem .delete().
+    expect(src).not.toContain("requireChefeSession");
+    expect(src).not.toContain("supabaseAdmin");
+    expect(src).not.toContain(".delete()");
+    expect(src).not.toContain("deleteById(");
+    // Todas as 10 funções bloqueadas existem e lançam o bloqueio.
+    for (const fn of [
+      "removeQueueEntry",
+      "cancelAgendaEntry",
+      "rejectPendingRequest",
+      "deleteReviewEntry",
+      "deletePortfolioEntry",
+      "deleteStoryEntry",
+      "deleteHighlightEntry",
+      "deleteHighlightMediaEntry",
+      "completeAndNextRequest",
     ]) {
-      expect(src).toContain(call);
+      expect(src).toContain(`export const ${fn}`);
     }
+    expect(src).toContain("FEATURE_DISABLED");
+    expect(src).toContain("ORDEM 14");
     expect(DeleteByIdSchema.shape).toEqual(expect.objectContaining({ id: expect.anything() }));
+  });
+
+  it("aceitarPendente lança FEATURE_DISABLED (ORDEM 14 §4)", () => {
+    const src = readFileSync(resolve(__dirname, "pending-accept.functions.ts"), "utf-8");
+    expect(src).toContain("export const acceptPendingRequest");
+    expect(src).toContain("requireSupabaseAuth");
+    expect(src).toContain("FEATURE_DISABLED");
+    expect(src).not.toContain("supabaseAdmin");
+    expect(src).not.toContain(".delete()");
+    expect(src).not.toContain(".insert(");
   });
 });
 
@@ -62,6 +83,32 @@ describe("check-in público — validação e rate limit (ORDEM 13 §5)", () => 
       false,
     );
     expect(AgendaEntrySchema.safeParse({ name: "Davi" }).success).toBe(false);
+  });
+
+  it("o cliente NÃO pode escolher ou sobrescrever IDs internos (ORDEM 14 §4)", () => {
+    // Zod descarta chaves desconhecidas: o servidor nunca recebe id nem
+    // professional_id, mesmo que o cliente os envie.
+    const parsed = QueueEntrySchema.safeParse({
+      name: "Davi",
+      id: UUID,
+      professional_id: UUID,
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data).not.toHaveProperty("id");
+      expect(parsed.data).not.toHaveProperty("professional_id");
+    }
+    const fitin = FitInSchema.safeParse({
+      name: "Davi",
+      referencia: "perto",
+      id: UUID,
+      professional_id: UUID,
+    });
+    expect(fitin.success).toBe(true);
+    if (fitin.success) {
+      expect(fitin.data).not.toHaveProperty("id");
+      expect(fitin.data).not.toHaveProperty("professional_id");
+    }
   });
 
   it("o check-in é público por desenho, com rate limit por IP (não é proteção distribuída)", () => {
