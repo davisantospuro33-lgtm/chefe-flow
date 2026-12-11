@@ -64,3 +64,28 @@ from public.professionals where slug = 'chefe-flow-davi';
 
 Criar usuários, inventar e-mail de teste, pedir senha no chat, imprimir
 credencial em relatório, aplicar a migração, tocar no banco remoto.
+
+## Estado do primeiro profissional e do multitenancy — ORDEM 12 (§11)
+
+Verificado em 2026-12-10 (base `99bcbb8`):
+
+- `buildFirstProfessionalLink` continua sendo **só preparação**: valida os
+  parâmetros e devolve o objeto de vínculo; não executa nada, não escolhe
+  nenhuma conta, não atribui dados antigos. Testes em
+  `professional-profile.test.ts` (UUIDs de fixture `aaaaaaaa-...` são
+  sintéticos, nunca um usuário real).
+- **Nenhum UUID real foi selecionado por suposição.** Nenhuma conta,
+  organização ou profissional foi criado nesta ordem.
+- A vinculação depende de autorização explícita do dono + migração aplicada
+  + usuário Auth criado pelo responsável (passos 1–3 acima).
+- **Separação de dados — o que está implementado, preparado e bloqueado:**
+  - Implementado: modelo de identidade, autorização pura, testes negativos
+    de cross-access (ORDEM 09), server fns com escopo por vínculo.
+  - Preparado: migração com RLS restritivo + helpers SECURITY DEFINER
+    (provada localmente com PGlite, 9 testes).
+  - Bloqueado: migração não aplicada (backup não confirmado + autorização
+    pendente); tabelas de identidade = 0 no remoto (verificado em
+    2026-12-10); isolamento multi-tenant **não comprovado no banco**.
+- Filtros client-side não são segurança: o store singleton lê `chefe_*`
+  sem escopo profissional (RLS aberto, V-03). O isolamento real só existe
+  após a migração + a migração das escritas para server functions.

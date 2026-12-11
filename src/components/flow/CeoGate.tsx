@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { getCeoAccess } from "@/lib/ceo.functions";
+import { recordCeoAccessDecision } from "@/lib/admin-audit";
 import { supabase } from "@/integrations/supabase/client";
 import { LabProvider } from "./LabContext";
 import { FlowButton } from "./FlowButton";
@@ -42,17 +43,21 @@ export function CeoGate({ children }: { children: ReactNode }) {
         const result = await getCeoAccess();
         if (cancelled) return;
         if (result.ok) {
+          recordCeoAccessDecision("owner");
           setGate({ state: "owner", userId: result.access.userId ?? "" });
           return;
         }
         if (result.code === "OWNER_NOT_CONFIGURED") {
+          recordCeoAccessDecision("owner_not_configured");
           setGate({ state: "not-configured" });
           return;
         }
+        recordCeoAccessDecision("not_owner");
         setGate({ state: "not-owner" });
       } catch (error) {
         if (cancelled) return;
         if (isUnauthorizedError(error)) {
+          recordCeoAccessDecision("no_session");
           setGate({ state: "no-session" });
           return;
         }
@@ -116,9 +121,9 @@ export function CeoGate({ children }: { children: ReactNode }) {
       {gate.state === "not-configured" && (
         <>
           <p className="mt-2 text-sm text-muted-foreground">
-            O proprietário da plataforma ainda não foi configurado no servidor (
-            <code>CEO_CHEFE_OWNER_USER_ID</code>). O acesso administrativo está bloqueado até que o
-            responsável configure o user id do proprietário na variável de ambiente do servidor.
+            O proprietário da plataforma ainda não foi configurado no servidor. O acesso
+            administrativo está bloqueado até que o responsável configure o user id do proprietário
+            na variável de ambiente do servidor (ver docs/CEO_CHEFE_LAB.md).
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             Nenhuma conta foi escolhida por suposição — nem mesmo a primeira cadastrada.

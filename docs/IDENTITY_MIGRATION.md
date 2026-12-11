@@ -52,7 +52,8 @@ todos passando) encontrou e corrigiu:
    recursion detected in policy`. O mesmo defeito existe na fundação Elite
    (`20260903000000`, não aplicada). Correção: checagens centralizadas em
    funções `SECURITY DEFINER` (`is_professional_member` /
-   `is_professional_manager`, com `search_path = public`), usadas por todas
+   `is_professional_manager`, com `search_path = ''` (vazio e restrito,
+   ORDEM 12 — antes `public`), usadas por todas
    as policies que consultam vínculos. O teste prova: outsider vê 0 vínculos,
    staff vê só o próprio, dono vê os do profissional.
 2. **Manager podia apagar o profissional.** A policy antiga era `for all`

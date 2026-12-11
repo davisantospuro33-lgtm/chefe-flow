@@ -23,10 +23,13 @@ export const Route = createFileRoute('/')({
   component: IndexGated,
   head: () => ({
     meta: [
-      { title: 'CHEFE · Barbearia inteligente em tempo real' },
-      { name: 'description', content: 'Acompanhe a fila, status e agenda do CHEFE ao vivo. Corte CHEFE por R$ 25 em 40 min.' },
-      { property: 'og:title', content: 'CHEFE · Barbearia inteligente em tempo real' },
-      { property: 'og:description', content: 'Fila ao vivo, status do barbeiro e agendamento inteligente.' },
+      // ORDEM 12 (§10): o meta não fixa a marca nem a especialidade do
+      // profissional — a identidade comercial dele aparece na página
+      // (TelaPerfilFeed, profile.username). A plataforma é CEO CHEFE.
+      { title: 'CEO CHEFE — Atendimento em tempo real' },
+      { name: 'description', content: 'Descubra profissionais, acompanhe a fila e agende no CEO CHEFE.' },
+      { property: 'og:title', content: 'CEO CHEFE — Atendimento em tempo real' },
+      { property: 'og:description', content: 'Fila ao vivo, status do profissional e agendamento inteligente.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],

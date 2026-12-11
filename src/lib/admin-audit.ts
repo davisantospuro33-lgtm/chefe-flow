@@ -14,6 +14,8 @@ export interface AdminAuditEntry {
   actor: "ceo" | "system";
   action: string;
   detail?: string;
+  /** Resultado da tentativa — ORDEM 12 (§8): distingue tentativa, autorização e execução. */
+  result?: "ok" | "denied" | "attempt";
 }
 
 const AUDIT_KEY = "ceo-chefe-admin-audit";
@@ -69,4 +71,21 @@ export function clearAdminAudit(): void {
     }
   }
   memoryLog = [];
+}
+
+/**
+ * Registra a decisão de acesso ao Laboratório — ORDEM 12 (§8).
+ * É um registro de interface (localStorage, manipulável pelo cliente) e
+ * NÃO substitui a trilha de auditoria de servidor (ver
+ * docs/ADMIN_AUDIT_ARCHITECTURE.md). Não inclui user id.
+ */
+export function recordCeoAccessDecision(
+  status: "owner" | "not_owner" | "no_session" | "owner_not_configured" | "error",
+): AdminAuditEntry {
+  return appendAdminAudit({
+    actor: "system",
+    action: "ceo.access",
+    detail: status,
+    result: status === "owner" ? "ok" : status === "error" ? "attempt" : "denied",
+  });
 }

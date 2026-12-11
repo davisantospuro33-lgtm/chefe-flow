@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { describe, expect, it, beforeEach } from "vitest";
-import { appendAdminAudit, clearAdminAudit, readAdminAudit } from "./admin-audit";
+import {
+  appendAdminAudit,
+  clearAdminAudit,
+  readAdminAudit,
+  recordCeoAccessDecision,
+} from "./admin-audit";
 
 describe("admin-audit (registro local)", () => {
   beforeEach(() => {
@@ -30,5 +35,27 @@ describe("admin-audit (registro local)", () => {
     }
     expect(readAdminAudit()).toHaveLength(200);
     expect(readAdminAudit()[0]?.action).toBe("a-5");
+  });
+});
+
+describe("recordCeoAccessDecision (ORDEM 12 §8)", () => {
+  beforeEach(() => {
+    clearAdminAudit();
+  });
+
+  it("owner → result ok; negado → denied; erro → attempt; sem user id", () => {
+    recordCeoAccessDecision("owner");
+    recordCeoAccessDecision("not_owner");
+    recordCeoAccessDecision("error");
+    const entries = readAdminAudit();
+    expect(entries).toHaveLength(3);
+    expect(entries[0]).toMatchObject({ action: "ceo.access", detail: "owner", result: "ok" });
+    expect(entries[1]).toMatchObject({
+      action: "ceo.access",
+      detail: "not_owner",
+      result: "denied",
+    });
+    expect(entries[2]).toMatchObject({ action: "ceo.access", detail: "error", result: "attempt" });
+    expect(JSON.stringify(entries)).not.toContain("userId");
   });
 });

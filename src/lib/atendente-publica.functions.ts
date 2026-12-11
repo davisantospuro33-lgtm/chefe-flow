@@ -1,59 +1,82 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start-server";
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import {
+  AtendenteAlertaSchema,
+  AtendenteCheckinSchema,
+  AtendenteInputSchema,
+} from "./atendente-input";
+import { RateLimiter } from "./rate-limit";
 
 type ChatMsg = { role: "user" | "assistant" | "system"; content: string };
 export type AtendenteMessage = ChatMsg;
 
+// ORDEM 12 (§5/§6): a atendente é pública por desenho (qualquer visitante
+// pode perguntar), mas sem validação e sem limite ela permitia queimar
+// crédito de IA com entradas gigantes. Limite por IP, em memória e por
+// processo — NÃO é proteção distribuída (ver docs/RATE_LIMIT_AUDIT.md).
+const atendenteRateLimit = new RateLimiter({ limit: 10, windowMs: 60_000 });
+
 export const atendentePublicaChat = createServerFn({ method: "POST" })
-  .inputValidator(
-    (input: unknown) =>
-      input as {
-        messages: ChatMsg[];
-        distanceKm?: number | null;
-        durationMin?: number | null;
-      },
-  )
+  .inputValidator((input: unknown) => AtendenteInputSchema.parse(input))
   .handler(async ({ data }) => {
+    const forwarded = getRequestHeaders().get("x-forwarded-for") ?? "";
+    const ip = forwarded.split(",")[0]?.trim() || "unknown";
+    const check = atendenteRateLimit.check(`atendente:${ip}`);
+    if (!check.allowed) {
+      throw new Error("Muitas requisições. Aguarde alguns instantes e tente novamente.");
+    }
+
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY missing");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Busca contexto AO VIVO
-    const [{ data: state }, { data: queue }, { data: profile }, { data: agenda }, { data: salao }] = await Promise.all([
+    // Busca contexto AO VIVO — minimização de dados (ORDEM 12 §5):
+    // a IA só precisa de contagens, horários e preços. Nomes de clientes
+    // e o perfil inteiro NÃO entram no contexto.
+    const [
+      { data: state },
+      { count: queueCount },
+      { data: profile },
+      { data: agenda },
+      { data: salao },
+    ] = await Promise.all([
       supabaseAdmin.from("chefe_state").select("*").eq("id", 1).maybeSingle(),
-      supabaseAdmin.from("chefe_queue").select("id,name,position").order("position"),
-      supabaseAdmin.from("chefe_profile").select("*").eq("id", 1).maybeSingle(),
+      supabaseAdmin.from("chefe_queue").select("id", { count: "exact", head: true }),
       supabaseAdmin
-        .from("chefe_agenda")
-        .select("id,name,scheduled_at,status")
-        .order("scheduled_at"),
+        .from("chefe_profile")
+        .select("service_price, service_duration_min")
+        .eq("id", 1)
+        .maybeSingle(),
+      supabaseAdmin.from("chefe_agenda").select("id,scheduled_at,status").order("scheduled_at"),
       supabaseAdmin.from("chefe_status_salao").select("pessoas_no_salao").eq("id", 1).maybeSingle(),
     ]);
 
     const instrucoes =
-      ((state as unknown as { instrucoes_do_chefe?: string })?.instrucoes_do_chefe) ??
-      "";
+      (state as unknown as { instrucoes_do_chefe?: string })?.instrucoes_do_chefe ?? "";
     const status = (state?.status as string) ?? "available";
     const presencial = state?.presencial_count ?? 0;
-    const filaTotal = (queue?.length ?? 0) + presencial;
-    const pessoasNoSalao =
-      (salao as { pessoas_no_salao?: number } | null)?.pessoas_no_salao ?? 0;
-    const agendaHoje = (agenda ?? [])
-      .filter((a) => {
-        const t = new Date(a.scheduled_at).getTime();
-        return t > Date.now() - 3600_000 && t < Date.now() + 12 * 3600_000;
-      })
-      .slice(0, 8)
-      .map((a) => {
-        const h = new Date(a.scheduled_at).toLocaleTimeString("pt-BR", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-        return `${h} ${a.name} (${a.status})`;
-      })
-      .join(" | ") || "sem horários marcados nas próximas horas";
+    const filaTotal = (queueCount ?? 0) + presencial;
+    const pessoasNoSalao = (salao as { pessoas_no_salao?: number } | null)?.pessoas_no_salao ?? 0;
+    const agendaHoje =
+      (agenda ?? [])
+        .filter((a) => {
+          const t = new Date(a.scheduled_at).getTime();
+          return t > Date.now() - 3600_000 && t < Date.now() + 12 * 3600_000;
+        })
+        .slice(0, 8)
+        .map((a) => {
+          const h = new Date(a.scheduled_at).toLocaleTimeString("pt-BR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          // Sem nomes de clientes no contexto da IA (ORDEM 12 §5): só horário
+          // e status. A identificação do cliente acontece no fluxo de triagem.
+          return `${h} (${a.status})`;
+        })
+        .join(" | ") || "sem horários marcados nas próximas horas";
     const distStr =
       typeof data.distanceKm === "number" && Number.isFinite(data.distanceKm)
         ? data.distanceKm.toFixed(1)
@@ -72,13 +95,7 @@ export const atendentePublicaChat = createServerFn({ method: "POST" })
       realizarCheckin: tool({
         description:
           "Registra a solicitação do cliente na fila pendente do CHEFE (tabela chefe_pendentes). Use APENAS quando tiver coletado nome, telefone (ou 'sem telefone'), referência de quem indicou/como conhece, perfil (cliente novo, já cliente, indicação) e quantidade de cortes. Depois de chamar esta tool, avise o cliente que a solicitação chegou no painel do CHEFE.",
-        inputSchema: z.object({
-          name: z.string(),
-          phone: z.string(),
-          referencia: z.string(),
-          perfil: z.string(),
-          qtd: z.number(),
-        }),
+        inputSchema: AtendenteCheckinSchema,
         execute: async (input) => {
           const { error } = await supabaseAdmin.from("chefe_pendentes").insert({
             name: input.name,
@@ -107,11 +124,7 @@ export const atendentePublicaChat = createServerFn({ method: "POST" })
       alertarChefeEmergencia: tool({
         description:
           "PONTE DE EMERGÊNCIA: chame esta tool SEMPRE que ocorrer imprevisto, dúvida atípica, cliente fora da regra, reclamação, cancelamento inesperado, ou qualquer situação que exija decisão do CHEFE em pessoa. Isso dispara um alerta em tempo real no Chat Privado de Comando do CHEFE com o resumo do problema para tomada de decisão conjunta.",
-        inputSchema: z.object({
-          resumo: z.string(),
-          cliente_nome: z.string().optional(),
-          urgencia: z.enum(["baixa", "media", "alta"]),
-        }),
+        inputSchema: AtendenteAlertaSchema,
         execute: async (input) => {
           try {
             const ch = supabaseAdmin.channel("painel_operacao");
@@ -142,7 +155,7 @@ Instrução atual do CHEFE: ${instrucoes || "(nenhuma ordem específica no momen
 
 ━━━ ESTADO ATUAL DA CASA (3 FRENTES CONSULTADAS AGORA) ━━━
 Status do CHEFE: ${status}
-FRENTE 1 (Sequência Virtual do Dia — chefe_queue): ${queue?.length ?? 0} cliente(s) na ordem virtual.
+FRENTE 1 (Sequência Virtual do Dia — chefe_queue): ${queueCount ?? 0} cliente(s) na ordem virtual.
 FRENTE 2 (Agenda Fixa — chefe_agenda): ${agendaHoje}.
 FRENTE 3 (Fila Presencial no Salão — chefe_status_salao): ${pessoasNoSalao} pessoa(s) aguardando fisicamente no sofá do salão agora.
 Total geral aguardando (virtual + presencial + no salão): ${filaTotal + pessoasNoSalao}.

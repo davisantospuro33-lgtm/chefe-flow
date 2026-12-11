@@ -34,7 +34,7 @@ export const getCeoAccess = createServerFn({ method: "GET" })
         ok: false,
         code: "OWNER_NOT_CONFIGURED",
         message:
-          "O proprietário da plataforma ainda não foi configurado no servidor (CEO_CHEFE_OWNER_USER_ID). Acesso administrativo bloqueado.",
+          "O proprietário da plataforma ainda não foi configurado no servidor. Acesso administrativo bloqueado.",
       };
     }
     return {

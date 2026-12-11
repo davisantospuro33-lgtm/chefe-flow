@@ -415,26 +415,20 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     await supabase.from("chefe_state").update({ extra_minutes: next }).eq("id", 1);
   },
   resetDemo: async (opts: { confirmed: true }) => {
-    // ORDEM 11 (§11.3): reset destrutivo exige confirmação explícita e é
-    // recusado em produção. O guarda é a segunda camada (a UI usa
-    // ConfirmDialog); a função recusa sem `confirmed` mesmo se chamada direto.
+    // ORDEM 12 (§4, GATE 3): o reset NÃO escreve mais direto com a chave
+    // anônima. A operação passa pelo servidor (requestDemoReset), que exige
+    // sessão Supabase validada + sessão profissional PIN + confirmação +
+    // ambiente não-produção. O estado local só é zerado depois que o
+    // servidor confirma — sem execução parcial no cliente.
     const { canResetDemo } = await import("./reset-demo-guard");
     const check = canResetDemo({
       confirmed: opts?.confirmed === true,
       isProd: import.meta.env.PROD,
     });
     if (!check.allowed) throw new Error(check.reason);
+    const { requestDemoReset } = await import("./demo-reset.functions");
+    await requestDemoReset({ data: { confirmed: true } });
     set({ stage: 0, extraMinutes: 0, presencialCount: 0, pessoasNoSalao: 0 });
-    await Promise.all([
-      supabase
-        .from("chefe_state")
-        .update({ stage: 0, extra_minutes: 0, presencial_count: 0 })
-        .eq("id", 1),
-      supabase
-        .from("chefe_status_salao")
-        .upsert({ id: 1, pessoas_no_salao: 0 }),
-      supabase.from("chefe_queue").delete().neq("id", "00000000-0000-0000-0000-000000000000"),
-    ]);
   },
 
   addToQueue: async (name, phone) => {

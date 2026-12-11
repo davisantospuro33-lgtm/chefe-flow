@@ -215,7 +215,7 @@ describe("migração de identidade (PGlite)", { timeout: 120000 }, () => {
     ).rejects.toThrow(/permission denied|violates row-level security/i);
   });
 
-  it("helpers SECURITY DEFINER têm search_path fixo e a view é security_invoker=false (ORDEM 11 §11.5/§11.6)", async () => {
+  it("helpers SECURITY DEFINER têm search_path restrito (vazio) e a view é security_invoker=false (ORDEM 11 §11.5/§11.6, ORDEM 12 §7)", async () => {
     const { rows } = (await db.query(`
       select proname, prosecdef, proconfig from pg_proc
       where proname in ('is_professional_member', 'is_professional_manager')
@@ -227,7 +227,10 @@ describe("migração de identidade (PGlite)", { timeout: 120000 }, () => {
     for (const fn of rows) {
       expect(fn.prosecdef).toBe(true);
       const config = (fn.proconfig ?? []).join(" ");
-      expect(config).toContain("search_path=public");
+      // ORDEM 12 §7: search_path vazio — todas as referências são
+      // qualificadas (public./auth.), então nada resolve no schema public.
+      expect(config).toContain("search_path=");
+      expect(config).not.toContain("search_path=public");
     }
     const view = (await db.query(`
       select reloptions from pg_class where relname = 'professionals_public';
