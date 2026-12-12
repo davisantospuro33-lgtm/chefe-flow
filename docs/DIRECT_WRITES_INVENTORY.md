@@ -29,33 +29,54 @@ Legenda — Decisão:
 
 ## Escritas que continuam diretas
 
+> **Atualização ORDEM 15 (§4/§7) — 11/12/2026.** O store não emite mais
+> nenhuma escrita direta de tabela. As linhas abaixo, antes
+> `PIN_SESSION_ONLY`, migraram para server functions com dupla sessão
+> (JWT + PIN) — **não** é autorização por profissional; a migração para
+> membership é o próximo passo após a identidade. As linhas marcadas
+> **BLOQUEADA** não mudaram. O que resta de escrita direta no cliente:
+> leituras (`hydrate`/`subscribe`) e uploads via URL assinada (o token é
+> a autorização) — e o código legado abaixo das chamadas bloqueadas,
+> inalcançável enquanto bloqueado.
+
 | Operação | Tabela/recurso | Origem | Identidade | Risco | Decisão |
 |---|---|---|---|---|---|
 | `resetDemo` | `chefe_state` + `chefe_status_salao` + `chefe_queue` | painel | sessão dupla | reset sem autorização | SERVIDOR desde a ORDEM 12; RPC transacional preparado na ORDEM 13 (§3); classificação de erro do fallback endurecida na ORDEM 14 (§8) |
-| `setStatus` | `chefe_state` update | painel | nenhuma | alterar status do salão | PIN_SESSION_ONLY — server fn com membership após a identidade; risco residual declarado (ORDEM 14 §4) |
-| `setPessoasNoSalao` | `chefe_status_salao` upsert | painel | nenhuma | alterar lotação | PIN_SESSION_ONLY — idem |
-| `incPresencial` / `decPresencial` | `chefe_state` update | painel | nenhuma | alterar contador presencial | PIN_SESSION_ONLY — idem |
-| `startCut` | `chefe_state` update | painel | nenhuma | avançar etapa do atendimento | PIN_SESSION_ONLY — idem |
+| `setStatus` | `chefe_state` update | painel | sessão dupla | alterar status do salão | **SERVIDOR (ORDEM 15 §4)** — `setPanelStatus`; resíduo: dupla sessão não prova profissional |
+| `setPessoasNoSalao` | `chefe_status_salao` upsert | painel | sessão dupla | alterar lotação | **SERVIDOR (ORDEM 15 §4)** — `setPessoasNoSalao`; idem |
+| `incPresencial` / `decPresencial` | `chefe_state` update | painel | sessão dupla | alterar contador presencial | **SERVIDOR (ORDEM 15 §4)** — contador computado no servidor (dec não passa de 0) |
+| `startCut` | `chefe_state` update | painel | sessão dupla | avançar etapa do atendimento | **SERVIDOR (ORDEM 15 §4)** — etapa `max(atual, 2)` no servidor |
 | `completeAndNext` | `chefe_queue` delete + `chefe_state` update | painel | nenhuma | concluir atendimento e remover cliente | **BLOQUEADA (ORDEM 14 §4)** — `completeAndNextRequest` lança FEATURE_DISABLED antes de qualquer escrita |
-| `addTenMinutes` | `chefe_state` update | painel | nenhuma | estender atendimento | PIN_SESSION_ONLY — idem |
-| `reorderQueue` | `chefe_queue` update (N) | painel | nenhuma | reordenar a fila de outro profissional | PIN_SESSION_ONLY — server fn com lista validada de ids (uuid) + membership após a identidade |
+| `addTenMinutes` | `chefe_state` update | painel | sessão dupla | estender atendimento | **SERVIDOR (ORDEM 15 §4)** — +10 no servidor |
+| `reorderQueue` | `chefe_queue` update (N) | painel | sessão dupla | reordenar a fila de outro profissional | **SERVIDOR (ORDEM 15 §4)** — conjunto validado (`validateReorderSet`) antes de qualquer escrita |
 | `aceitarPendente` | `chefe_queue` insert + `chefe_pendentes` delete | painel | nenhuma | aceitar solicitação (2 escritas) | **BLOQUEADA (ORDEM 14 §4)** — `acceptPendingRequest` lança FEATURE_DISABLED |
-| `confirmAgenda` | `chefe_agenda` update | painel | nenhuma | confirmar agendamento de outro cliente | PIN_SESSION_ONLY — server fn (sessão dupla) + membership após a identidade |
-| `markAgendaNotified` | `chefe_agenda` update | painel (sistema) | nenhuma | marcar notificação de saída | PIN_SESSION_ONLY — idem |
-| `updateProfile` | `chefe_profile` upsert | painel | nenhuma | reescrever perfil/identidade do profissional | PIN_SESSION_ONLY — server fn com Zod + membership (depende da migração de identidade) |
-| `saveReview` | `chefe_reviews` insert/update | painel + vitrine | nenhuma | avaliação falsa / edição de avaliação alheia | PIN_SESSION_ONLY — server fn pública com Zod + rate limit (insert) e com sessão dupla (update) + membership após a identidade |
-| `uploadPortfolio` / `deletePortfolio` | Storage upload + `chefe_portfolio` insert / Storage remove + delete | painel | nenhuma | upload de arquivo arbitrário; apagar mídia alheia | upload: PIN_SESSION_ONLY (URL assinada após a identidade); **delete: BLOQUEADA (ORDEM 14 §4)** — `deletePortfolioEntry` lança FEATURE_DISABLED |
-| `uploadStory` / `deleteStory` | Storage + `chefe_stories` | painel | nenhuma | idem | upload: PIN_SESSION_ONLY; **delete: BLOQUEADA (ORDEM 14 §4)** |
-| `saveHighlight` / `deleteHighlight` / `createHighlight` | `chefe_highlights` | painel | nenhuma | alterar destaques | save/create: PIN_SESSION_ONLY; **delete: BLOQUEADA (ORDEM 14 §4)** |
-| `uploadHighlightMedia` / `deleteHighlightMedia` | Storage + `chefe_highlight_media` | painel | nenhuma | idem | upload: PIN_SESSION_ONLY; **delete: BLOQUEADA (ORDEM 14 §4)** |
-| `uploadHighlightCover` | Storage + `chefe_highlights` update | painel | nenhuma | trocar capa de destaque | PIN_SESSION_ONLY — idem |
-| `push-client` subscribe | `chefe_push_subscriptions` upsert (onConflict endpoint) | vitrine (cliente) | nenhuma | inscrição de endpoint arbitrário | LEGÍTIMO — escrita pública por desenho (o cliente inscreve o próprio dispositivo); o fechamento real é a policy de Storage/RLS + `professional_id` na inscrição (migration candidata) |
+| `confirmAgenda` | `chefe_agenda` update | painel | sessão dupla | confirmar agendamento de outro cliente | **SERVIDOR (ORDEM 15 §4)** — linha verificada antes (`reserva não encontrada`) |
+| `markAgendaNotified` | `chefe_agenda` update | painel (sistema) | sessão dupla | marcar notificação de saída | **SERVIDOR (ORDEM 15 §4)** — idem |
+| `updateProfile` | `chefe_profile` upsert | painel | sessão dupla | reescrever perfil/identidade do profissional | **SERVIDOR (ORDEM 15 §4)** — Zod por campo + mapa só para colunas reais |
+| `saveReview` | `chefe_reviews` insert/update | painel + vitrine | nenhuma | avaliação falsa / edição de avaliação alheia | **BLOQUEADA (ORDEM 15 §4)** — `saveReviewRequest` lança FEATURE_DISABLED; sem chamadores na aplicação |
+| `uploadPortfolio` / `deletePortfolio` | Storage upload + `chefe_portfolio` insert / Storage remove + delete | painel | sessão dupla (upload) | upload de arquivo arbitrário; apagar mídia alheia | upload: **SERVIDOR (ORDEM 15 §7)** — URL assinada + registro com verificação de existência; **delete: BLOQUEADA (ORDEM 14 §4)** — `deletePortfolioEntry` lança FEATURE_DISABLED |
+| `uploadStory` / `deleteStory` | Storage + `chefe_stories` | painel | sessão dupla (upload) | idem | upload: **SERVIDOR (ORDEM 15 §7)**; **delete: BLOQUEADA (ORDEM 14 §4)** |
+| `saveHighlight` / `deleteHighlight` / `createHighlight` | `chefe_highlights` | painel | sessão dupla (create) | alterar destaques | **save: BLOQUEADA (ORDEM 15 §4)** — sem chamadores; **create: SERVIDOR (ORDEM 15 §4)** — `order_index` lido no servidor; **delete: BLOQUEADA (ORDEM 14 §4)** |
+| `uploadHighlightMedia` / `deleteHighlightMedia` | Storage + `chefe_highlight_media` | painel | sessão dupla (upload) | idem | upload: **SERVIDOR (ORDEM 15 §7)** — destaque verificado antes do registro; **delete: BLOQUEADA (ORDEM 14 §4)** |
+| `uploadHighlightCover` | Storage + `chefe_highlights` update | painel | sessão dupla | trocar capa de destaque | **SERVIDOR (ORDEM 15 §7)** — destaque verificado antes do registro |
+| `push-client` subscribe | `chefe_push_subscriptions` upsert (onConflict endpoint) | vitrine (cliente) | nenhuma | inscrição de endpoint arbitrário | **SERVIDOR (ORDEM 15 §4)** — `subscribePush` com Zod + rate limit 10/min/IP; LEGÍTIMO (público por desenho); segue sem `professional_id` — dependência para a candidata RLS |
 
 ## Storage
 
-- Bucket `chefe-media` (`public=false`). Uploads pelo cliente com a chave anônima: `portfolio/`, `stories/`, `highlights/` (UUID aleatório + extensão do arquivo — sem validação de tipo/tamanho no cliente além de `file.type`).
-- Remoções diretas pelo cliente (`storage.remove([path])`) com o path vindo do estado local.
-- Desenho preparado (não implementado): server function `requestUpload` — valida tipo/tamanho, gera URL assinada com path `professional_id/<uuid>.<ext>` e expiração curta; o insert na tabela de mídia só aceita o path gerado pelo servidor. Depende da migração de identidade (`professional_id`).
+- Bucket `chefe-media` (`public=false`). **ORDEM 15 §7:** uploads pelo
+  cliente agora usam URL assinada emitida pelo servidor
+  (`requestMediaUpload` → `uploadToSignedUrl` → `registerMediaEntry`):
+  o servidor valida tipo (extensão + contentType), tamanho (10 MB imagem
+  / 100 MB vídeo) e gera o path (`portfolio/` | `stories/` | `highlights/` |
+  `avatar/` | `bancada/` + `<uuid>.<ext>`); o cliente não escolhe o path.
+  O registro na tabela só acontece depois de o servidor verificar a
+  existência do objeto (`storage.list`) e criar a URL de download
+  assinada (5 anos — mesmo comportamento anterior, bucket privado).
+- Remoções diretas pelo cliente (`storage.remove([path])`) existem só no
+  código legado abaixo das chamadas bloqueadas (ORDEM 14 §4) — inalcançável
+  enquanto bloqueado.
+- Desenho preparado (não implementado): path `professional_id/<uuid>.<ext>`
+  e expiração curta; depende da migração de identidade (`professional_id`).
 - Até lá: o bucket continua com policies abertas (V-04). Nenhum arquivo foi apagado ou movido nesta ordem.
 
 ## O que continua vulnerável (honesto)
@@ -67,19 +88,23 @@ BLOQUEADAS acima (o bloqueio é no caminho da aplicação; a camada de
 dados só fecha com a migration candidata de RLS). As 7 migrações da
 ORDEM 13 fecharam o caminho da aplicação para os check-ins; a ORDEM 14
 bloqueou o caminho da aplicação para as 10 operações destrutivas (4
-exclusões + aceite + concluir + 4 exclusões de mídia). O fechamento real
-é a migration candidata de RLS (docs/RLS_CLOSURE_PLAN.md) — que exige
-backup confirmado + migração de identidade aplicada + primeiro
-profissional vinculado.
+exclusões + aceite + concluir + 4 exclusões de mídia); a ORDEM 15
+migrou o caminho da aplicação para as operações do painel (11 + uploads
++ push) e bloqueou as 2 escritas sem chamador (`saveReview`,
+`saveHighlight`). O fechamento real é a migration candidata de RLS
+(docs/RLS_CLOSURE_PLAN.md) — que exige backup confirmado + migração de
+identidade aplicada + primeiro profissional vinculado.
 
-As operações marcadas PIN_SESSION_ONLY continuam autorizadas só pela
-sessão PIN compartilhada — sem prova por profissional. Isso é um risco
-residual DECLARADO, não uma proteção apresentada como adequada: a
+As operações migradas na ORDEM 15 continuam autorizadas só pela sessão
+dupla (Auth + PIN compartilhado) — sem prova por profissional. Isso é um
+risco residual DECLARADO, não uma proteção apresentada como adequada: a
 migração delas para server functions com membership é pré-condição da
 operação multi-profissional (ver docs/CEO_CHEFE_DEPLOYMENT_SEQUENCE.md).
 
 ## Testes
 
 `src/lib/operational-writes.test.ts` (esquemas + proteção estática das
-server functions) e `src/lib/chefe-store.test.ts` (o store chama as
-server functions e não emite `insert`/`delete` direto nas 7 operações).
+server functions), `src/lib/panel-operations.test.ts` (validação e
+migração do painel), `src/lib/chefe-store.test.ts` (o store chama as
+server functions e não emite escrita direta de tabela nas operações
+migradas/bloqueadas) e `src/lib/checkin-integrity.test.ts` (check-ins).

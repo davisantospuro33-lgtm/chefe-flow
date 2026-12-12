@@ -16,6 +16,22 @@ const mocks = vi.hoisted(() => ({
   addQueueEntry: vi.fn(),
   requestFitIn: vi.fn(),
   bookAgendaEntry: vi.fn(),
+  setPanelStatus: vi.fn(),
+  setPessoasNoSalao: vi.fn(),
+  incPresencial: vi.fn(),
+  decPresencial: vi.fn(),
+  startCut: vi.fn(),
+  addTenMinutes: vi.fn(),
+  reorderQueue: vi.fn(),
+  confirmAgenda: vi.fn(),
+  markAgendaNotified: vi.fn(),
+  updateProfile: vi.fn(),
+  saveReviewRequest: vi.fn(),
+  saveHighlightRequest: vi.fn(),
+  createHighlight: vi.fn(),
+  requestMediaUpload: vi.fn(),
+  registerMediaEntry: vi.fn(),
+  subscribePush: vi.fn(),
   supabaseCalls: [] as string[],
 }));
 
@@ -45,6 +61,25 @@ vi.mock("@/lib/client-checkin.functions", () => ({
   bookAgendaEntry: mocks.bookAgendaEntry,
 }));
 
+vi.mock("@/lib/panel-operations.functions", () => ({
+  setPanelStatus: mocks.setPanelStatus,
+  setPessoasNoSalao: mocks.setPessoasNoSalao,
+  incPresencial: mocks.incPresencial,
+  decPresencial: mocks.decPresencial,
+  startCut: mocks.startCut,
+  addTenMinutes: mocks.addTenMinutes,
+  reorderQueue: mocks.reorderQueue,
+  confirmAgenda: mocks.confirmAgenda,
+  markAgendaNotified: mocks.markAgendaNotified,
+  updateProfile: mocks.updateProfile,
+  saveReviewRequest: mocks.saveReviewRequest,
+  saveHighlightRequest: mocks.saveHighlightRequest,
+  createHighlight: mocks.createHighlight,
+  requestMediaUpload: mocks.requestMediaUpload,
+  registerMediaEntry: mocks.registerMediaEntry,
+  subscribePush: mocks.subscribePush,
+}));
+
 vi.mock("@/integrations/supabase/client", () => {
   const chain: Record<string, unknown> = {};
   const record = (name: string) => {
@@ -59,6 +94,7 @@ vi.mock("@/integrations/supabase/client", () => {
     "upsert",
     "eq",
     "neq",
+    "gt",
     "order",
     "limit",
     "single",
@@ -70,6 +106,19 @@ vi.mock("@/integrations/supabase/client", () => {
   return {
     supabase: {
       from: (_table: string) => chain,
+      // Uploads via URL assinada (ORDEM 15 §7): o token vem do servidor.
+      storage: {
+        from: (_bucket: string) => ({
+          uploadToSignedUrl: (..._args: unknown[]) => {
+            mocks.supabaseCalls.push("uploadToSignedUrl");
+            return Promise.resolve({ data: {}, error: null });
+          },
+          remove: (..._args: unknown[]) => {
+            mocks.supabaseCalls.push("remove");
+            return Promise.resolve({ data: {}, error: null });
+          },
+        }),
+      },
       channel: () => ({ on: () => ({ subscribe: () => {} }) }),
       removeChannel: () => {},
     },
@@ -332,5 +381,228 @@ describe("operações destrutivas bloqueadas", () => {
     );
     expect(mocks.deleteHighlightEntry).toHaveBeenCalledWith({ data: { id: UUID } });
     expect(mocks.supabaseCalls).not.toContain("delete");
+  });
+});
+
+/**
+ * Operações do painel via servidor — ORDEM 15 (§4/§7).
+ * Até a ORDEM 14 o store escrevia direto com a chave anônima nestas
+ * operações; agora cada escrita passa pela server function (dupla sessão
+ * + validação + alvo fixo). O estado local só muda depois que o servidor
+ * confirma; a recusa do servidor não produz sucesso falso nem escrita
+ * parcial. Uploads usam URL assinada emitida pelo servidor.
+ */
+describe("operações do painel via servidor", () => {
+  const UUID = "11111111-1111-4111-8111-111111111111";
+  const UUID2 = "22222222-2222-4222-8222-222222222222";
+
+  beforeEach(() => {
+    for (const fn of [
+      mocks.setPanelStatus,
+      mocks.setPessoasNoSalao,
+      mocks.incPresencial,
+      mocks.decPresencial,
+      mocks.startCut,
+      mocks.addTenMinutes,
+      mocks.reorderQueue,
+      mocks.confirmAgenda,
+      mocks.markAgendaNotified,
+      mocks.updateProfile,
+      mocks.saveReviewRequest,
+      mocks.saveHighlightRequest,
+      mocks.createHighlight,
+      mocks.requestMediaUpload,
+      mocks.registerMediaEntry,
+    ]) {
+      fn.mockReset();
+    }
+    mocks.supabaseCalls.length = 0;
+    useChefeStore.setState({
+      status: "available",
+      stage: 1,
+      extraMinutes: 0,
+      presencialCount: 2,
+      pessoasNoSalao: 3,
+      queue: [
+        { id: UUID, name: "Davi", phone: null, position: 1 },
+        { id: UUID2, name: "Ana", phone: null, position: 2 },
+      ],
+      profile: { username: "chefe", bio: "bio" } as never,
+    });
+  });
+
+  it("setStatus vai ao servidor; recusa não muda o estado local", async () => {
+    mocks.setPanelStatus.mockResolvedValue({ status: "break" });
+    await useChefeStore.getState().setStatus("break");
+    expect(mocks.setPanelStatus).toHaveBeenCalledWith({ data: { status: "break" } });
+    expect(mocks.supabaseCalls).not.toContain("update");
+    expect(useChefeStore.getState().status).toBe("break");
+
+    mocks.setPanelStatus.mockRejectedValue(
+      new Error("A operação exige sessão profissional válida."),
+    );
+    await expect(useChefeStore.getState().setStatus("closed")).rejects.toThrow(
+      "sessão profissional",
+    );
+    expect(useChefeStore.getState().status).toBe("break");
+  });
+
+  it("setPessoasNoSalao fixa o valor no servidor (negativo vira 0 no cliente)", async () => {
+    mocks.setPessoasNoSalao.mockResolvedValue({ count: 4 });
+    await useChefeStore.getState().setPessoasNoSalao(4);
+    expect(mocks.setPessoasNoSalao).toHaveBeenCalledWith({ data: { count: 4 } });
+    expect(useChefeStore.getState().pessoasNoSalao).toBe(4);
+
+    mocks.setPessoasNoSalao.mockResolvedValue({ count: 0 });
+    await useChefeStore.getState().setPessoasNoSalao(-2);
+    expect(mocks.setPessoasNoSalao).toHaveBeenCalledWith({ data: { count: 0 } });
+  });
+
+  it("contadores e etapa vêm do servidor; recusa não muda o estado local", async () => {
+    mocks.incPresencial.mockResolvedValue({ count: 3 });
+    await useChefeStore.getState().incPresencial();
+    expect(useChefeStore.getState().presencialCount).toBe(3);
+
+    mocks.decPresencial.mockResolvedValue({ count: 2 });
+    await useChefeStore.getState().decPresencial();
+    expect(useChefeStore.getState().presencialCount).toBe(2);
+
+    mocks.startCut.mockResolvedValue({ stage: 2 });
+    await useChefeStore.getState().startCut();
+    expect(useChefeStore.getState().stage).toBe(2);
+
+    mocks.addTenMinutes.mockResolvedValue({ extraMinutes: 10 });
+    await useChefeStore.getState().addTenMinutes();
+    expect(useChefeStore.getState().extraMinutes).toBe(10);
+
+    mocks.startCut.mockRejectedValue(new Error("A operação exige sessão autenticada."));
+    await expect(useChefeStore.getState().startCut()).rejects.toThrow("sessão autenticada");
+    expect(useChefeStore.getState().stage).toBe(2);
+    expect(mocks.supabaseCalls).not.toContain("update");
+  });
+
+  it("reorderQueue vai ao servidor; recusa não reordena localmente", async () => {
+    mocks.reorderQueue.mockResolvedValue({ count: 2 });
+    await useChefeStore.getState().reorderQueue([UUID2, UUID]);
+    expect(mocks.reorderQueue).toHaveBeenCalledWith({ data: { ids: [UUID2, UUID] } });
+    expect(useChefeStore.getState().queue.map((c) => c.id)).toEqual([UUID2, UUID]);
+    expect(useChefeStore.getState().queue[0]?.position).toBe(1);
+
+    mocks.reorderQueue.mockRejectedValue(new Error("id desconhecido na reordenação."));
+    await expect(useChefeStore.getState().reorderQueue([UUID, UUID2])).rejects.toThrow(
+      "id desconhecido",
+    );
+    expect(useChefeStore.getState().queue.map((c) => c.id)).toEqual([UUID2, UUID]);
+  });
+
+  it("confirmAgenda e markAgendaNotified vão ao servidor e propagam a recusa", async () => {
+    mocks.confirmAgenda.mockResolvedValue({ id: UUID });
+    await useChefeStore.getState().confirmAgenda(UUID);
+    expect(mocks.confirmAgenda).toHaveBeenCalledWith({ data: { id: UUID } });
+
+    mocks.markAgendaNotified.mockRejectedValue(new Error("reserva não encontrada."));
+    await expect(useChefeStore.getState().markAgendaNotified(UUID)).rejects.toThrow(
+      "reserva não encontrada",
+    );
+    expect(mocks.supabaseCalls).not.toContain("update");
+  });
+
+  it("updateProfile vai ao servidor; recusa não muda o perfil local", async () => {
+    mocks.updateProfile.mockResolvedValue({ ok: true });
+    await useChefeStore.getState().updateProfile({ bio: "novo" });
+    expect(mocks.updateProfile).toHaveBeenCalledWith({ data: { bio: "novo" } });
+    expect(useChefeStore.getState().profile.bio).toBe("novo");
+    expect(mocks.supabaseCalls).not.toContain("upsert");
+
+    mocks.updateProfile.mockRejectedValue(new Error("fechamento deve ser depois da abertura."));
+    await expect(
+      useChefeStore.getState().updateProfile({ serviceOpenHour: 20, serviceCloseHour: 9 }),
+    ).rejects.toThrow("fechamento");
+    expect(useChefeStore.getState().profile.bio).toBe("novo");
+  });
+
+  it("saveReview e saveHighlight: sem chamador → FEATURE_DISABLED, sem escrita", async () => {
+    const blocked = new Error(
+      "FEATURE_DISABLED: operação bloqueada por não ter chamador na aplicação (ORDEM 15 §4).",
+    );
+    mocks.saveReviewRequest.mockRejectedValue(blocked);
+    mocks.saveHighlightRequest.mockRejectedValue(blocked);
+    await expect(
+      useChefeStore.getState().saveReview({ name: "X", rating: 5, comment: "ok", position: 1 }),
+    ).rejects.toThrow("FEATURE_DISABLED");
+    await expect(
+      useChefeStore
+        .getState()
+        .saveHighlight({ title: "Destaque", coverImage: null, storyIds: [], orderIndex: 0 }),
+    ).rejects.toThrow("FEATURE_DISABLED");
+    expect(mocks.supabaseCalls).not.toContain("insert");
+    expect(mocks.supabaseCalls).not.toContain("update");
+  });
+
+  it("createHighlight vai ao servidor e retorna o id", async () => {
+    mocks.createHighlight.mockResolvedValue({ id: UUID });
+    const id = await useChefeStore.getState().createHighlight("Cortes");
+    expect(id).toBe(UUID);
+    expect(mocks.createHighlight).toHaveBeenCalledWith({ data: { title: "Cortes" } });
+    expect(mocks.supabaseCalls).not.toContain("insert");
+  });
+
+  it("uploadPortfolio usa URL assinada do servidor e registra a linha", async () => {
+    mocks.requestMediaUpload.mockResolvedValue({
+      storagePath: "portfolio/11111111-1111-4111-8111-111111111111.jpg",
+      signedUrl: "https://x/signed",
+      token: "tok",
+    });
+    mocks.registerMediaEntry.mockResolvedValue({ ok: true, url: "https://x/signed" });
+    const file = { name: "foto.jpg", type: "image/jpeg", size: 1234 } as unknown as File;
+    await useChefeStore.getState().uploadPortfolio(file);
+    expect(mocks.requestMediaUpload).toHaveBeenCalledWith({
+      data: { folder: "portfolio", ext: "jpg", contentType: "image/jpeg", sizeBytes: 1234 },
+    });
+    expect(mocks.supabaseCalls).toContain("uploadToSignedUrl");
+    expect(mocks.registerMediaEntry).toHaveBeenCalledWith({
+      data: {
+        kind: "portfolio",
+        storagePath: "portfolio/11111111-1111-4111-8111-111111111111.jpg",
+      },
+    });
+    expect(mocks.supabaseCalls).not.toContain("insert");
+  });
+
+  it("upload rejeita tipo não suportado antes de pedir a URL assinada", async () => {
+    const file = { name: "foto.gif", type: "image/gif", size: 1234 } as unknown as File;
+    await expect(useChefeStore.getState().uploadPortfolio(file)).rejects.toThrow(
+      "tipo de arquivo não suportado",
+    );
+    expect(mocks.requestMediaUpload).not.toHaveBeenCalled();
+  });
+
+  it("uploadStory e uploadHighlightCover passam pelo servidor", async () => {
+    mocks.requestMediaUpload.mockResolvedValue({
+      storagePath: "stories/11111111-1111-4111-8111-111111111111.mp4",
+      signedUrl: "https://x/signed",
+      token: "tok",
+    });
+    mocks.registerMediaEntry.mockResolvedValue({ ok: true, url: "https://x/signed" });
+    const file = { name: "clip.mp4", type: "video/mp4", size: 9999 } as unknown as File;
+    await useChefeStore.getState().uploadStory(file, "legenda");
+    expect(mocks.requestMediaUpload).toHaveBeenCalledWith({
+      data: { folder: "stories", ext: "mp4", contentType: "video/mp4", sizeBytes: 9999 },
+    });
+    expect(mocks.registerMediaEntry).toHaveBeenCalledWith({
+      data: {
+        kind: "story",
+        storagePath: "stories/11111111-1111-4111-8111-111111111111.mp4",
+        caption: "legenda",
+      },
+    });
+    await useChefeStore.getState().uploadHighlightCover(UUID, file);
+    expect(mocks.registerMediaEntry).toHaveBeenCalledWith({
+      data: {
+        kind: "highlight-cover",
+        storagePath: "stories/11111111-1111-4111-8111-111111111111.mp4",
+        highlightId: UUID,
+      },
+    });
   });
 });

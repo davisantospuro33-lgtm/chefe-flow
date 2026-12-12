@@ -18,7 +18,11 @@ aplicada.**
 | Reset da demo | sim | sim (dual) | não configurada | MIGRADO — servidor, RPC transacional preparado (§3); classificação de erro endurecida na ORDEM 14 (§8) |
 | Exclusões operacionais (4) | sim | sim (dual) | não configurada | **BLOQUEADAS (ORDEM 14 §3)** — Auth + PIN não provam dono do registro; ver docs/DELETE_AUTHORIZATION_AUDIT.md |
 | Aceite de pendente + concluir atendimento + exclusões de mídia (6) | sim | sim (dual, via server fn bloqueada) | não configurada | **BLOQUEADAS (ORDEM 14 §4)** — destrutivas sem autorização por profissional; ver docs/CHECKIN_AUDIT.md |
-| Check-in público (3) | não | não (público) | — | PÚBLICO POR DESENHO — Zod + rate limit (§5); resíduos: sem idempotência, corrida na posição (ORDEM 14 §4) |
+| Check-in público (3) | não | não (público) | — | PÚBLICO POR DESENHO — Zod + rate limit (§5); dedup + futuro + horário de funcionamento no servidor (ORDEM 15 §5); resíduos: sem idempotência por chave, corrida na posição, destino singleton |
+| Operações do painel (11 + uploads) | sim | sim (dual) | não configurada | **MIGRADAS (ORDEM 15 §4/§7)** — server functions com dupla sessão (JWT + PIN), Zod estrito, alvo fixo e contadores no servidor. **Não** é autorização por profissional: a migração para membership é o próximo passo após a identidade |
+| `saveReview` / `saveHighlight` | — | sim (dual, via server fn bloqueada) | não configurada | **BLOQUEADAS (ORDEM 15 §4)** — sem chamadores na aplicação; escrita privilegiada sem autorização por profissional |
+| Uploads de mídia (portfólio, story, destaque, avatar, bancada) | sim | sim (dual) | não configurada | **MIGRADOS (ORDEM 15 §7)** — URL assinada emitida pelo servidor + registro no servidor com verificação de existência do objeto; exclusões de mídia seguem **BLOQUEADAS (ORDEM 14 §4)** |
+| Inscrição de push (`subscribePush`) | não | não (público) | — | PÚBLICO POR DESENHO — via server fn com Zod + rate limit (ORDEM 15 §4); segue sem `professional_id` |
 | Atendente pública | não | não (público) | — | PÚBLICO POR DESENHO — Zod + rate limit (ORDEM 12) |
 | Assistente de configuração (`configAssistantChat`) | sim | não | — | **BLOQUEADA** (§4) — sem chamadores |
 | Tradução da instrução (`translateDailyInstruction`) | sim | não | — | **BLOQUEADA** (§4) — sem chamadores |
@@ -30,6 +34,12 @@ aplicada.**
 - Reset da demo: sessão dupla (Auth + PIN). O PIN continua como segunda
   credencial de transição, mas nenhuma dessas operações depende só dele.
 - Check-in e atendente: públicos por desenho, com validação e rate limit.
+- **Operações do painel (ORDEM 15 §4/§7): sessão dupla no servidor** —
+  as escritas da Visão geral e do painel não dependem mais só do PIN em
+  UI: o servidor exige JWT + PIN, valida o payload e fixa o alvo. O
+  segundo PinLock da Visão geral continua existindo por decisão de
+  transição (o gate oferece o PIN legado sem sessão Supabase), mas a
+  barreira de escrita já não é a UI.
 - As 4 exclusões NÃO migraram de fato na ORDEM 13: a sessão dupla não
   provava autorização por profissional. A ORDEM 14 as bloqueou (ver
   docs/DELETE_AUTHORIZATION_AUDIT.md) — a migração real delas exige a
@@ -38,10 +48,12 @@ aplicada.**
 ## O que depende da migration de identidade
 
 1. **Remover o segundo PinLock da Visão geral**: a página legada usa
-   `useChefeStore` com a chave anônima. Remover o PIN antes de migrar
-   as escritas da página para server functions deixaria a página sem
-   proteção. Ordem: aplicar migration → migrar as escritas restantes
-   (§5, PREPARADO) → remover o PinLock → remover o PIN do servidor.
+   `useChefeStore` com a chave anônima **só para leituras** desde a
+   ORDEM 15 (as escritas da página migraram para server functions).
+   Remover o PIN antes de migrar as escritas deixaria a página sem
+   proteção — esse passo já foi feito. Ordem restante: aplicar migration
+   → vincular o primeiro profissional → remover o PinLock → remover o
+   PIN do servidor.
 2. **Resolver membership no gate**: `getMyAccessContext` hoje retorna
    `NOT_CONFIGURED` (tabela ausente). Com a migration, o gate resolve
    membro/sem-vínculo de verdade.

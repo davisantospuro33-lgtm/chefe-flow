@@ -59,7 +59,11 @@ export function ChefeAI() {
     setInput("");
 
     // Processamento do cérebro automatizado
-    setTimeout(() => {
+    // ORDEM 15 (§2D/§9): a confirmação de check-in só é enviada DEPOIS
+    // que o servidor confirma a entrada na fila. Antes, a mensagem de
+    // sucesso era impressa junto com a chamada fire-and-forget — um erro
+    // no servidor (duplicidade, rate limit, falha) virava "sucesso" falso.
+    setTimeout(async () => {
       let replyText = "";
       const lower = userText.toLowerCase();
 
@@ -71,12 +75,16 @@ export function ChefeAI() {
         lower.includes("corta")
       ) {
         const clientName = userText.length > 3 && !lower.includes("quero") ? userText : "Cliente";
-        addToQueue(clientName);
+        try {
+          await addToQueue(clientName);
 
-        const novaPosicao = queue.length + 1;
-        const novoTempo = (novaPosicao + presencialCount) * 40;
+          const novaPosicao = queue.length + 1;
+          const novoTempo = (novaPosicao + presencialCount) * 40;
 
-        replyText = `✅ CHECK-IN REALIZADO COM SUCESSO! Você entrou na fila virtual. Posição: ${novaPosicao}º. Tempo estimado: ~${novoTempo} min.`;
+          replyText = `✅ CHECK-IN REALIZADO COM SUCESSO! Você entrou na fila virtual. Posição: ${novaPosicao}º. Tempo estimado: ~${novoTempo} min.`;
+        } catch (e) {
+          replyText = `Não consegui colocar você na fila: ${e instanceof Error ? e.message : "tente novamente."}`;
+        }
       } else if (
         lower.includes("tempo") ||
         lower.includes("demora") ||

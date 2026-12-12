@@ -1,4 +1,3 @@
-import { supabase } from "@/integrations/supabase/client";
 import { VAPID_PUBLIC_KEY, urlBase64ToUint8Array } from "./vapid";
 
 let swRegPromise: Promise<ServiceWorkerRegistration> | null = null;
@@ -35,17 +34,19 @@ export async function subscribeToPush(clientName?: string): Promise<boolean> {
     }
     const json = sub.toJSON();
     if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return false;
-    await supabase
-      .from("chefe_push_subscriptions")
-      .upsert(
-        {
-          endpoint: json.endpoint,
-          p256dh: json.keys.p256dh,
-          auth: json.keys.auth,
-          client_name: clientName ?? null,
-        },
-        { onConflict: "endpoint" },
-      );
+    // ORDEM 15 (§4): a inscrição passa pelo servidor (validação Zod +
+    // rate limit). Antes era upsert direto com a chave anônima. Público
+    // por desenho (a vitrine permite cliente anônimo); o `professional_id`
+    // só existirá após a migration de identidade.
+    const { subscribePush } = await import("@/lib/panel-operations.functions");
+    await subscribePush({
+      data: {
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+        clientName: clientName ?? null,
+      },
+    });
     return true;
   } catch (err) {
     console.error("subscribeToPush error", err);

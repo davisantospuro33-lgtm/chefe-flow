@@ -40,6 +40,38 @@ rollback é `..._candidate.rollback.sql`.
   checagem de propriedade + testes A/B (ver
   `docs/DELETE_AUTHORIZATION_AUDIT.md` e `docs/CHECKIN_AUDIT.md`).
 
+## Atualização ORDEM 15 (§4/§5/§7) — escritas do painel no servidor
+
+- **O store não emite mais escrita direta de tabela.** As operações do
+  painel (11 + uploads + push) migraram para server functions com dupla
+  sessão (JWT + PIN) em `src/lib/panel-operations.functions.ts`; as
+  escritas sem chamador (`saveReview`, `saveHighlight`) foram
+  **bloqueadas** (total de bloqueadas no caminho da aplicação: 12).
+  A tabela abaixo foi atualizada; a classificação `PIN_SESSION_ONLY`
+  **não existe mais no caminho da aplicação** — a barreira atual é a
+  dupla sessão, que **não** é autorização por profissional.
+- **Check-ins (§5):** dedup por telefone / (nome, referência) /
+  (telefone, horário), futuro e horário de funcionamento validados no
+  servidor. A posição segue com corrida (`max+1` sem transação) e a
+  idempotência segue por checagem prévia (sem chave/constraint).
+- **Uploads (§7):** o fluxo de URL assinada está implementado — mas com
+  **paths legados** (`portfolio/`, `stories/`, `highlights/`, `avatar/`,
+  `bancada/` + `<uuid>.<ext>`), não `<professional_id>/...`. A URL
+  assinada é emitida pelo servidor (service_role), então o upload não
+  passa pelas policies de Storage; a leitura pública via URL assinada
+  também não passa pelo RLS. O passo 6 da sequência (paths por
+  profissional) continua pendente e só faz sentido após B + primeiro
+  profissional.
+- **Compatibilidade da candidata com o código ORDEM 15:** as operações
+  migradas usam `supabaseAdmin` (service_role, contorna RLS) — a
+  candidata não as quebra. O `subscribePush` via servidor continua sem
+  `professional_id`: o passo 5 da sequência (enviar `professional_id`)
+  continua pendente e é pré-condição da aplicação. O escritor de
+  auditoria (`server-audit.ts`) já tem a coluna `detail` na candidata
+  (corrigido na ORDEM 14) e as server functions do painel o chamam
+  (`panel.registerMedia:*`, `panel.setStatus`, etc.) — a trilha só
+  persiste após a candidata ser aplicada (`admin_audit_log`).
+
 ## Correção de auditoria anterior
 
 A ORDEM 12 (docs/SCALE_AUDIT.md) afirmava que as 16 migrations
@@ -55,14 +87,14 @@ nesta ordem.
 | `chefe_state` | nenhuma → `professional_id` (candidata) | via professional → organization | select público; update membro | 3 abertas (read/write/update) | 7 privilégios (incl. TRUNCATE/TRIGGER/REFERENCES) | store: setStatus, inc/dec, startCut, completeAndNext, addTenMinutes; resetDemo (servidor) | status/etapa do salão | `instrucoes_do_chefe` (texto exibido ao cliente — público por desenho, mas editável só por membro) |
 | `chefe_status_salao` | nenhuma → `professional_id` | idem | select público; upsert membro | 3 abertas (`salao_*_all`) | 7 privilégios | store: setPessoasNoSalao; resetDemo (servidor) | lotação | — |
 | `chefe_profile` | nenhuma → `professional_id` | idem | select público via view; all membro | 3 abertas | SELECT/INSERT/UPDATE (sem DELETE) + excessos | store: updateProfile; atendente (só price/duration); configAssistantChat (bloqueada) | username, bio, avatar, preço, duração, avaliação, cortes, saudação | phone_official, latitude, longitude, endereco |
-| `chefe_queue` | nenhuma → `professional_id` | idem | select público; insert via servidor; delete/update membro | 4 abertas | 7 privilégios | store: addToQueue (servidor), removeClient (**BLOQUEADA** ORDEM 14), reorderQueue, aceitarPendente (**BLOQUEADA** ORDEM 14) | nome + posição (por desenho) | phone (visível no estado da página — limitação conhecida; a view pública futura deve omiti-lo) |
-| `chefe_agenda` | nenhuma → `professional_id` | idem | select via view pública; insert via servidor; all membro | 4 abertas | 7 privilégios | store: bookAgenda (servidor), cancelAgenda (**BLOQUEADA** ORDEM 14), confirmAgenda, markAgendaNotified | horário + status (view) | nome, telefone |
-| `chefe_pendentes` | nenhuma → `professional_id` | idem | insert via servidor; all membro | 4 abertas | 7 privilégios | store: pedirEncaixe (servidor), aceitarPendente (**BLOQUEADA** ORDEM 14), recusarPendente (**BLOQUEADA** ORDEM 14) | nada | nome, telefone, referência |
-| `chefe_portfolio` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: upload/deletePortfolio (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
-| `chefe_stories` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: upload/deleteStory (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
-| `chefe_highlights` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: save/delete/createHighlight (**BLOQUEADA** ORDEM 14), uploadHighlightCover | destaques publicados | — |
-| `chefe_highlight_media` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas ("Public * highlight media") | 7 privilégios | store: upload/deleteHighlightMedia (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
-| `chefe_reviews` | nenhuma → `professional_id` | idem | select público; insert via servidor; all membro | 4 abertas | 7 privilégios | store: saveReview, deleteReview (**BLOQUEADA** ORDEM 14) | avaliações publicadas | — |
+| `chefe_queue` | nenhuma → `professional_id` | idem | select público; insert via servidor; delete/update membro | 4 abertas | 7 privilégios | store: addToQueue (servidor, dedup ORDEM 15), removeClient (**BLOQUEADA** ORDEM 14), reorderQueue (servidor, ORDEM 15), aceitarPendente (**BLOQUEADA** ORDEM 14) | nome + posição (por desenho) | phone (visível no estado da página — limitação conhecida; a view pública futura deve omiti-lo) |
+| `chefe_agenda` | nenhuma → `professional_id` | idem | select via view pública; insert via servidor; all membro | 4 abertas | 7 privilégios | store: bookAgenda (servidor, dedup + futuro + horário ORDEM 15), cancelAgenda (**BLOQUEADA** ORDEM 14), confirmAgenda (servidor, ORDEM 15), markAgendaNotified (servidor, ORDEM 15) | horário + status (view) | nome, telefone |
+| `chefe_pendentes` | nenhuma → `professional_id` | idem | insert via servidor; all membro | 4 abertas | 7 privilégios | store: pedirEncaixe (servidor, dedup ORDEM 15), aceitarPendente (**BLOQUEADA** ORDEM 14), recusarPendente (**BLOQUEADA** ORDEM 14) | nada | nome, telefone, referência |
+| `chefe_portfolio` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: uploadPortfolio (servidor, URL assinada ORDEM 15), deletePortfolio (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
+| `chefe_stories` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: uploadStory (servidor, URL assinada ORDEM 15), deleteStory (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
+| `chefe_highlights` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas | 7 privilégios | store: saveHighlight (**BLOQUEADA** ORDEM 15), deleteHighlight (**BLOQUEADA** ORDEM 14), createHighlight (servidor, ORDEM 15), uploadHighlightCover (servidor, URL assinada ORDEM 15) | destaques publicados | — |
+| `chefe_highlight_media` | nenhuma → `professional_id` | idem | select público; all membro | 4 abertas ("Public * highlight media") | 7 privilégios | store: uploadHighlightMedia (servidor, URL assinada ORDEM 15), deleteHighlightMedia (**BLOQUEADA** ORDEM 14) | mídia publicada | — |
+| `chefe_reviews` | nenhuma → `professional_id` | idem | select público; insert via servidor; all membro | 4 abertas | 7 privilégios | store: saveReview (**BLOQUEADA** ORDEM 15), deleteReview (**BLOQUEADA** ORDEM 14) | avaliações publicadas | — |
 | `chefe_push_subscriptions` | nenhuma → `professional_id` | idem | insert público (inscrição); select/delete membro | 3 abertas (read/insert/delete, sem update) | 7 privilégios | push-client: subscribe (upsert por endpoint); broadcastPush (bloqueada) | nada | endpoint, chaves p256dh/auth |
 
 **Nenhuma tabela pode receber policy segura sem remodelagem?** Não —
@@ -91,11 +123,17 @@ o código do cliente precisa dessa alteração antes da aplicação
 3. Primeiro profissional criado e vinculado.
 4. Todas as escritas do store migradas para server functions com membership
    (as 7 da ORDEM 13, das quais 4 foram **bloqueadas** na ORDEM 14 por falta
-   de prova de autorização por profissional, + as PREPARADO do inventário) —
-   senão o painel quebra. As 10 operações bloqueadas só reativam após a
-   migration de identidade + membership + testes A/B.
-5. `push-client.ts` passa a enviar `professional_id` na inscrição.
-6. Uploads por URL assinada (caminho `<professional_id>/...`).
+   de prova de autorização por profissional, + as operações do painel,
+   migradas para server functions com **dupla sessão** na ORDEM 15 §4/§7 —
+   a troca da dupla sessão por membership é o passo que falta aqui) — senão
+   o painel quebra. As 12 operações bloqueadas só reativam após a migration
+   de identidade + membership + testes A/B.
+5. `push-client.ts` passa a enviar `professional_id` na inscrição
+   (ORDEM 15: a inscrição já passa pelo servidor — `subscribePush` — mas
+   continua sem `professional_id`; enviar é pré-condição).
+6. Uploads por URL assinada (caminho `<professional_id>/...`) — o fluxo de
+   URL assinada existe desde a ORDEM 15 §7, mas com paths legados
+   (`portfolio/`, `stories/`, etc.); a migração de paths é parte deste passo.
 7. Aplicar a migration candidata (20261211000001) em staging, rodar os testes positivos/negativos, depois no remoto.
 8. Remover o RPC `chefe_admin_exec_sql` (já na candidata, passo g).
 9. Validar ao vivo: vitrine pública funciona, painel do profissional funciona, profissional B não vê nada de A, anon não escreve.

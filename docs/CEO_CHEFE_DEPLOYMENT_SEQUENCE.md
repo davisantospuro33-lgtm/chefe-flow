@@ -28,6 +28,7 @@
 | `main` | `5283111feeea60284048868e74e7647f5961dfde` — intocada por ORDEM 08–14 |
 | Produção | `5518d5a` (branch Elite), intocada; nenhum Preview criado para ORDEM 08–13 |
 | ORDEM 14 | Trabalho local não commitado na mesma branch; push somente após validação, com cartão de aprovação (lista exata de arquivos + branch) |
+| ORDEM 15 | Base remota verificada: `ac48de6362cf030e163797c4157e18351eb1592b` ("ORDEM 14: reconciliação final…", 2026-12-11T23:03:22Z, 1184+/134−, 23 arquivos — idêntico ao diff local `1a92ae6..54d9d95`); blobs conferidos (`operational-delete.functions.ts` `4d6a8a56`, `chefe-store.ts` `ed307164`, `CEO_CHEFE_DEPLOYMENT_SEQUENCE.md` `f16d3d99`); `main` em `5283111`, intocada. O vídeo do protótipo original (~104 s) **não estava acessível neste chat** — a essência do produto foi registrada a partir da descrição da ordem (§2 A–E) e do código auditado (ver `docs/CEO_CHEFE_PRODUCT_BLUEPRINT.md` §1). Trabalho local em 3 commits (`7cb4ec0`, `3b2d01d`, `5b662f1`); push somente após validação, com cartão de aprovação |
 
 **Correções ao relatório da ORDEM 13 (recalculadas a partir da API, não só de texto):**
 a) o Gate 1 registrou `d618e4f` como HEAD verificado — `d618e4f` era a **base**; o HEAD final é `877aff6`;
@@ -114,12 +115,13 @@ Bloqueadas na aplicação (server functions lançam `FEATURE_DISABLED` como prim
 | `acceptPendingRequest` | `src/lib/pending-accept.functions.ts` | Aceite fazia insert + delete diretos, sem autorização no servidor e sem atomicidade (ORDEM 14 §4) |
 | `completeAndNextRequest` | `src/lib/operational-delete.functions.ts` | Delete da fila + update de estado por escrita direta anônima (ORDEM 14 §4) |
 | `deletePortfolioEntry`, `deleteStoryEntry`, `deleteHighlightEntry`, `deleteHighlightMediaEntry` | `src/lib/operational-delete.functions.ts` | Storage remove + delete de tabela por escrita direta anônima (ORDEM 14 §4). Na reativação, a server fn deve apagar o arquivo (service_role) e a linha na mesma operação |
+| `saveReviewRequest`, `saveHighlightRequest` | `src/lib/panel-operations.functions.ts` | Escritas privilegiadas sem chamador na aplicação e sem autorização por profissional (ORDEM 15 §4) |
 | `configAssistantChat`, `translateDailyInstruction`, `broadcastPush` | bloqueadas na ORDEM 13 §4 | Sem chamadores na aplicação; autorização incompleta (PIN); `configAssistantChat` expunha `runSQL`/`listTables` (removidos na ORDEM 11; função bloqueada na ORDEM 13) |
 
 **Operações mantidas ativas com classificação explícita (não são proteção por profissional):**
 
-- **Check-ins públicos** (`addQueueEntry`, `requestFitIn`, `bookAgendaEntry`): ativos por desenho (fluxo de entrada do cliente). Validação Zod + rate limit 10/min/IP + campos fixados no servidor. Resíduos: sem idempotência (duplicidade possível), corrida de posição em `addQueueEntry` (`max(position)+1` sem transação/constraint), destino singleton (sem `professional_id`), sem checagem de publicado/habilitado. Ver `docs/CHECKIN_AUDIT.md`.
-- **Escritas não destrutivas do painel** (`setStatus`, `setPessoasNoSalao`, `inc/decPresencial`, `startCut`, `addTenMinutes`, `reorderQueue`, `confirmAgenda`, `markAgendaNotified`, `updateProfile`, `saveReview`, uploads de mídia, `push-client` subscribe): ativas sob classificação **`PIN_SESSION_ONLY`** — a única autorização hoje é a sessão PIN compartilhada. Bloqueá-las desligaria o painel no modelo singleton atual. Migração para server functions com membership é pré-condição da operação multi-profissional.
+- **Check-ins públicos** (`addQueueEntry`, `requestFitIn`, `bookAgendaEntry`): ativos por desenho (fluxo de entrada do cliente). Validação Zod + rate limit 10/min/IP + campos fixados no servidor + **dedup por telefone / (nome, referência) / (telefone, horário), futuro e horário de funcionamento validados no servidor (ORDEM 15 §5)**. Resíduos: sem idempotência por chave (cheque prévia, não constraint), corrida de posição em `addQueueEntry` (`max(position)+1` sem transação/constraint), destino singleton (sem `professional_id`), sem checagem de publicado/habilitado. Ver `docs/CHECKIN_AUDIT.md`.
+- **Escritas não destrutivas do painel** (`setStatus`, `setPessoasNoSalao`, `inc/decPresencial`, `startCut`, `addTenMinutes`, `reorderQueue`, `confirmAgenda`, `markAgendaNotified`, `updateProfile`, `createHighlight`, uploads de mídia, `push-client` subscribe): **migradas na ORDEM 15 §4/§7** para server functions com **dupla sessão** (JWT + PIN), Zod estrito, alvo fixo no servidor e contadores computados no servidor. A dupla sessão é estritamente mais forte que a escrita direta anônima anterior — mas **não** é autorização por profissional. A migração para server functions com membership é pré-condição da operação multi-profissional.
 
 ---
 
@@ -144,7 +146,8 @@ Arquivo candidato: `supabase/migrations/20261211000001_rls_closure_candidate.sql
 
 - **Ordem de aplicação:** identidade (B) **antes** de RLS. O fechamento referencia a view `professionals_public` e o helper `is_professional_member`; sem B, as policies não compilam/resolvem.
 - **Backfill:** `professional_id` NULLABLE + índice nas 12 tabelas `chefe_*`; backfill só se houver **exatamente um** profissional. Com 0 ou 2+ profissionais, linhas legadas ficam NULL e invisíveis exceto via service_role. Ponto afiado: linhas singleton (`chefe_state`, `chefe_status_salao`, `chefe_profile`) com `professional_id` NULL ficam invisíveis até para membros — a sequência deve garantir atribuição (backfill de profissional único ou atribuição manual) **antes ou junto** da aplicação quando houver 2+ profissionais.
-- **Dependência de código:** `push-client.ts` (upsert de `chefe_push_subscriptions`) hoje não envia `professional_id`; após a migration, a policy pública de INSERT exige `professional_id is not null` + profissional publicado — o upsert falharia. **Enviar `professional_id` no push-client antes de aplicar.**
+- **Dependência de código:** `push-client.ts` (inscrição de `chefe_push_subscriptions`) hoje passa por server fn (`subscribePush`, ORDEM 15 §4 — Zod + rate limit), mas **continua sem enviar `professional_id`**; após a migration, a policy pública de INSERT exige `professional_id is not null` + profissional publicado — a inscrição falharia. **Enviar `professional_id` no push-client antes de aplicar.**
+- **Uploads:** o fluxo de URL assinada existe desde a ORDEM 15 §7 (`requestMediaUpload` + `registerMediaEntry`, com verificação de existência do objeto), mas com **paths legados** (`portfolio/`, `stories/`, `highlights/`, `avatar/`, `bancada/` + `<uuid>.<ext>`), não `<professional_id>/...`. A URL assinada é emitida com service_role, então upload e leitura via URL assinada não passam pelas policies de Storage; a migração de paths para `<professional_id>/...` é parte da implantação (ver `docs/RLS_CLOSURE_PLAN.md`, passo 6).
 - **Storage:** policies usam `storage.foldername(name)` (função do Supabase Storage, schema-qualificada). EXECUTE para anon/authenticated, estado do RLS em `storage.objects` e comportamento de `security_invoker` na versão real exigem verificação em ambiente Supabase Preview — PGlite usa stubs.
 - **Views:** `chefe_profile_public` e `chefe_agenda_public` com `security_invoker = false` — requer PostgreSQL 15+ (Supabase está em PG15+; registrar como requisito).
 - **Rollback — PARCIAL por desenho (ORDEM 14 §6):**
@@ -177,7 +180,7 @@ Status: **RECOVERY_NOT_CONFIRMED** (ORDEM 10, mantido em ORDEM 13/14).
 5. **D + E** — criar o profissional (sem `organization_id`, salvo decisão do dono por C) + membership `owner`.
 6. **G** — validar `/ceo` + Laboratório em Preview (A + F).
 7. **H** — validar o primeiro acesso profissional (login real + `getMyAccessContext` retornando membership).
-8. **Reativar as 10 operações bloqueadas** (§5) com membership + checagem de propriedade + testes A/B no ambiente com B aplicada.
+8. **Reativar as 12 operações bloqueadas** (§5) com membership + checagem de propriedade + testes A/B no ambiente com B aplicada.
 9. **RPC de reset** — aplicar `20261211000000_demo_reset_rpc_candidate.sql` (autorização expressa específica). Validar atomicidade no Supabase real (o caminho sequencial continua sendo fallback não atômico).
 10. **RLS** — aplicar `20261211000001_rls_closure_candidate.sql` (autorização expressa específica), após `push-client.ts` enviar `professional_id` e a atribuição de `professional_id` das linhas legadas estar definida.
 11. **Remoção do RPC administrativo** — autorizar separadamente a remoção de `chefe_admin_exec_sql` (já preparada no final da candidata RLS).
@@ -203,6 +206,12 @@ Cada migration roda como uma transação no Supabase: falha reverte a migration 
 - Bundle público: **0 ocorrências** de `CEO_CHEFE_OWNER_USER_ID`, `SUPABASE_SERVICE_ROLE_KEY` e `SERVICE_ROLE`.
 - Cobertura ORDEM 14: regressão das 4 exclusões + 6 bloqueios adicionais (10 operações), isolamento A/B em camada de decisão, ausência de membership, chamadas diretas, check-ins (sem sobrescrita de ID), duplicidade/concorrência (documentadas, não resolvidas), rollback semântico (PGlite), grants/policies, dependências de migrations, falhas de reset (classificação `PGRST202`).
 
+### Locais — PROVEN (ORDEM 15)
+
+- **315/315 testes** (40 arquivos), typecheck limpo, build OK, lint **1212 problemas** vs base ORDEM 14 **1293** (zero erros novos; −81, por reescrita de trechos ao formato prettier — os arquivos editados ficaram abaixo da base: painel 213 vs 275, store 62 vs 67, AgendaAdmin 24 vs 35, push-client 3 vs 12).
+- Bundle público: **0 ocorrências** de `CEO_CHEFE_OWNER_USER_ID`, `SUPABASE_SERVICE_ROLE_KEY` e `SERVICE_ROLE`.
+- Cobertura ORDEM 15: operações do painel via server functions com dupla sessão (11 + uploads + push), 2 escritas sem chamador bloqueadas (`saveReview`, `saveHighlight`), dedup/futuro/horário de funcionamento nos check-ins, correção do sucesso falso do ChefeAI, matriz de autorização executável (PLATFORM_OWNER ≠ PROFESSIONAL_OWNER ≠ manager/staff/cliente/visitante/simulação), simulação do Lab sem escrita. Resíduos mantidos: corrida de posição, idempotência por checagem prévia (sem chave/constraint), destino singleton, dupla sessão sem prova por profissional.
+
 ### Dependem de Supabase real — BLOCKED (ambiente Preview ou autorização futura)
 
 - Aplicação da migration de identidade + regeneração de `types.ts`.
@@ -210,7 +219,7 @@ Cada migration roda como uma transação no Supabase: falha reverte a migration 
 - Login real end-to-end (ORDEM 10: BLOCKED_WITH_EVIDENCE — 4 usuários, nenhuma credencial autorizada).
 - Aplicação do RPC `chefe_demo_reset` + prova de atomicidade no banco real.
 - Aplicação da candidata RLS + rollback no banco real; comportamento PostgREST das views/policies; `storage.foldername` EXECUTE; RLS em `storage.objects`; `security_invoker` na versão real.
-- Reativação das 10 operações bloqueadas com testes A/B **no ambiente com a migration aplicada**.
+- Reativação das 12 operações bloqueadas com testes A/B **no ambiente com a migration aplicada**.
 - Validação do Laboratório (`/ceo`) com owner configurado.
 - Realtime com dois clientes simultâneos; sincronização painel ↔ vitrine (8 testes de aceitação da ORDEM 06, ainda pendentes).
 
@@ -231,7 +240,7 @@ Preview = deploy da branch `feature/ceo-chefe-command-center` em ambiente de hom
 | P5 | Migration de identidade aplicada em Preview + `types.ts` regenerado | BLOCKED (depende de P3 + autorização) |
 | P6 | Primeiro profissional + membership criados em Preview | BLOCKED (depende de P5) |
 | P7 | Login real do primeiro profissional validado em Preview | BLOCKED (depende de P6) |
-| P8 | 10 operações bloqueadas reativadas com testes A/B em Preview | BLOCKED (depende de P6) |
+| P8 | 12 operações bloqueadas reativadas com testes A/B em Preview | BLOCKED (depende de P6) |
 | P9 | RPC de reset aplicado e atomicidade provada em Preview | BLOCKED (depende de P3 + autorização) |
 | P10 | RLS candidata aplicada em Preview (após push-client com `professional_id`) | BLOCKED (depende de P5 + P3 + autorização) |
 

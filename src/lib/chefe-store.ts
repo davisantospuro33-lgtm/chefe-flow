@@ -307,33 +307,6 @@ function mapProfile(row: Record<string, unknown> | null): Profile {
   };
 }
 
-function profilePatchToRow(p: Partial<Profile>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  if (p.username !== undefined) out.username = p.username;
-  if (p.bio !== undefined) out.bio = p.bio;
-  if (p.headline !== undefined) out.headline = p.headline;
-  if (p.avatarUrl !== undefined) out.avatar_url = p.avatarUrl;
-  if (p.workspacePhotoUrl !== undefined)
-    out.workspace_photo_url = p.workspacePhotoUrl;
-  if (p.postsCount !== undefined) out.posts_count = p.postsCount;
-  if (p.cutsCount !== undefined) out.cuts_count = p.cutsCount;
-  if (p.rating !== undefined) out.rating = p.rating;
-  if (p.phoneOfficial !== undefined) out.phone_official = p.phoneOfficial;
-  if (p.latitude !== undefined) out.latitude = p.latitude;
-  if (p.longitude !== undefined) out.longitude = p.longitude;
-  if (p.servicePrice !== undefined) out.service_price = p.servicePrice;
-  if (p.serviceDurationMin !== undefined)
-    out.service_duration_min = p.serviceDurationMin;
-  if (p.serviceOpenHour !== undefined) out.service_open_hour = p.serviceOpenHour;
-  if (p.serviceCloseHour !== undefined)
-    out.service_close_hour = p.serviceCloseHour;
-  if (p.serviceDays !== undefined) out.service_days = p.serviceDays;
-  if (p.serviceBufferMin !== undefined)
-    out.service_buffer_min = p.serviceBufferMin;
-  if (p.aiGreeting !== undefined) out.ai_greeting = p.aiGreeting;
-  return out;
-}
-
 export const useChefeStore = create<ChefeState>((set, get) => ({
   mainService: {
     name: "Corte CHEFE",
@@ -368,35 +341,43 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   storyInteractions: [],
 
   setStatus: async (s) => {
-    set({ status: s });
-    await supabase.from("chefe_state").update({ status: s }).eq("id", 1);
+    // ORDEM 15 (§4): via servidor (dupla sessão + validação + alvo fixo
+    // singleton id 1). O estado local só muda depois que o servidor
+    // confirma — sem sucesso falso.
+    const { setPanelStatus } = await import("@/lib/panel-operations.functions");
+    const { status } = await setPanelStatus({ data: { status: s } });
+    set({ status });
   },
 
   setDistance: (km) => set({ distanceKm: km }),
 
   setPessoasNoSalao: async (n) => {
+    // ORDEM 15 (§4): via servidor. O clamp local preserva o UX (o botão
+    // "-" em zero não vira erro); o servidor valida 0..500 de novo.
     const val = Math.max(0, n);
-    set({ pessoasNoSalao: val });
-    await supabase
-      .from("chefe_status_salao")
-      .upsert({ id: 1, pessoas_no_salao: val });
+    const { setPessoasNoSalao: setPessoasNoSalaoFn } =
+      await import("@/lib/panel-operations.functions");
+    const { count } = await setPessoasNoSalaoFn({ data: { count: val } });
+    set({ pessoasNoSalao: count });
   },
 
   incPresencial: async () => {
-    const next = get().presencialCount + 1;
-    set({ presencialCount: next });
-    await supabase.from("chefe_state").update({ presencial_count: next }).eq("id", 1);
+    // ORDEM 15 (§4): o servidor lê o valor atual e calcula o próximo —
+    // o cliente nunca dita o novo contador.
+    const { incPresencial: incPresencialFn } = await import("@/lib/panel-operations.functions");
+    const { count } = await incPresencialFn();
+    set({ presencialCount: count });
   },
   decPresencial: async () => {
-    const next = Math.max(0, get().presencialCount - 1);
-    set({ presencialCount: next });
-    await supabase.from("chefe_state").update({ presencial_count: next }).eq("id", 1);
+    const { decPresencial: decPresencialFn } = await import("@/lib/panel-operations.functions");
+    const { count } = await decPresencialFn();
+    set({ presencialCount: count });
   },
 
   startCut: async () => {
-    const next = Math.max(get().stage, 2);
-    set({ stage: next });
-    await supabase.from("chefe_state").update({ stage: next }).eq("id", 1);
+    const { startCut: startCutFn } = await import("@/lib/panel-operations.functions");
+    const { stage } = await startCutFn();
+    set({ stage });
   },
   completeAndNext: async () => {
     // ORDEM 14 (§4): BLOQUEADO — a server function lança
@@ -415,9 +396,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
       .eq("id", 1);
   },
   addTenMinutes: async () => {
-    const next = get().extraMinutes + 10;
-    set({ extraMinutes: next });
-    await supabase.from("chefe_state").update({ extra_minutes: next }).eq("id", 1);
+    const { addTenMinutes: addTenMinutesFn } = await import("@/lib/panel-operations.functions");
+    const { extraMinutes } = await addTenMinutesFn();
+    set({ extraMinutes });
   },
   resetDemo: async (opts: { confirmed: true }) => {
     // ORDEM 12 (§4, GATE 3): o reset NÃO escreve mais direto com a chave
@@ -449,7 +430,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     await removeQueueEntry({ data: { id } });
   },
   reorderQueue: async (ids) => {
-    // Optimistic local reorder
+    // ORDEM 15 (§4): o servidor valida que o conjunto é exatamente a fila
+    // atual (sem dropar, duplicar ou injetar) e aplica as posições. O
+    // estado local só muda depois que o servidor confirma.
     const map = new Map(get().queue.map((c) => [c.id, c]));
     const next = ids
       .map((id, i) => {
@@ -457,12 +440,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
         return c ? { ...c, position: i + 1 } : null;
       })
       .filter((x): x is QueueClient => x !== null);
+    const { reorderQueue: reorderQueueFn } = await import("@/lib/panel-operations.functions");
+    await reorderQueueFn({ data: { ids } });
     set({ queue: next });
-    await Promise.all(
-      next.map((c) =>
-        supabase.from("chefe_queue").update({ position: c.position }).eq("id", c.id),
-      ),
-    );
   },
 
   aceitarPendente: async (id) => {
@@ -513,38 +493,32 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     await cancelAgendaEntry({ data: { id } });
   },
   confirmAgenda: async (id) => {
-    await supabase.from("chefe_agenda").update({ status: "confirmado" }).eq("id", id);
+    // ORDEM 15 (§4): via servidor (a linha precisa existir; sem ela, erro
+    // explícito em vez de update silencioso em 0 linhas).
+    const { confirmAgenda: confirmAgendaFn } = await import("@/lib/panel-operations.functions");
+    await confirmAgendaFn({ data: { id } });
   },
   markAgendaNotified: async (id) => {
-    await supabase.from("chefe_agenda").update({ notified_leave: true }).eq("id", id);
+    const { markAgendaNotified: markAgendaNotifiedFn } =
+      await import("@/lib/panel-operations.functions");
+    await markAgendaNotifiedFn({ data: { id } });
   },
 
   updateProfile: async (patch) => {
+    // ORDEM 15 (§4): via servidor (validação Zod por campo + alvo fixo
+    // singleton id 1). O estado local só muda depois que o servidor
+    // confirma — sem sucesso falso.
+    const { updateProfile: updateProfileFn } = await import("@/lib/panel-operations.functions");
+    await updateProfileFn({ data: patch });
     set({ profile: { ...get().profile, ...patch } });
-    const row = profilePatchToRow(patch);
-    if (Object.keys(row).length === 0) return;
-    await supabase.from("chefe_profile").upsert({ id: 1, ...row });
   },
 
   saveReview: async (r) => {
-    if (r.id) {
-      await supabase
-        .from("chefe_reviews")
-        .update({
-          name: r.name,
-          rating: r.rating,
-          comment: r.comment,
-          position: r.position,
-        })
-        .eq("id", r.id);
-    } else {
-      await supabase.from("chefe_reviews").insert({
-        name: r.name,
-        rating: r.rating,
-        comment: r.comment,
-        position: r.position,
-      });
-    }
+    // ORDEM 15 (§4): BLOQUEADA — sem chamador na aplicação; a escrita
+    // direta permitia avaliações falsas pelo console. A server function
+    // lança FEATURE_DISABLED.
+    const { saveReviewRequest } = await import("@/lib/panel-operations.functions");
+    await saveReviewRequest({ data: r });
   },
   deleteReview: async (id) => {
     // ORDEM 14 (§3): BLOQUEADA — a server function lança FEATURE_DISABLED
@@ -554,23 +528,22 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   uploadPortfolio: async (file) => {
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `portfolio/${crypto.randomUUID()}.${ext}`;
+    // ORDEM 15 (§7): o servidor emite a URL assinada de upload (caminho
+    // gerado no servidor, tipo/tamanho validados) e registra a linha. O
+    // cliente só envia os bytes para a URL assinada.
+    const { requestMediaUpload, registerMediaEntry } =
+      await import("@/lib/panel-operations.functions");
+    const { mediaExtFromFilename } = await import("@/lib/panel-operations");
+    const ext = mediaExtFromFilename(file.name);
+    if (!ext) throw new Error("tipo de arquivo não suportado.");
+    const { storagePath, token } = await requestMediaUpload({
+      data: { folder: "portfolio", ext, contentType: file.type, sizeBytes: file.size },
+    });
     const { error: upErr } = await supabase.storage
       .from("chefe-media")
-      .upload(path, file, { contentType: file.type, upsert: false });
+      .uploadToSignedUrl(storagePath, token, file, { contentType: file.type });
     if (upErr) throw upErr;
-    const { data: signed } = await supabase.storage
-      .from("chefe-media")
-      .createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
-    const mediaType = file.type.startsWith("video/") ? "video" : "image";
-    const position = (get().portfolio.at(-1)?.position ?? 0) + 1;
-    await supabase.from("chefe_portfolio").insert({
-      url: signed?.signedUrl ?? "",
-      media_type: mediaType,
-      storage_path: path,
-      position,
-    });
+    await registerMediaEntry({ data: { kind: "portfolio", storagePath } });
   },
   deletePortfolio: async (id, storagePath) => {
     // ORDEM 14 (§4): BLOQUEADO — a server function lança
@@ -582,21 +555,21 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   uploadStory: async (file, caption) => {
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `stories/${crypto.randomUUID()}.${ext}`;
+    // ORDEM 15 (§7): upload via URL assinada emitida pelo servidor.
+    const { requestMediaUpload, registerMediaEntry } =
+      await import("@/lib/panel-operations.functions");
+    const { mediaExtFromFilename } = await import("@/lib/panel-operations");
+    const ext = mediaExtFromFilename(file.name);
+    if (!ext) throw new Error("tipo de arquivo não suportado.");
+    const { storagePath, token } = await requestMediaUpload({
+      data: { folder: "stories", ext, contentType: file.type, sizeBytes: file.size },
+    });
     const { error: upErr } = await supabase.storage
       .from("chefe-media")
-      .upload(path, file, { contentType: file.type, upsert: false });
+      .uploadToSignedUrl(storagePath, token, file, { contentType: file.type });
     if (upErr) throw upErr;
-    const { data: signed } = await supabase.storage
-      .from("chefe-media")
-      .createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
-    const mediaType = file.type.startsWith("video/") ? "video" : "image";
-    await supabase.from("chefe_stories").insert({
-      media_url: signed?.signedUrl ?? "",
-      media_type: mediaType,
-      storage_path: path,
-      caption: caption ?? null,
+    await registerMediaEntry({
+      data: { kind: "story", storagePath, caption: caption ?? null },
     });
   },
   deleteStory: async (id, storagePath) => {
@@ -610,24 +583,10 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     await supabase.from("chefe_stories").delete().eq("id", id);
   },
   saveHighlight: async (h) => {
-    if (h.id) {
-      await supabase
-        .from("chefe_highlights")
-        .update({
-          title: h.title,
-          cover_image: h.coverImage,
-          story_ids: h.storyIds,
-          order_index: h.orderIndex,
-        })
-        .eq("id", h.id);
-    } else {
-      await supabase.from("chefe_highlights").insert({
-        title: h.title,
-        cover_image: h.coverImage,
-        story_ids: h.storyIds,
-        order_index: h.orderIndex,
-      });
-    }
+    // ORDEM 15 (§4): BLOQUEADA — sem chamador na aplicação. A server
+    // function lança FEATURE_DISABLED.
+    const { saveHighlightRequest } = await import("@/lib/panel-operations.functions");
+    await saveHighlightRequest({ data: h });
   },
   deleteHighlight: async (id) => {
     // ORDEM 14 (§4): BLOQUEADO — a server function lança
@@ -638,39 +597,30 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   createHighlight: async (title) => {
-    const { data } = await supabase
-      .from("chefe_highlights")
-      .insert({
-        title: title ?? "",
-        cover_image: null,
-        story_ids: [],
-        order_index: get().highlights.length,
-      })
-      .select("id")
-      .maybeSingle();
+    // ORDEM 15 (§4): via servidor (o order_index é calculado no servidor
+    // a partir da contagem atual).
+    const { createHighlight: createHighlightFn } = await import("@/lib/panel-operations.functions");
+    const { id } = await createHighlightFn({ data: { title: title ?? "" } });
     await get().hydrate();
-    return data?.id ?? null;
+    return id;
   },
 
   uploadHighlightMedia: async (highlightId, file) => {
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `highlights/${crypto.randomUUID()}.${ext}`;
+    // ORDEM 15 (§7): upload via URL assinada emitida pelo servidor.
+    const { requestMediaUpload, registerMediaEntry } =
+      await import("@/lib/panel-operations.functions");
+    const { mediaExtFromFilename } = await import("@/lib/panel-operations");
+    const ext = mediaExtFromFilename(file.name);
+    if (!ext) throw new Error("tipo de arquivo não suportado.");
+    const { storagePath, token } = await requestMediaUpload({
+      data: { folder: "highlights", ext, contentType: file.type, sizeBytes: file.size },
+    });
     const { error: upErr } = await supabase.storage
       .from("chefe-media")
-      .upload(path, file, { contentType: file.type, upsert: false });
+      .uploadToSignedUrl(storagePath, token, file, { contentType: file.type });
     if (upErr) throw upErr;
-    const { data: signed } = await supabase.storage
-      .from("chefe-media")
-      .createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
-    const mediaType = file.type.startsWith("video/") ? "video" : "image";
-    const position =
-      get().highlightMedia.filter((m) => m.highlightId === highlightId).length + 1;
-    await supabase.from("chefe_highlight_media").insert({
-      highlight_id: highlightId,
-      url: signed?.signedUrl ?? "",
-      media_type: mediaType,
-      storage_path: path,
-      position,
+    await registerMediaEntry({
+      data: { kind: "highlight-media", storagePath, highlightId },
     });
     await get().hydrate();
   },
@@ -688,19 +638,22 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   uploadHighlightCover: async (highlightId, file) => {
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `highlights/cover-${crypto.randomUUID()}.${ext}`;
+    // ORDEM 15 (§7): upload via URL assinada emitida pelo servidor.
+    const { requestMediaUpload, registerMediaEntry } =
+      await import("@/lib/panel-operations.functions");
+    const { mediaExtFromFilename } = await import("@/lib/panel-operations");
+    const ext = mediaExtFromFilename(file.name);
+    if (!ext) throw new Error("tipo de arquivo não suportado.");
+    const { storagePath, token } = await requestMediaUpload({
+      data: { folder: "highlights", ext, contentType: file.type, sizeBytes: file.size },
+    });
     const { error: upErr } = await supabase.storage
       .from("chefe-media")
-      .upload(path, file, { contentType: file.type, upsert: false });
+      .uploadToSignedUrl(storagePath, token, file, { contentType: file.type });
     if (upErr) throw upErr;
-    const { data: signed } = await supabase.storage
-      .from("chefe-media")
-      .createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
-    await supabase
-      .from("chefe_highlights")
-      .update({ cover_image: signed?.signedUrl ?? null })
-      .eq("id", highlightId);
+    await registerMediaEntry({
+      data: { kind: "highlight-cover", storagePath, highlightId },
+    });
     await get().hydrate();
   },
 

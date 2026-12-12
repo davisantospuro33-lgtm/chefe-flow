@@ -55,17 +55,26 @@ export function AgendaAdmin() {
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                {a.status !== "confirmado" && (
-                  <button
-                    onClick={async () => {
-                      await confirmAgenda(a.id);
-                      toast.success(`Horário de ${a.name} confirmado`);
-                    }}
-                    className="rounded-xl bg-emerald-500/15 px-2 py-1.5 text-emerald-300 ring-1 ring-emerald-400/30"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                  {a.status !== "confirmado" && (
+                    <button
+                      onClick={async () => {
+                        // ORDEM 15 (§4): sucesso só depois que o servidor confirma.
+                        try {
+                          await confirmAgenda(a.id);
+                          toast.success(`Horário de ${a.name} confirmado`);
+                        } catch (e) {
+                          toast.error(
+                            e instanceof Error
+                              ? e.message
+                              : "Não foi possível confirmar o horário.",
+                          );
+                        }
+                      }}
+                      className="rounded-xl bg-emerald-500/15 px-2 py-1.5 text-emerald-300 ring-1 ring-emerald-400/30"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 {a.phone && (
                   <button
                     onClick={() => {

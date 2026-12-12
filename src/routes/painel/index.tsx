@@ -313,25 +313,34 @@ function Painel() {
             const meta = statusMeta[s];
             const active = status === s;
             return (
-              <motion.button
-                key={s}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => {
-                  setStatus(s);
-                  toast(`Status: ${meta.label}`);
-                }}
-                className={`relative flex items-center gap-2 rounded-2xl px-4 py-4 text-left transition ${
-                  active
-                    ? "bg-foreground/10 ring-2 ring-foreground shadow-[0_0_18px_rgba(255,255,255,0.25)]"
-                    : "bg-white/[0.02] ring-1 ring-border opacity-70"
-                }`}
-              >
-                <span className="text-2xl">{meta.emoji}</span>
-                <span className="text-sm font-bold">{meta.label}</span>
-                {active && (
-                  <span className="absolute right-3 top-3 h-2 w-2 animate-pulse rounded-full bg-foreground" />
-                )}
-              </motion.button>
+                  <motion.button
+                    key={s}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={async () => {
+                      // ORDEM 15 (§4): sucesso só depois que o servidor confirma.
+                      try {
+                        await setStatus(s);
+                        toast(`Status: ${meta.label}`);
+                      } catch (e) {
+                        toast.error(
+                          e instanceof Error
+                            ? e.message
+                            : "Não foi possível mudar o status.",
+                        );
+                      }
+                    }}
+                    className={`relative flex items-center gap-2 rounded-2xl px-4 py-4 text-left transition ${
+                      active
+                        ? "bg-foreground/10 ring-2 ring-foreground shadow-[0_0_18px_rgba(255,255,255,0.25)]"
+                        : "bg-white/[0.02] ring-1 ring-border opacity-70"
+                    }`}
+                  >
+                    <span className="text-2xl">{meta.emoji}</span>
+                    <span className="text-sm font-bold">{meta.label}</span>
+                    {active && (
+                      <span className="absolute right-3 top-3 h-2 w-2 animate-pulse rounded-full bg-foreground" />
+                    )}
+                  </motion.button>
             );
           })}
         </div>
@@ -352,16 +361,25 @@ function Painel() {
           </p>
 
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <BigActionButton
-              icon={Play}
-              label="Iniciar Corte"
-              disabled={!current || stage >= 2}
-              onClick={() => {
-                startCut();
-                toast("Corte iniciado ✂️");
-              }}
-              variant="neon"
-            />
+                <BigActionButton
+                  icon={Play}
+                  label="Iniciar Corte"
+                  disabled={!current || stage >= 2}
+                  onClick={async () => {
+                    // ORDEM 15 (§4): sucesso só depois que o servidor confirma.
+                    try {
+                      await startCut();
+                      toast("Corte iniciado ✂️");
+                    } catch (e) {
+                      toast.error(
+                        e instanceof Error
+                          ? e.message
+                          : "Não foi possível iniciar o corte.",
+                      );
+                    }
+                  }}
+                  variant="neon"
+                />
             <BigActionButton
               icon={Scissors}
               label="Concluir / Próximo"
@@ -398,17 +416,26 @@ function Painel() {
           Informativo público de movimento — separado da fila virtual e da rua.
         </p>
         <div className="flex items-center justify-center gap-6">
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            onClick={() => {
-              setPessoasNoSalao(pessoasNoSalao - 1);
-              toast("Salão: -1");
-            }}
-            disabled={pessoasNoSalao === 0}
-            className="grid h-14 w-14 place-items-center rounded-2xl bg-white/[0.05] ring-1 ring-border text-white disabled:opacity-30"
-          >
-            <Minus className="h-6 w-6" />
-          </motion.button>
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={async () => {
+                  // ORDEM 15 (§4): sucesso só depois que o servidor confirma.
+                  try {
+                    await setPessoasNoSalao(pessoasNoSalao - 1);
+                    toast("Salão: -1");
+                  } catch (e) {
+                    toast.error(
+                      e instanceof Error
+                        ? e.message
+                        : "Não foi possível atualizar a lotação.",
+                    );
+                  }
+                }}
+                disabled={pessoasNoSalao === 0}
+                className="grid h-14 w-14 place-items-center rounded-2xl bg-white/[0.05] ring-1 ring-border text-white disabled:opacity-30"
+              >
+                <Minus className="h-6 w-6" />
+              </motion.button>
           <div className="min-w-[80px] text-center">
             <div className="text-5xl font-black tabular-nums leading-none text-amber-300">
               {pessoasNoSalao}
@@ -417,42 +444,62 @@ function Painel() {
               no sofá
             </div>
           </div>
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            onClick={() => {
-              setPessoasNoSalao(pessoasNoSalao + 1);
-              toast("Salão: +1");
-            }}
-            className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-500 to-rose-500 text-white shadow-lg"
-          >
-            <Plus className="h-6 w-6" />
-          </motion.button>
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={async () => {
+                  // ORDEM 15 (§4): sucesso só depois que o servidor confirma.
+                  try {
+                    await setPessoasNoSalao(pessoasNoSalao + 1);
+                    toast("Salão: +1");
+                  } catch (e) {
+                    toast.error(
+                      e instanceof Error
+                        ? e.message
+                        : "Não foi possível atualizar a lotação.",
+                    );
+                  }
+                }}
+                className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-500 to-rose-500 text-white shadow-lg"
+              >
+                <Plus className="h-6 w-6" />
+              </motion.button>
         </div>
       </section>
 
       {/* Add 10 min */}
       <section className="mt-4">
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          onClick={() => {
-            addTenMinutes();
-            toast("+10 min adicionados. Fila notificada.");
-          }}
-          className="flex w-full items-center justify-between rounded-3xl glass p-5 text-left"
-        >
-          <div className="flex items-center gap-3">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-ig">
-              <Clock className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <p className="text-base font-black">+10 Minutos</p>
-              <p className="text-xs text-muted-foreground">Recalcula e notifica toda a fila</p>
-            </div>
-          </div>
-          <span className="rounded-full bg-white/5 px-3 py-1 text-xs font-bold tabular-nums text-neon">
-            +{extra} min
-          </span>
-        </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={async () => {
+                // ORDEM 15 (§4): sucesso só depois que o servidor confirma.
+                try {
+                  await addTenMinutes();
+                  toast("+10 min adicionados. Fila notificada.");
+                } catch (e) {
+                  toast.error(
+                    e instanceof Error
+                      ? e.message
+                      : "Não foi possível adicionar tempo.",
+                  );
+                }
+              }}
+              className="flex w-full items-center justify-between rounded-3xl glass p-5 text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-ig">
+                  <Clock className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-base font-black">+10 Minutos</p>
+                  <p className="text-xs text-muted-foreground">
+                    Recalcula e notifica toda a fila
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-white/5 px-3 py-1 text-xs font-bold tabular-nums text-neon">
+                +{extra} min
+              </span>
+            </motion.button>
       </section>
 
       {/* Queue mini */}
@@ -488,24 +535,39 @@ function EditorPerfil() {
   const workspaceInput = useRef<HTMLInputElement>(null);
 
   const onSaveProfile = async () => {
-    await updateProfile(form);
-    toast.success("Perfil atualizado");
+    try {
+      await updateProfile(form);
+      toast.success("Perfil atualizado");
+    } catch (e) {
+      // ORDEM 15 (§4): sem sucesso falso — o perfil só é dado como
+      // atualizado depois que o servidor confirma.
+      toast.error(e instanceof Error ? e.message : "Não foi possível atualizar o perfil.");
+    }
   };
 
   const onAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const path = `avatar/${crypto.randomUUID()}.${file.name.split(".").pop() || "jpg"}`;
+      // ORDEM 15 (§7): upload via URL assinada emitida pelo servidor
+      // (caminho gerado no servidor, tipo/tamanho validados).
+      const { requestMediaUpload, registerMediaEntry } = await import(
+        "@/lib/panel-operations.functions"
+      );
+      const { mediaExtFromFilename } = await import("@/lib/panel-operations");
       const { supabase } = await import("@/integrations/supabase/client");
+      const ext = mediaExtFromFilename(file.name);
+      if (!ext) throw new Error("tipo de arquivo não suportado.");
+      const { storagePath, token } = await requestMediaUpload({
+        data: { folder: "avatar", ext, contentType: file.type, sizeBytes: file.size },
+      });
       const { error } = await supabase.storage
         .from("chefe-media")
-        .upload(path, file, { contentType: file.type, upsert: false });
+        .uploadToSignedUrl(storagePath, token, file, { contentType: file.type });
       if (error) throw error;
-      const { data: signed } = await supabase.storage
-        .from("chefe-media")
-        .createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
-      await updateProfile({ avatarUrl: signed?.signedUrl ?? null });
+      await registerMediaEntry({ data: { kind: "avatar", storagePath } });
+      const { hydrate } = useChefeStore.getState();
+      await hydrate();
       toast.success("Foto atualizada");
     } catch (err) {
       toast.error("Erro ao enviar foto");
@@ -518,16 +580,24 @@ function EditorPerfil() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const path = `bancada/${crypto.randomUUID()}.${file.name.split(".").pop() || "jpg"}`;
+      // ORDEM 15 (§7): upload via URL assinada emitida pelo servidor.
+      const { requestMediaUpload, registerMediaEntry } = await import(
+        "@/lib/panel-operations.functions"
+      );
+      const { mediaExtFromFilename } = await import("@/lib/panel-operations");
       const { supabase } = await import("@/integrations/supabase/client");
+      const ext = mediaExtFromFilename(file.name);
+      if (!ext) throw new Error("tipo de arquivo não suportado.");
+      const { storagePath, token } = await requestMediaUpload({
+        data: { folder: "bancada", ext, contentType: file.type, sizeBytes: file.size },
+      });
       const { error } = await supabase.storage
         .from("chefe-media")
-        .upload(path, file, { contentType: file.type, upsert: false });
+        .uploadToSignedUrl(storagePath, token, file, { contentType: file.type });
       if (error) throw error;
-      const { data: signed } = await supabase.storage
-        .from("chefe-media")
-        .createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
-      await updateProfile({ workspacePhotoUrl: signed?.signedUrl ?? null });
+      await registerMediaEntry({ data: { kind: "workspace", storagePath } });
+      const { hydrate } = useChefeStore.getState();
+      await hydrate();
       toast.success("Foto da bancada atualizada");
     } catch (err) {
       toast.error("Erro ao enviar foto da bancada");
@@ -693,8 +763,14 @@ function EditorPerfil() {
                 const lat = pos.coords.latitude;
                 const lng = pos.coords.longitude;
                 setForm((f) => ({ ...f, latitude: lat, longitude: lng }));
-                await updateProfile({ latitude: lat, longitude: lng });
-                toast.success("📍 Localização capturada e salva");
+                // ORDEM 15 (§4): sem sucesso falso — a localização só é
+                // dada como salva depois que o servidor confirma.
+                try {
+                  await updateProfile({ latitude: lat, longitude: lng });
+                  toast.success("📍 Localização capturada e salva");
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : "Não foi possível salvar a localização.");
+                }
               },
               () => toast.error("Não foi possível obter localização"),
               { enableHighAccuracy: true },
