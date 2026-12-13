@@ -24,6 +24,16 @@
 > (validação e migração do painel), `src/lib/checkin-integrity.test.ts`
 > (check-ins), `src/lib/blocked-operations.test.ts` (bloqueios),
 > `src/lib/operational-writes.test.ts` (esquemas e proteção estática).
+>
+> **Atualização ORDEM 16 (13/12/2026):** mídia classificada
+> (público/privado) com o banco guardando **caminho**, não URL assinada
+> de 5 anos (§2); fuso oficial do estabelecimento (§4); idempotência +
+> RPC transacional candidato (§4); push público classificado sem
+> associação escolhida pelo cliente (§5); registro executável de
+> autorização de **todas** as server functions em
+> `src/lib/server-function-authorization.ts` (função nova sem
+> classificação falha o teste). Nenhuma operação bloqueada foi
+> reativada; nenhuma migration foi aplicada.
 
 ---
 
@@ -67,9 +77,16 @@ servidor + registro no servidor**. O cliente nunca mais escolhe o path:
 o servidor gera `pasta/<uuid>.<ext>`, valida tipo/tamanho/contentType e
 emite a URL assinada; o cliente faz o upload com o token; o servidor
 **verifica a existência do objeto** (`storage.list`) antes de registrar
-a linha, cria a URL de download assinada (5 anos, mesmo comportamento
-anterior — bucket privado) e insere/atualiza com dados computados no
-servidor. Exclusões **bloqueadas** (ORDEM 14 §4).
+a linha e insere/atualiza com dados computados no servidor.
+**ORDEM 16 (§2):** todas as categorias atuais são **vitrine pública
+intencional** (avatar, bancada, portfólio, stories, destaques, capas —
+`MEDIA_VISIBILITY` em `panel-operations.ts`); o defeito corrigido foi o
+mecanismo: o banco guardava URL assinada de **5 anos** (capability
+irrevogável). Agora guarda o **caminho**; a leitura resolve no servidor
+(`resolveMediaUrls`, pública só para pasta pública, TTL 1 h; privado —
+quando existir — 5 min e nunca pela rota pública). Linhas legadas com
+URL completa continuam exibindo até reescrita/reupload. Exclusões
+**bloqueadas** (ORDEM 14 §4).
 
 | Operação | Experiência | Ator | Autenticação | Autorização | Profissional de destino | Recurso | Risco | Antes | Depois | Testes | Dependências |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -77,7 +94,8 @@ servidor. Exclusões **bloqueadas** (ORDEM 14 §4).
 | `uploadStory` | Painel | Profissional | JWT + PIN | Dupla sessão | Singleton (pasta `stories/`) | Storage + `chefe_stories` | Idem | Direta anônima | SERVIDOR (dupla sessão) | Idem | Idem |
 | `uploadHighlightMedia` | Painel | Profissional | JWT + PIN | Dupla sessão | Singleton (pasta `highlights/`) | Storage + `chefe_highlight_media` | Idem; mídia órfã sem destaque | Direta anônima | SERVIDOR (dupla sessão) — destaque verificado antes do registro; posição por destaque no servidor | Idem | Idem |
 | `uploadHighlightCover` | Painel | Profissional | JWT + PIN | Dupla sessão | Singleton (pasta `highlights/`) | Storage + `chefe_highlights.cover_image` | Troca de capa alheia | Direta anônima | SERVIDOR (dupla sessão) — destaque verificado antes | Idem | Idem |
-| Avatar do perfil (`onAvatarChange`) | Painel | Profissional | JWT + PIN | Dupla sessão | Singleton (pasta `avatar/`) | Storage + `chefe_profile.avatar_url` | Troca de avatar alheio | Upload direto anônimo em `painel/index.tsx` | SERVIDOR (dupla sessão) + `hydrate()` após confirmação | Cobertura via fluxo de mídia (mesma server fn) | Idem |
+| Avatar do perfil (`onAvatarChange`) | Painel | Profissional | JWT + PIN | Dupla sessão | Singleton (pasta `avatar/`) | Storage + `chefe_profile.avatar_url` (caminho) | Troca de avatar alheio | Upload direto anônimo em `painel/index.tsx` | SERVIDOR (dupla sessão) + `hydrate()` após confirmação | Cobertura via fluxo de mídia (mesma server fn) | Idem |
+| `resolveMediaUrls` (leitura) | Vitrine + painel | Visitante | Nenhuma (pública) | Só pasta pública | — | Storage (assinatura) | Oráculo de assinatura; acesso cruzado | URL de 5 anos persistida no banco | SERVIDOR (público) — caminho validado por formato + classificação, TTL 1 h, rate limit 120/min/IP; pasta privada recusada por construção | `media-classification.test.ts` | Path por profissional + checagem de publicado na resolução |
 | Foto da bancada (`onWorkspaceChange`) | Painel | Profissional | JWT + PIN | Dupla sessão | Singleton (pasta `bancada/`) | Storage + `chefe_profile.workspace_photo_url` | Idem | Upload direto anônimo | SERVIDOR (dupla sessão) + `hydrate()` | Idem | Idem |
 | `deletePortfolioEntry` / `deleteStoryEntry` / `deleteHighlightEntry` / `deleteHighlightMediaEntry` | Painel | Profissional | JWT (middleware) | **Nenhuma** — sem prova de propriedade | — | Storage + tabelas de mídia | Apagar mídia alheia | Escrita direta anônima | **BLOQUEADA** (ORDEM 14 §4) — `FEATURE_DISABLED`; o código legado abaixo da chamada fica inalcançável enquanto bloqueado | `blocked-operations.test.ts` | Reativação: B + membership + apagar arquivo (service_role) e linha na mesma operação |
 
@@ -117,16 +135,17 @@ fixos no servidor. **Não são isolamento multi-tenant.**
 
 | Operação | Experiência | Ator | Autenticação | Autorização | Profissional de destino | Recurso | Risco | Antes (ORDEM 14) | Depois (ORDEM 15) | Testes | Dependências |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `addQueueEntry` (`addToQueue`) | Cliente | Visitante | Nenhuma (pública) | Nenhuma | Singleton | `chefe_queue` insert (posição `max+1`) | Spam; duplicidade; corrida de posição | Sem dedup | SERVIDOR (público) — **dedup por telefone** (telefone já na fila → erro explícito); sem telefone não há chave de dedup (a vitrine permite entrada só com nome) | `checkin-integrity.test.ts` | Chave de idempotência + constraint única (exige B) para fechar a duplicidade; transação/constraint para a corrida |
-| `requestFitIn` (`pedirEncaixe`) | Cliente | Visitante | Nenhuma | Nenhuma | Singleton | `chefe_pendentes` insert | Spam; duplicidade | Sem dedup | SERVIDOR (público) — **dedup por (nome, referência, perfil=encaixe)**; chave fraca contra homônimos, bloqueia duplo clique/reenvio | Idem | Idem |
-| `bookAgendaEntry` (`bookAgenda`) | Cliente | Visitante | Nenhuma | Nenhuma | Singleton | `chefe_agenda` insert | Agendamento no passado; fora de horário; duplicado | Sem validação de estado | SERVIDOR (público) — **futuro** (`scheduledAt <= now` rejeita), **horário de funcionamento** (lê `chefe_profile`: abertura/fechamento/dias; dia e hora extraídos do fuso do próprio ISO), **dedup por (telefone, scheduled_at)**; se o perfil não existe, a checagem de horário é pulada (nunca bloquear por configuração que o salão não preencheu) | Idem | Coluna de timezone no perfil (hoje não existe — a validação assume o fuso do ISO enviado); alinhamento de slot (duração/buffer) não validado no servidor por desenho (conveniência da UI, não regra de negócio) |
+| `addQueueEntry` (`addToQueue`) | Cliente | Visitante | Nenhuma (pública) | Nenhuma | Singleton | `chefe_queue` insert (posição `max+1`) | Spam; duplicidade; corrida de posição | Dedup por telefone (ORDEM 15) | SERVIDOR (público) — **ORDEM 16 (§4):** tenta o RPC transacional candidato `chefe_queue_enqueue` (advisory lock + replay + dedup na transação); sem o RPC aplicado, caminho sequencial declarado **não atômico**; `idempotencyKey` por ação | `checkin-integrity.test.ts` + `checkin-idempotency.test.ts` (PGlite) | Aplicar a candidata 20261213000001 (backup + autorização + limpar duplicados legados) |
+| `requestFitIn` (`pedirEncaixe`) | Cliente | Visitante | Nenhuma | Nenhuma | Singleton | `chefe_pendentes` insert | Spam; duplicidade | Dedup (nome, referência) | SERVIDOR (público) — dedup + **replay por `idempotencyKey`**; índice único parcial candidato garante no banco | Idem | Aplicar a candidata |
+| `bookAgendaEntry` (`bookAgenda`) | Cliente | Visitante | Nenhuma | Nenhuma | Singleton | `chefe_agenda` insert | Agendamento no passado; fora de horário; duplicado; truque de offset | Futuro + horário no offset do cliente + dedup | SERVIDOR (público) — **ORDEM 16 (§3):** instante interpretado no **fuso oficial** (`chefe_profile.timezone` candidata; padrão documentado `America/Sao_Paulo` antes dela; inválido = erro explícito); perfil ausente = **agenda indisponível** (não pula mais a validação); replay por `idempotencyKey`; dedup (telefone, horário) | `salon-timezone.test.ts` + idem | Aplicar a candidata de timezone e confirmar o fuso real; alinhamento de slot não validado no servidor por desenho |
 
 Resíduos declarados: destino singleton; sem checagem de publicado
 (`is_published` só existe na migration de identidade); **corrida de
-posição** (`max+1` em duas operações, sem transação/constraint — a
-correção real exige migration); idempotência por checagem prévia, não
-por chave com constraint (dois envios simultâneos do mesmo telefone
-ainda podem passar). Contratos do store preservados: `pedirEncaixe` /
+posição e idempotência de banco só fecham com a candidata aplicada** —
+até lá, checagem prévia (duplo clique) sem garantia transacional, e o
+código declara isso. Chaves de dedup confiáveis: telefone (quando
+presente) e `idempotencyKey`; (nome, referência) é fraca contra
+homônimos; sem telefone e sem chave, só o rate limit protege. Contratos do store preservados: `pedirEncaixe` /
 `bookAgenda` retornam `null` na falha (as mensagens específicas de
 duplicidade chegam à UI como erro genérico — melhoria de contrato
 pendente, não segurança).
@@ -137,7 +156,7 @@ pendente, não segurança).
 
 | Operação | Experiência | Ator | Autenticação | Autorização | Recurso | Risco | Antes | Depois | Testes | Dependências |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `subscribePush` (`push-client`) | Cliente | Visitante | Nenhuma (pública) | Nenhuma | `chefe_push_subscriptions` upsert | Inscrição de endpoint arbitrário | Upsert direto anônimo (`onConflict: endpoint`) | SERVIDOR (público) — Zod (endpoint https, `p256dh`/`auth` base64url, nome ≤80) + rate limit 10/min/IP | `panel-operations.test.ts` (schema) | Enviar `professional_id` na inscrição antes de aplicar a candidata RLS (a policy pública exige `professional_id is not null` + profissional publicado) |
+| `subscribePush` (`push-client`) | Cliente | Visitante | Nenhuma (pública) | Nenhuma — **pública por desenho, registrada** | `chefe_push_subscriptions` upsert | Inscrição de endpoint arbitrário; `clientName` declarado (pode ser de outra pessoa) | Upsert direto anônimo | SERVIDOR (público) — Zod **strict** (endpoint https, chaves base64url; `professional_id`/`user_id` injetados **rejeitados**) + rate limit 10/min/IP; sem associação até a identidade; nenhuma notificação enviada | `push-subscription.test.ts` | Associação derivada no servidor (candidata 20261213000002) antes da candidata RLS; envio futuro nunca confiar só no `clientName` |
 | Atendente pública (`atendentePublicaChat`) | Cliente | Visitante | Nenhuma (pública) | Nenhuma | LLM + leitura de fila/perfil/agenda | Abuso de LLM; vazamento de nomes | Sem rate limit nem limites de entrada (ORDEM 12 encontrou pior que o documentado) | Zod (20 msgs, 2000 chars), rate limit 10/min/IP, minimização de dados (fila só contagem; perfil só preço/duração; agenda sem nomes) | `operational-writes.test.ts` + testes da ORDEM 12 | Decisão do dono: exigir conta de cliente para check-in? Lista fechada de ações? |
 | Quick-reply (`POST /api/public/quick-reply`) | Sistema | Externo | Nenhuma (pública) | Nenhuma | Canal `painel_operacao` | Broadcast arbitrário | Sem auth, rate limit ou allowlist | Zod + rate limit 5/min/IP + 429 com `Retry-After` + payload só `action/tag/ts` | ORDEM 11/12 | Lista fechada de ações, se o remetente legítimo for identificado |
 

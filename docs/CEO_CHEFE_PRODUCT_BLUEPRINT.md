@@ -8,13 +8,15 @@
 > das ordens, nos testes e no código.
 >
 > Referência funcional: o vídeo do protótipo original CHEFE (~104 s)
-> enviado pelo criador. **O vídeo não estava anexado nem acessível neste
-> chat** — nenhum arquivo de vídeo do protótipo foi encontrado no workspace
-> (só um clipe não relacionado de 48 s, de 08/12). A essência registrada
-> abaixo vem da descrição funcional detalhada da ORDEM 15 (§2 A–E) e do
-> comportamento real do código auditado nas ORDENS 01–15. Quando o vídeo
-> estiver disponível, esta seção deve ser confrontada com ele, fluxo a
-> fluxo, e corrigida onde divergir.
+> enviado pelo criador. **Correção (ORDEM 16 §9):** o vídeo foi
+> disponibilizado pelo criador na conversa do ChatGPT, mas não
+> necessariamente no workspace do Muse — neste chat ele não estava
+> anexado nem acessível (nenhum arquivo do protótipo foi encontrado no
+> workspace; só um clipe não relacionado de 48 s, de 08/12). A essência
+> registrada abaixo vem da descrição funcional detalhada da ORDEM 15
+> (§2 A–E) e do comportamento real do código auditado nas ORDENS 01–15.
+> Quando o vídeo estiver disponível neste workspace, esta seção deve ser
+> confrontada com ele, fluxo a fluxo, e corrigida onde divergir.
 >
 > Referências: `docs/CEO_CHEFE_IDENTITY.md`, `docs/FLOW_FOUNDATION.md`,
 > `docs/CEO_CHEFE_LAB.md`, `docs/CEO_CHEFE_DEPLOYMENT_SEQUENCE.md`,

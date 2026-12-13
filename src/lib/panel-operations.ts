@@ -62,6 +62,14 @@ export function authorizePanelOperation(input: PanelOperationAuthorization): {
 // cliente não injeta `professional_id`, `id` ou campo fora da lista).
 // ---------------------------------------------------------------------------
 
+/** Caminho de objeto emitido pelo servidor: `<pasta>/<uuid>.<ext>`. É o
+ * ÚNICO formato que o cliente pode registrar ou pedir para resolver —
+ * qualquer outra coisa (traversal, pasta inventada, nome livre) é
+ * rejeitada antes de tocar o Storage. Definido aqui porque o patch de
+ * perfil também o aceita (foto gravada como caminho, ORDEM 16 §2). */
+export const MEDIA_STORAGE_PATH_REGEX =
+  /^(portfolio|stories|highlights|avatar|bancada)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|mp4|mov|webm)$/;
+
 export const ChefeStatusSchema = z.enum(["available", "busy", "break", "closed"]);
 
 export const SetStatusSchema = z.object({ status: ChefeStatusSchema }).strict();
@@ -87,8 +95,17 @@ export const ProfilePatchSchema = z
     username: z.string().min(1).max(80).optional(),
     bio: z.string().max(500).optional(),
     headline: z.string().max(120).optional(),
-    avatarUrl: z.string().url().max(2048).nullable().optional(),
-    workspacePhotoUrl: z.string().url().max(2048).nullable().optional(),
+    // Foto: URL externa, caminho de objeto do nosso bucket (ORDEM 16 §2)
+    // ou null. URL assinada do nosso bucket é descartada no servidor
+    // (`stripSignedMediaUrls`) — nunca persistida.
+    avatarUrl: z
+      .union([z.string().url().max(2048), z.string().regex(MEDIA_STORAGE_PATH_REGEX)])
+      .nullable()
+      .optional(),
+    workspacePhotoUrl: z
+      .union([z.string().url().max(2048), z.string().regex(MEDIA_STORAGE_PATH_REGEX)])
+      .nullable()
+      .optional(),
     postsCount: z.string().max(20).optional(),
     cutsCount: z.string().max(20).optional(),
     rating: z.string().max(10).optional(),
@@ -215,16 +232,155 @@ export const MEDIA_KIND = [
 ] as const;
 export type MediaKind = (typeof MEDIA_KIND)[number];
 
+export function isMediaStoragePath(value: string | null | undefined): value is string {
+  return typeof value === "string" && MEDIA_STORAGE_PATH_REGEX.test(value);
+}
+
+// ---------------------------------------------------------------------------
+// Classificação de mídia (§2 ORDEM 16): público intencional vs privado.
+//
+// Auditoria do fluxo requestMediaUpload → uploadToSignedUrl →
+// registerMediaEntry: TODAS as categorias atuais alimentam a vitrine
+// pública do profissional (avatar, foto da bancada, portfólio, stories,
+// destaques e capas). Não existe hoje categoria privada no produto.
+//
+// O defeito corrigido não é a exposição (intencional), é o MECANISMO:
+// até a ORDEM 15, o servidor persistia no banco uma URL assinada de
+// leitura com validade de 5 anos. Isso é uma capability irrevogável:
+// quem lê a linha (RLS aberto, V-03) ganha 5 anos de acesso, mesmo se o
+// profissional despublicar o conteúdo depois.
+//
+// Regra a partir da ORDEM 16:
+// - o banco guarda o CAMINHO do objeto, nunca uma URL assinada;
+// - a leitura resolve o caminho no servidor com TTL curto (1 h público,
+//   5 min privado) — `resolveMediaUrls`;
+// - conteúdo privado (quando existir) NUNCA é resolvido pela rota
+//   pública: `canResolvePublicly` recusa pasta privada por construção;
+// - URL pública (sem assinatura) só quando a exposição for intencional
+//   E o bucket/policies permitirem — hoje o bucket é privado, então nem
+//   o conteúdo público usa URL pública; usa assinatura curta.
+// ---------------------------------------------------------------------------
+
+export type MediaVisibility = "public" | "private";
+
+/** Visibilidade intencional de cada categoria. Categoria nova entra
+ * aqui primeiro — sem entrada, não compila (Record exaustivo). */
+export const MEDIA_VISIBILITY: Record<MediaKind, MediaVisibility> = {
+  avatar: "public", // foto do perfil na vitrine
+  workspace: "public", // foto da bancada na vitrine
+  portfolio: "public", // trabalhos exibidos na vitrine
+  story: "public", // story exibido na vitrine (expira por expires_at)
+  "highlight-media": "public", // mídia de destaque na vitrine
+  "highlight-cover": "public", // capa de destaque na vitrine
+};
+
+/** Pasta → categoria que a usa (workspace grava na pasta legada bancada). */
+export const MEDIA_FOLDER_KIND: Record<MediaFolder, MediaKind> = {
+  portfolio: "portfolio",
+  stories: "story",
+  highlights: "highlight-media",
+  avatar: "avatar",
+  bancada: "workspace",
+};
+
+export function mediaVisibilityForFolder(
+  folder: string,
+  visibility: Record<MediaKind, MediaVisibility> = MEDIA_VISIBILITY,
+): MediaVisibility | null {
+  const kind = (MEDIA_FOLDER_KIND as Record<string, MediaKind>)[folder];
+  return kind ? visibility[kind] : null;
+}
+
+/** TTL da URL assinada de leitura. Curto por desenho: a URL é uma
+ * capability temporária de exibição, não um endereço permanente. */
+export const PUBLIC_MEDIA_URL_TTL_SECONDS = 60 * 60; // 1 hora
+export const PRIVATE_MEDIA_URL_TTL_SECONDS = 5 * 60; // 5 minutos
+
+export function mediaUrlTtlSeconds(kind: MediaKind): number {
+  return MEDIA_VISIBILITY[kind] === "private"
+    ? PRIVATE_MEDIA_URL_TTL_SECONDS
+    : PUBLIC_MEDIA_URL_TTL_SECONDS;
+}
+
+/** A rota pública de resolução só assina caminho bem-formado de pasta
+ * pública. Pasta privada, caminho malformado ou traversal: recusado
+ * antes de qualquer chamada ao Storage. */
+export function canResolvePublicly(
+  storagePath: string,
+  visibility: Record<MediaKind, MediaVisibility> = MEDIA_VISIBILITY,
+): boolean {
+  if (!isMediaStoragePath(storagePath)) return false;
+  const folder = storagePath.split("/")[0]!;
+  return mediaVisibilityForFolder(folder, visibility) === "public";
+}
+
+export const ResolveMediaUrlsSchema = z
+  .object({
+    paths: z.array(z.string().max(200)).min(1).max(100),
+  })
+  .strict();
+
+/** Linhas persistidas por categoria — o valor gravado é o CAMINHO, nunca
+ * uma URL assinada (ORDEM 16 §2). Funções puras para o teste provar o
+ * que vai ao banco sem precisar do Supabase. */
+export function portfolioMediaRow(storagePath: string, position: number) {
+  return {
+    url: storagePath,
+    media_type: mediaTypeForExt(storagePath.split(".").pop() ?? "jpg"),
+    storage_path: storagePath,
+    position,
+  };
+}
+
+export function storyMediaRow(storagePath: string, caption: string | null) {
+  return {
+    media_url: storagePath,
+    media_type: mediaTypeForExt(storagePath.split(".").pop() ?? "jpg"),
+    storage_path: storagePath,
+    caption,
+  };
+}
+
+export function highlightMediaRow(highlightId: string, storagePath: string, position: number) {
+  return {
+    highlight_id: highlightId,
+    url: storagePath,
+    media_type: mediaTypeForExt(storagePath.split(".").pop() ?? "jpg"),
+    storage_path: storagePath,
+    position,
+  };
+}
+
+/** Coluna do perfil para avatar/bancada — grava o caminho, não a URL. */
+export function profileMediaColumn(
+  kind: "avatar" | "workspace",
+): "avatar_url" | "workspace_photo_url" {
+  return kind === "avatar" ? "avatar_url" : "workspace_photo_url";
+}
+
+/** Uma URL assinada do nosso bucket nunca pode ser persistida de volta
+ * pelo formulário de perfil: ela expira (1 h) e viraria capability
+ * gravada. O formulário envia o valor resolvido para exibição; o
+ * servidor descarta esse campo — foto só muda via registerMediaEntry. */
+export function isSignedMediaUrl(value: string | null | undefined): boolean {
+  return typeof value === "string" && value.includes("/storage/v1/object/sign/");
+}
+
+export function stripSignedMediaUrls<
+  T extends { avatarUrl?: string | null; workspacePhotoUrl?: string | null },
+>(patch: T): T {
+  const next = { ...patch };
+  if (isSignedMediaUrl(next.avatarUrl)) delete next.avatarUrl;
+  if (isSignedMediaUrl(next.workspacePhotoUrl)) delete next.workspacePhotoUrl;
+  return next;
+}
+
 export const RegisterMediaSchema = z
   .object({
     kind: z.enum(MEDIA_KIND),
     /** Caminho emitido por `requestMediaUpload` — o padrão é validado
      * aqui de novo: o cliente não registra caminho que não pediu. */
-    storagePath: z
-      .string()
-      .regex(
-        /^(portfolio|stories|highlights|avatar|bancada)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|mp4|mov|webm)$/,
-      ),
+    storagePath: z.string().regex(MEDIA_STORAGE_PATH_REGEX),
     highlightId: z.string().uuid().optional(),
     caption: z.string().max(300).nullable().optional(),
   })
@@ -253,8 +409,17 @@ export function buildMediaPath(folder: MediaFolder, ext: MediaExt): string {
 }
 
 // ---------------------------------------------------------------------------
-// Push (§4): inscrição pública por desenho — validação + rate limit, nunca
-// sessão. O `professional_id` só existirá após a migration de identidade.
+// Push (§5 ORDEM 16): inscrição PÚBLICA por desenho — validação strict +
+// rate limit, nunca sessão. Classificação explícita: qualquer visitante
+// pode inscrever o PRÓPRIO dispositivo (endpoint + chaves só existem no
+// navegador dele). O cliente NÃO escolhe associação: `professional_id`,
+// `user_id` e `device_label` injetados são rejeitados pelo strict — a
+// associação futura é derivada no servidor do contexto validado
+// (membership/sessão), nunca de identificador do navegador. Até a
+// identidade existir, a inscrição fica sem associação (singleton) e
+// NENHUMA notificação é enviada (envio bloqueado, ORDEM 13).
+// Residual: `clientName` é declarado pelo cliente (pode ser de outra
+// pessoa) — por isso nenhum envio futuro pode confiar nele sozinho.
 // ---------------------------------------------------------------------------
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/;

@@ -420,7 +420,10 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   addToQueue: async (name, phone) => {
     // ORDEM 13 (§5): check-in via servidor (validação + rate limit).
     const { addQueueEntry } = await import("@/lib/client-checkin.functions");
-    await addQueueEntry({ data: { name, phone: phone ?? null } });
+    // ORDEM 16 (§4): chave de idempotência por ação do cliente.
+    await addQueueEntry({
+      data: { name, phone: phone ?? null, idempotencyKey: crypto.randomUUID() },
+    });
   },
   removeClient: async (id) => {
     // ORDEM 14 (§3): BLOQUEADA — a server function lança FEATURE_DISABLED
@@ -466,7 +469,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     // Contrato preservado: falha retorna null (o chamador já trata).
     try {
       const { requestFitIn } = await import("@/lib/client-checkin.functions");
-      const row = await requestFitIn({ data: { name, referencia } });
+      const row = await requestFitIn({
+        data: { name, referencia, idempotencyKey: crypto.randomUUID() },
+      });
       return row as Pendente;
     } catch {
       return null;
@@ -479,7 +484,12 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     try {
       const { bookAgendaEntry } = await import("@/lib/client-checkin.functions");
       const row = await bookAgendaEntry({
-        data: { name, phone, scheduledAt: scheduledAt.toISOString() },
+        data: {
+          name,
+          phone,
+          scheduledAt: scheduledAt.toISOString(),
+          idempotencyKey: crypto.randomUUID(),
+        },
       });
       return mapAgenda(row);
     } catch {
@@ -715,6 +725,75 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
       .order("position");
 
     const s = state.data;
+    const mappedProfile = mapProfile(profile.data as Record<string, unknown> | null);
+    const mappedPortfolio = (portfolio.data ?? []).map(mapPortfolio);
+    const mappedStories = (stories.data ?? []).map((r) => ({
+      id: r.id,
+      mediaUrl: r.media_url,
+      mediaType: r.media_type === "video" ? ("video" as const) : ("image" as const),
+      storagePath: r.storage_path,
+      caption: r.caption,
+      createdAt: new Date(r.created_at).getTime(),
+      expiresAt: new Date(r.expires_at).getTime(),
+    }));
+    const mappedHighlights = (highlights.data ?? []).map((r) => ({
+      id: r.id,
+      title: r.title ?? "",
+      coverImage: r.cover_image,
+      storyIds: (r.story_ids ?? []) as string[],
+      orderIndex: r.order_index,
+    }));
+    const mappedHighlightMedia = (hlMedia ?? []).map((r) => ({
+      id: r.id,
+      highlightId: r.highlight_id,
+      url: r.url,
+      mediaType: r.media_type === "video" ? ("video" as const) : ("image" as const),
+      storagePath: r.storage_path,
+      position: r.position,
+    }));
+
+    // ORDEM 16 (§2): o banco guarda o caminho do objeto, não URL
+    // assinada. A exibição resolve os caminhos públicos no servidor
+    // (TTL curto, com cache). Linha legada com URL completa passa
+    // intacta; falha de resolução mantém o valor armazenado.
+    try {
+      const { isMediaStoragePath } = await import("@/lib/panel-operations");
+      const { resolveMediaPaths } = await import("@/lib/media-urls");
+      const paths: string[] = [];
+      const collect = (value: string | null | undefined) => {
+        if (isMediaStoragePath(value)) paths.push(value);
+      };
+      collect(mappedProfile.avatarUrl);
+      collect(mappedProfile.workspacePhotoUrl);
+      for (const item of mappedPortfolio) collect(item.storagePath || item.url);
+      for (const story of mappedStories) collect(story.storagePath || story.mediaUrl);
+      for (const hl of mappedHighlights) collect(hl.coverImage);
+      for (const media of mappedHighlightMedia) collect(media.storagePath || media.url);
+      if (paths.length > 0) {
+        const resolved = await resolveMediaPaths(paths);
+        const swap = (pathValue: string | null | undefined, fallback: string | null) =>
+          pathValue && resolved.has(pathValue) ? resolved.get(pathValue)! : fallback;
+        mappedProfile.avatarUrl = swap(mappedProfile.avatarUrl, mappedProfile.avatarUrl);
+        mappedProfile.workspacePhotoUrl = swap(
+          mappedProfile.workspacePhotoUrl,
+          mappedProfile.workspacePhotoUrl,
+        );
+        for (const item of mappedPortfolio) {
+          item.url = swap(item.storagePath || item.url, item.url) ?? item.url;
+        }
+        for (const story of mappedStories) {
+          story.mediaUrl = swap(story.storagePath || story.mediaUrl, story.mediaUrl) ?? story.mediaUrl;
+        }
+        for (const hl of mappedHighlights) hl.coverImage = swap(hl.coverImage, hl.coverImage);
+        for (const media of mappedHighlightMedia) {
+          media.url = swap(media.storagePath || media.url, media.url) ?? media.url;
+        }
+      }
+    } catch {
+      // Resolução é exibição, não operação: sem ela, a tela usa o valor
+      // armazenado (URL legada funciona; caminho vira imagem quebrada).
+    }
+
     set({
       status: ((s?.status as ChefeStatus) ?? "available") as ChefeStatus,
       stage: s?.stage ?? 0,
@@ -722,36 +801,15 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
       presencialCount: s?.presencial_count ?? 0,
       instrucoesDoChefe: s?.instrucoes_do_chefe ?? "",
       pessoasNoSalao: salao.data?.pessoas_no_salao ?? 0,
-      profile: mapProfile(profile.data as Record<string, unknown> | null),
+      profile: mappedProfile,
       queue: (queue.data ?? []).map(mapQueue),
       agenda: (agenda.data ?? []).map(mapAgenda),
       pendentes: (pendentes.data ?? []) as Pendente[],
-      portfolio: (portfolio.data ?? []).map(mapPortfolio),
+      portfolio: mappedPortfolio,
       reviews: (reviews.data ?? []) as Review[],
-      stories: (stories.data ?? []).map((r) => ({
-        id: r.id,
-        mediaUrl: r.media_url,
-        mediaType: r.media_type === "video" ? "video" : "image",
-        storagePath: r.storage_path,
-        caption: r.caption,
-        createdAt: new Date(r.created_at).getTime(),
-        expiresAt: new Date(r.expires_at).getTime(),
-      })),
-      highlights: (highlights.data ?? []).map((r) => ({
-        id: r.id,
-        title: r.title ?? "",
-        coverImage: r.cover_image,
-        storyIds: (r.story_ids ?? []) as string[],
-        orderIndex: r.order_index,
-      })),
-      highlightMedia: (hlMedia ?? []).map((r) => ({
-        id: r.id,
-        highlightId: r.highlight_id,
-        url: r.url,
-        mediaType: r.media_type === "video" ? ("video" as const) : ("image" as const),
-        storagePath: r.storage_path,
-        position: r.position,
-      })),
+      stories: mappedStories,
+      highlights: mappedHighlights,
+      highlightMedia: mappedHighlightMedia,
     });
   },
 

@@ -72,6 +72,41 @@ rollback é `..._candidate.rollback.sql`.
   (`panel.registerMedia:*`, `panel.setStatus`, etc.) — a trilha só
   persiste após a candidata ser aplicada (`admin_audit_log`).
 
+## Atualização ORDEM 16 (§2/§3/§4/§5/§7) — compatibilidade revisada
+
+- **Novas candidatas (nenhuma aplicada):** timezone
+  (`20261213000000`), integridade de check-ins (`20261213000001`:
+  `idempotency_key` + índices únicos parciais + RPC
+  `chefe_queue_enqueue`), associação push (`20261213000002`:
+  `professional_id`/`user_id`/`device_label`/`updated_at`).
+- **Colunas novas não quebram a candidata RLS:** as policies são por
+  linha; `timezone`/`idempotency_key` são aditivas. A view
+  `chefe_profile_public` não expõe `timezone` (não é privado, mas não é
+  necessário na vitrine).
+- **FK duplicada evitada:** a candidata RLS e a de associação push
+  adicionam `professional_id` em `chefe_push_subscriptions` com
+  `if not exists`. Se a RLS rodar primeiro, a FK inline já existe com
+  nome automático — o guard da candidata push procura qualquer FK sobre
+  a coluna, não só o nome dela. O backfill da candidata RLS associa as
+  inscrições legadas quando há exatamente um profissional.
+- **RPC de fila:** `chefe_queue_enqueue` é SECURITY DEFINER com EXECUTE
+  só para service_role (mesmo padrão do reset); a candidata RLS não o
+  remove (só `chefe_admin_exec_sql`). Residual: o RPC e os check-ins
+  inserem **sem `professional_id`** — após o fechamento RLS com 2+
+  profissionais, linhas novas ficariam NULL e invisíveis para membros.
+  O destino profissional precisa vir do contexto do servidor na fase
+  multi-profissional (nunca do payload do cliente).
+- **Mídia (§2):** o banco passou a guardar caminho; `resolveMediaUrls`
+  assina pastas públicas via service_role (contorna Storage RLS por
+  desenho, TTL 1 h). Após o fechamento, paths legados continuam
+  resolvíveis pela rota pública — despublicar o profissional não revoga
+  caminho já conhecido. Evolução: resolução checar publicado via
+  convenção `<professional_id>/...` (passo 6).
+- **Push (§5):** `subscribePush` continua pública e **sem associação**
+  — o cliente não envia `professional_id` (schema strict rejeita). O
+  passo 5 abaixo foi corrigido: quem associa é o servidor, a partir do
+  contexto validado, não o `push-client.ts`.
+
 ## Correção de auditoria anterior
 
 A ORDEM 12 (docs/SCALE_AUDIT.md) afirmava que as 16 migrations
@@ -101,9 +136,10 @@ nesta ordem.
 todas recebem `professional_id` (a remodelagem É a migration
 candidata). A única tabela com dependência adicional é
 `chefe_push_subscriptions`: a inscrição precisa do `professional_id`
-do profissional visitado, que o `push-client.ts` ainda não envia —
-o código do cliente precisa dessa alteração antes da aplicação
-(mudança pequena, documentada no checklist de implantação).
+do profissional visitado, derivado **no servidor** do contexto validado
+(ORDEM 16 §5 — o cliente não envia nem escolhe associação). As colunas
+estão na candidata 20261213000002; a derivação no servidor é
+pré-condição da aplicação.
 
 ## Storage
 
@@ -128,9 +164,12 @@ o código do cliente precisa dessa alteração antes da aplicação
    a troca da dupla sessão por membership é o passo que falta aqui) — senão
    o painel quebra. As 12 operações bloqueadas só reativam após a migration
    de identidade + membership + testes A/B.
-5. `push-client.ts` passa a enviar `professional_id` na inscrição
-   (ORDEM 15: a inscrição já passa pelo servidor — `subscribePush` — mas
-   continua sem `professional_id`; enviar é pré-condição).
+5. Associação push derivada **no servidor** (ORDEM 16 §5: o cliente
+   nunca envia `professional_id` — o schema strict rejeita). Aplicar a
+   candidata 20261213000002 e fazer `subscribePush` gravar a associação
+   a partir do contexto validado (profissional visitado/membership)
+   antes da candidata RLS — sem isso, a policy pública de insert
+   (`professional_id is not null` + publicado) quebra a inscrição.
 6. Uploads por URL assinada (caminho `<professional_id>/...`) — o fluxo de
    URL assinada existe desde a ORDEM 15 §7, mas com paths legados
    (`portfolio/`, `stories/`, etc.); a migração de paths é parte deste passo.
@@ -158,6 +197,6 @@ PARCIAL documentado; colunas `professional_id` permanecem).
 | Vitrine pública | passa a ler via policies de publicado + views (perfil/agenda). O `phone` da fila continua visível (limitação documentada — a view pública da fila é evolução futura). |
 | Painel profissional | passa a exigir membership; as escritas diretas restantes quebram se não migradas antes (por isso a ordem). |
 | Check-in / atendente | sem mudança (já passam pelo servidor, service_role contorna o RLS). |
-| Push | a inscrição precisa do `professional_id` (alteração no cliente). |
+| Push | a inscrição precisa da associação derivada no servidor (candidata 20261213000002 + contexto); cliente nunca envia o id. |
 | Storage | uploads antigos (`portfolio/...`) ficam invisíveis para o público (fora da convenção nova) até migração de paths — documentado como pendência. |
 | Dados legados | backfill só com exatamente um profissional; com mais de um, as linhas ficam NULL e invisíveis até atribuição manual. |

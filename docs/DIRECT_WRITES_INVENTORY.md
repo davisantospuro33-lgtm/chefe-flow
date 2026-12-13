@@ -38,6 +38,14 @@ Legenda — Decisão:
 > leituras (`hydrate`/`subscribe`) e uploads via URL assinada (o token é
 > a autorização) — e o código legado abaixo das chamadas bloqueadas,
 > inalcançável enquanto bloqueado.
+>
+> **Atualização ORDEM 16 — 13/12/2026.** Mídia: o banco guarda o
+> **caminho** do objeto (não mais URL assinada de 5 anos); a leitura
+> resolve via `resolveMediaUrls` (pública só para pasta pública, TTL
+> 1 h) com cache no cliente. Check-ins: schemas `strict` +
+> `idempotencyKey`; RPC transacional e índices únicos são candidatos
+> não aplicados — o caminho atual segue sequencial declarado. Push:
+> pública registrada, sem associação escolhida pelo cliente.
 
 | Operação | Tabela/recurso | Origem | Identidade | Risco | Decisão |
 |---|---|---|---|---|---|
@@ -59,7 +67,7 @@ Legenda — Decisão:
 | `saveHighlight` / `deleteHighlight` / `createHighlight` | `chefe_highlights` | painel | sessão dupla (create) | alterar destaques | **save: BLOQUEADA (ORDEM 15 §4)** — sem chamadores; **create: SERVIDOR (ORDEM 15 §4)** — `order_index` lido no servidor; **delete: BLOQUEADA (ORDEM 14 §4)** |
 | `uploadHighlightMedia` / `deleteHighlightMedia` | Storage + `chefe_highlight_media` | painel | sessão dupla (upload) | idem | upload: **SERVIDOR (ORDEM 15 §7)** — destaque verificado antes do registro; **delete: BLOQUEADA (ORDEM 14 §4)** |
 | `uploadHighlightCover` | Storage + `chefe_highlights` update | painel | sessão dupla | trocar capa de destaque | **SERVIDOR (ORDEM 15 §7)** — destaque verificado antes do registro |
-| `push-client` subscribe | `chefe_push_subscriptions` upsert (onConflict endpoint) | vitrine (cliente) | nenhuma | inscrição de endpoint arbitrário | **SERVIDOR (ORDEM 15 §4)** — `subscribePush` com Zod + rate limit 10/min/IP; LEGÍTIMO (público por desenho); segue sem `professional_id` — dependência para a candidata RLS |
+| `push-client` subscribe | `chefe_push_subscriptions` upsert (onConflict endpoint) | vitrine (cliente) | nenhuma | inscrição de endpoint arbitrário; `clientName` declarado | **SERVIDOR (ORDEM 15 §4)** — `subscribePush` pública registrada (ORDEM 16 §5), Zod strict rejeita associação injetada; associação futura derivada no servidor (candidata 20261213000002) |
 
 ## Storage
 

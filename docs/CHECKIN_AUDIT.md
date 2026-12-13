@@ -54,6 +54,20 @@ confirmação só é enviada após o servidor responder; na falha, a resposta
 posição/tempo continua calculada do estado local **após** o sucesso.
 Teste estático em `src/lib/checkin-integrity.test.ts`.
 
+## Atualização ORDEM 16 (§3/§4) — fuso oficial, idempotência e concorrência
+
+Data: 13/12/2026. Base: `5a8e45e` (ORDEM 15, push 2 recebido com
+verificação independente pendente — não repetida).
+
+| Item | Estado ORDEM 16 |
+|---|---|
+| Fuso horário | O instante é interpretado no **fuso oficial** do estabelecimento (`src/lib/salon-timezone.ts`): `chefe_profile.timezone` (candidata 20261213000000) → padrão documentado `America/Sao_Paulo` antes dela → inválido é erro explícito. O offset do cliente não decide mais nada (truque `18:00-05:00` = 20:00 no salão é rejeitado). Perfil ausente = **agenda indisponível** (fail-closed; a ORDEM 15 pulava a checagem). |
+| Chaves de dedup confiáveis | Telefone (quando presente) e `idempotencyKey` (uuid por ação, gerada no store). (nome, referência) é fraca contra homônimos. Sem telefone e sem chave: só rate limit. Schemas agora `strict` — injeção de `id`/`professional_id`/`position`/`status` rejeitada, não só descartada. |
+| Idempotência | **Preparada e testada localmente, não aplicada:** replay por `idempotency_key` + índices únicos parciais + RPC transacional `chefe_queue_enqueue` (advisory lock) na candidata 20261213000001, com rollback e prova PGlite (`checkin-idempotency.test.ts`), incluindo falha segura com duplicado legado. Antes da aplicação: checagem prévia apenas — **atomicidade não afirmada**. |
+| Concorrência | Posição alocada dentro da transação no RPC candidato; no caminho sequencial atual a corrida permanece e está declarada no código. Concorrência paralela real: **NÃO COMPROVADA** (PGlite é conexão única; exige Supabase de Preview). |
+| Conflito para a interface | Unique violation / `QUEUE_PHONE_DUPLICATE` mapeados para mensagem clara (`mapCheckinConflict`); erro desconhecido nunca vira "duplicado" disfarçado. Contratos do store (`null` na falha) preservados. |
+| Destino | Continua singleton, sem `professional_id` — o RPC e os check-ins inserem sem dono; na fase multi-profissional o destino vem do contexto do servidor. |
+
 ## `aceitarPendente` — bloqueado
 
 O fluxo legado fazia `insert` em `chefe_queue` + `delete` em

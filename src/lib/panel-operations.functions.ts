@@ -6,19 +6,28 @@ import { RateLimiter } from "./rate-limit";
 import {
   authorizePanelOperation,
   buildMediaPath,
+  canResolvePublicly,
   CreateHighlightSchema,
+  highlightMediaRow,
   IdSchema,
-  mediaTypeForExt,
+  MEDIA_VISIBILITY,
+  mediaUrlTtlSeconds,
   nextExtraMinutes,
   nextPresencial,
   nextStage,
+  portfolioMediaRow,
+  profileMediaColumn,
   profilePatchToRow,
   ProfilePatchSchema,
+  PUBLIC_MEDIA_URL_TTL_SECONDS,
   RegisterMediaSchema,
   ReorderQueueSchema,
   MediaUploadRequestSchema,
+  ResolveMediaUrlsSchema,
   SetPessoasSchema,
   SetStatusSchema,
+  storyMediaRow,
+  stripSignedMediaUrls,
   SubscribePushSchema,
   validateReorderSet,
   type MediaFolder,
@@ -54,9 +63,9 @@ import type { ServerAuditAdmin } from "./server-audit";
  */
 
 const MEDIA_BUCKET = "chefe-media";
-const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24 * 365 * 5; // 5 anos, igual ao comportamento atual.
 
 const pushLimiter = new RateLimiter({ limit: 10, windowMs: 60_000 });
+const mediaResolveLimiter = new RateLimiter({ limit: 120, windowMs: 60_000 });
 
 async function panelAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -283,7 +292,13 @@ export const updateProfile = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requirePanelSession();
     const admin = await panelAdmin();
-    const row = profilePatchToRow(data);
+    // ORDEM 16 (§2): URL assinada do nosso bucket nunca é persistida de
+    // volta pelo formulário — foto só muda via registerMediaEntry.
+    const patch = stripSignedMediaUrls(data);
+    const row = profilePatchToRow(patch);
+    if (Object.keys(row).length === 0) {
+      return { ok: true as const };
+    }
     const { error } = await admin
       .from("chefe_profile")
       .upsert({ id: 1, ...row } as Database["public"]["Tables"]["chefe_profile"]["Insert"]);
@@ -389,23 +404,27 @@ export const registerMediaEntry = createServerFn({ method: "POST" })
     if (listError || !listed || listed.length === 0) {
       throw new Error("arquivo não encontrado no Storage — faça o upload antes de registrar.");
     }
-    const ext = data.storagePath.split(".").pop() ?? "jpg";
+    // ORDEM 16 (§2): o banco guarda o CAMINHO do objeto, nunca uma URL
+    // assinada. A URL devolvida aqui é só para exibição imediata, com
+    // TTL curto por classificação (público 1 h, privado 5 min) — a
+    // leitura posterior resolve o caminho via `resolveMediaUrls`.
+    const visibility = MEDIA_VISIBILITY[data.kind];
     const { data: signed, error: signError } = await admin.storage
       .from(MEDIA_BUCKET)
-      .createSignedUrl(data.storagePath, SIGNED_URL_TTL_SECONDS);
+      .createSignedUrl(data.storagePath, mediaUrlTtlSeconds(data.kind));
     if (signError || !signed?.signedUrl) {
       throw new Error(
         `não foi possível gerar a URL da mídia: ${signError?.message ?? "sem retorno"}`,
       );
     }
     const url = signed.signedUrl;
-    const mediaType = mediaTypeForExt(ext);
+    const result = { ok: true as const, url, storagePath: data.storagePath, visibility };
 
     if (data.kind === "avatar" || data.kind === "workspace") {
-      const column = data.kind === "avatar" ? "avatar_url" : "workspace_photo_url";
+      const column = profileMediaColumn(data.kind);
       const { error } = await admin.from("chefe_profile").upsert({
         id: 1,
-        [column]: url,
+        [column]: data.storagePath,
       } as Database["public"]["Tables"]["chefe_profile"]["Insert"]);
       if (error) throw new Error(`não foi possível salvar a foto: ${error.message}`);
       await recordPanelAudit(
@@ -414,7 +433,7 @@ export const registerMediaEntry = createServerFn({ method: "POST" })
         `panel.registerMedia:${data.kind}`,
         data.storagePath,
       );
-      return { ok: true as const, url };
+      return result;
     }
 
     if (data.kind === "highlight-cover") {
@@ -426,7 +445,7 @@ export const registerMediaEntry = createServerFn({ method: "POST" })
       if (readError || !row) throw new Error("destaque não encontrado.");
       const { error } = await admin
         .from("chefe_highlights")
-        .update({ cover_image: url })
+        .update({ cover_image: data.storagePath })
         .eq("id", data.highlightId!);
       if (error) throw new Error(`não foi possível salvar a capa: ${error.message}`);
       await recordPanelAudit(
@@ -435,7 +454,7 @@ export const registerMediaEntry = createServerFn({ method: "POST" })
         "panel.registerMedia:highlight-cover",
         data.storagePath,
       );
-      return { ok: true as const, url };
+      return result;
     }
 
     if (data.kind === "portfolio") {
@@ -445,12 +464,11 @@ export const registerMediaEntry = createServerFn({ method: "POST" })
         .order("position", { ascending: false })
         .limit(1)
         .maybeSingle();
-      const { error } = await admin.from("chefe_portfolio").insert({
-        url,
-        media_type: mediaType,
-        storage_path: data.storagePath,
-        position: ((last?.position as number | undefined) ?? 0) + 1,
-      });
+      const { error } = await admin
+        .from("chefe_portfolio")
+        .insert(
+          portfolioMediaRow(data.storagePath, ((last?.position as number | undefined) ?? 0) + 1),
+        );
       if (error) throw new Error(`não foi possível registrar a mídia: ${error.message}`);
       await recordPanelAudit(
         admin,
@@ -458,19 +476,16 @@ export const registerMediaEntry = createServerFn({ method: "POST" })
         "panel.registerMedia:portfolio",
         data.storagePath,
       );
-      return { ok: true as const, url };
+      return result;
     }
 
     if (data.kind === "story") {
-      const { error } = await admin.from("chefe_stories").insert({
-        media_url: url,
-        media_type: mediaType,
-        storage_path: data.storagePath,
-        caption: data.caption ?? null,
-      });
+      const { error } = await admin
+        .from("chefe_stories")
+        .insert(storyMediaRow(data.storagePath, data.caption ?? null));
       if (error) throw new Error(`não foi possível registrar o story: ${error.message}`);
       await recordPanelAudit(admin, context.userId, "panel.registerMedia:story", data.storagePath);
-      return { ok: true as const, url };
+      return result;
     }
 
     // highlight-media
@@ -484,13 +499,9 @@ export const registerMediaEntry = createServerFn({ method: "POST" })
       .from("chefe_highlight_media")
       .select("id")
       .eq("highlight_id", data.highlightId!);
-    const { error } = await admin.from("chefe_highlight_media").insert({
-      highlight_id: data.highlightId!,
-      url,
-      media_type: mediaType,
-      storage_path: data.storagePath,
-      position: (existing?.length ?? 0) + 1,
-    });
+    const { error } = await admin
+      .from("chefe_highlight_media")
+      .insert(highlightMediaRow(data.highlightId!, data.storagePath, (existing?.length ?? 0) + 1));
     if (error) throw new Error(`não foi possível registrar a mídia: ${error.message}`);
     await recordPanelAudit(
       admin,
@@ -498,14 +509,65 @@ export const registerMediaEntry = createServerFn({ method: "POST" })
       "panel.registerMedia:highlight-media",
       data.storagePath,
     );
-    return { ok: true as const, url };
+    return result;
+  });
+
+/**
+ * Resolução de leitura de mídia pública — ORDEM 16 (§2).
+ *
+ * Público por desenho SOMENTE para pastas classificadas como públicas
+ * (vitrine): o caminho é validado por formato e classificação antes de
+ * assinar, e a assinatura dura 1 hora. Pasta privada, caminho malformado
+ * ou traversal são recusados sem tocar o Storage — conteúdo privado,
+ * quando existir, terá rota autenticada própria, nunca esta.
+ *
+ * Residual declarado: assinar não verifica existência do objeto (o
+ * Storage assina caminho inexistente; a URL responde 404 no uso). O
+ * caminho contém uuid v4 não adivinhável; quem já conhece o caminho de
+ * um conteúdo público pode obter uma URL de 1 h — é o mesmo acesso que
+ * a vitrine oferece. Rate limit por IP limita abuso do oráculo.
+ */
+export const resolveMediaUrls = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => ResolveMediaUrlsSchema.parse(input))
+  .handler(async ({ data }) => {
+    const forwarded = getRequestHeaders().get("x-forwarded-for");
+    const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+    const check = mediaResolveLimiter.check(`media:${ip}`);
+    if (!check.allowed) {
+      throw new Error("Muitas requisições de mídia. Aguarde alguns instantes.");
+    }
+    const paths = [...new Set(data.paths)];
+    const refused = paths.filter((p) => !canResolvePublicly(p));
+    if (refused.length > 0) {
+      throw new Error("caminho de mídia inválido ou não público.");
+    }
+    const admin = await panelAdmin();
+    const { data: signed, error } = await admin.storage
+      .from(MEDIA_BUCKET)
+      .createSignedUrls(paths, PUBLIC_MEDIA_URL_TTL_SECONDS);
+    if (error || !signed) {
+      throw new Error(`não foi possível resolver a mídia: ${error?.message ?? "sem retorno"}`);
+    }
+    const urls: Record<string, string> = {};
+    for (const entry of signed) {
+      if (entry.path && entry.signedUrl && !entry.error) {
+        urls[entry.path] = entry.signedUrl;
+      }
+    }
+    return { urls, ttlSeconds: PUBLIC_MEDIA_URL_TTL_SECONDS };
   });
 
 // ---------------------------------------------------------------------------
-// Push (§4): inscrição pública por desenho — validação + rate limit, nunca
-// sessão. O `professional_id` só existirá após a migration de identidade
-// (a policy candidata exige `professional_id is not null` + profissional
-// publicado — ver docs/RLS_CLOSURE_PLAN.md).
+// Push (§5 ORDEM 16): inscrição PÚBLICA por desenho — validação strict +
+// rate limit, nunca sessão. O cliente não escolhe associação
+// (professional_id/user_id injetados são rejeitados); a associação
+// futura é derivada no servidor do contexto validado — candidata em
+// supabase/migrations/20261213000002_push_association_candidate.sql.
+// A policy RLS candidata exige `professional_id is not null` +
+// profissional publicado: enquanto a associação não existir, aplicar a
+// candidata RLS quebra esta inscrição — dependência registrada em
+// docs/RLS_CLOSURE_PLAN.md (passo 5 da sequência). Nenhuma notificação
+// é enviada hoje (envio bloqueado, ORDEM 13).
 // ---------------------------------------------------------------------------
 
 export const subscribePush = createServerFn({ method: "POST" })

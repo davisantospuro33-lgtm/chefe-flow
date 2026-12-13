@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   createHighlight: vi.fn(),
   requestMediaUpload: vi.fn(),
   registerMediaEntry: vi.fn(),
+  resolveMediaUrls: vi.fn(),
   subscribePush: vi.fn(),
   supabaseCalls: [] as string[],
 }));
@@ -77,6 +78,7 @@ vi.mock("@/lib/panel-operations.functions", () => ({
   createHighlight: mocks.createHighlight,
   requestMediaUpload: mocks.requestMediaUpload,
   registerMediaEntry: mocks.registerMediaEntry,
+  resolveMediaUrls: mocks.resolveMediaUrls,
   subscribePush: mocks.subscribePush,
 }));
 
@@ -232,7 +234,7 @@ describe("exclusões e check-in via servidor", () => {
     });
     await useChefeStore.getState().addToQueue("Davi", undefined);
     expect(mocks.addQueueEntry).toHaveBeenCalledWith({
-      data: { name: "Davi", phone: null },
+      data: { name: "Davi", phone: null, idempotencyKey: expect.any(String) },
     });
     expect(mocks.supabaseCalls).not.toContain("insert");
   });
@@ -413,9 +415,11 @@ describe("operações do painel via servidor", () => {
       mocks.createHighlight,
       mocks.requestMediaUpload,
       mocks.registerMediaEntry,
+      mocks.resolveMediaUrls,
     ]) {
       fn.mockReset();
     }
+    mocks.resolveMediaUrls.mockResolvedValue({ urls: {}, ttlSeconds: 3600 });
     mocks.supabaseCalls.length = 0;
     useChefeStore.setState({
       status: "available",

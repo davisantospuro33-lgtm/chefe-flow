@@ -58,7 +58,13 @@ describe("funções legadas com PIN — bloqueadas (ORDEM 13 §4)", () => {
   );
 
   it("nenhum fluxo da aplicação chama as três funções (só testes as referenciam)", () => {
-    const fnFiles = new Set(BLOCKED.map((b) => resolve(SRC, b.file)));
+    // O registro de autorização (ORDEM 16 §6) NOMEIA as funções para
+    // classificá-las — nomear não é chamar; ele fica fora da varredura
+    // de chamadores, como os arquivos de definição e os testes.
+    const fnFiles = new Set([
+      ...BLOCKED.map((b) => resolve(SRC, b.file)),
+      resolve(SRC, "src/lib/server-function-authorization.ts"),
+    ]);
     const callers: string[] = [];
     for (const path of walk(join(SRC, "src"))) {
       if (fnFiles.has(path) || path.endsWith(".test.ts") || path.endsWith(".test.tsx")) {

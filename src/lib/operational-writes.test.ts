@@ -85,30 +85,20 @@ describe("check-in público — validação e rate limit (ORDEM 13 §5)", () => 
     expect(AgendaEntrySchema.safeParse({ name: "Davi" }).success).toBe(false);
   });
 
-  it("o cliente NÃO pode escolher ou sobrescrever IDs internos (ORDEM 14 §4)", () => {
-    // Zod descarta chaves desconhecidas: o servidor nunca recebe id nem
-    // professional_id, mesmo que o cliente os envie.
-    const parsed = QueueEntrySchema.safeParse({
-      name: "Davi",
-      id: UUID,
-      professional_id: UUID,
-    });
-    expect(parsed.success).toBe(true);
-    if (parsed.success) {
-      expect(parsed.data).not.toHaveProperty("id");
-      expect(parsed.data).not.toHaveProperty("professional_id");
-    }
-    const fitin = FitInSchema.safeParse({
-      name: "Davi",
-      referencia: "perto",
-      id: UUID,
-      professional_id: UUID,
-    });
-    expect(fitin.success).toBe(true);
-    if (fitin.success) {
-      expect(fitin.data).not.toHaveProperty("id");
-      expect(fitin.data).not.toHaveProperty("professional_id");
-    }
+  it("o cliente NÃO pode escolher ou sobrescrever IDs internos (ORDEM 14 §4, strict na ORDEM 16 §4)", () => {
+    // ORDEM 14: o Zod descartava chaves desconhecidas. ORDEM 16: os
+    // schemas são strict — injeção é REJEITADA, não só descartada.
+    expect(
+      QueueEntrySchema.safeParse({ name: "Davi", id: UUID, professional_id: UUID }).success,
+    ).toBe(false);
+    expect(
+      FitInSchema.safeParse({
+        name: "Davi",
+        referencia: "perto",
+        id: UUID,
+        professional_id: UUID,
+      }).success,
+    ).toBe(false);
   });
 
   it("o check-in é público por desenho, com rate limit por IP (não é proteção distribuída)", () => {
