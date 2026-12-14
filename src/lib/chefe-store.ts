@@ -300,6 +300,8 @@ function mapProfile(row: Record<string, unknown> | null): Profile {
     bio: (row.bio as string) ?? DEFAULT_PROFILE.bio,
     headline: (row.headline as string) ?? DEFAULT_PROFILE.headline,
     avatarUrl: (row.avatar_url as string | null) ?? DEFAULT_PROFILE.avatarUrl,
+    brandName: DEFAULT_PROFILE.brandName,
+    brandLogoUrl: DEFAULT_PROFILE.brandLogoUrl,
     workspacePhotoUrl: (row.workspace_photo_url as string | null) ?? null,
     postsCount: (row.posts_count as string) ?? DEFAULT_PROFILE.postsCount,
     cutsCount: (row.cuts_count as string) ?? DEFAULT_PROFILE.cutsCount,
