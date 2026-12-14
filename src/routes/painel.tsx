@@ -573,6 +573,17 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             </button>
           </div>
         </div>
+        <div className="mb-5 rounded-3xl bg-gradient-to-br from-white/10 to-white/[0.02] p-4 ring-1 ring-white/10">
+          <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Prévia na vitrine</p>
+          <div className="flex items-center gap-3">
+            <GradientAvatar size={56} animated={false} src={profile.avatarUrl} />
+            <div className="min-w-0">
+              <p className="truncate text-base font-black">{form.username}</p>
+              <p className="truncate text-xs text-muted-foreground">{form.headline}</p>
+              <p className="truncate text-xs">{form.bio}</p>
+            </div>
+          </div>
+        </div>
         <Field label="Nome ou marca">
           <input
             value={form.username}
@@ -612,7 +623,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         </p>
         <div className="mb-4 space-y-3">
           {servicos.map((sv) => (
-            <div key={sv.id} className="rounded-2xl border border-border p-3">
+            <div key={sv.id} className="rounded-3xl bg-gradient-to-br from-white/10 to-white/[0.02] p-4 ring-1 ring-white/10">
               <Field label="Serviço">
                 <input value={sv.nome} onChange={(e) => updateServico(sv.id, { nome: e.target.value })} className={inputCls} />
               </Field>
