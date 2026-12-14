@@ -633,7 +633,6 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
       {secao === "servicos" && (
       <section className="rounded-[2rem] border border-border bg-background p-6">
         <p className="mb-1 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Serviços do profissional</p>
-        <p className="mb-5 text-xs text-muted-foreground">Cadastre seus serviços. Salvo, fica verdinho no ar na vitrine.</p>
         <div className="mb-4 rounded-3xl bg-background p-4 ring-1 ring-border">
           <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Prévia na vitrine</p>
           {servicos.filter((sv)=>servicosNoAr[sv.id]).length===0 ? <p className="text-xs text-muted-foreground">Nenhum serviço no ar ainda. Salve um serviço para aparecer aqui.</p> : servicos.filter((sv)=>servicosNoAr[sv.id]).map((sv)=>(
@@ -703,7 +702,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
           <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
             Dias da semana
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-1.5">
             {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((label, idx) => {
               const on = (form.serviceDays ?? []).includes(idx);
               return (
@@ -719,7 +718,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
                       serviceDays: [...cur].sort((a, b) => a - b),
                     });
                   }}
-                  className={`rounded-xl px-3 py-2 text-[11px] font-black uppercase tracking-wider ring-1 transition ${
+                  className={`flex-1 rounded-full px-1 py-2 text-[10px] font-black uppercase tracking-wide ring-1 transition ${
                     on
                       ? "bg-foreground text-background ring-foreground"
                       : "bg-transparent text-muted-foreground ring-border"
@@ -916,7 +915,7 @@ function EditorPortfolio() {
 }
 
 const inputCls =
-  "w-full rounded-2xl bg-white/[0.05] px-4 py-3.5 text-[15px] font-medium text-foreground shadow-inner outline-none ring-1 ring-white/10 transition placeholder:text-muted-foreground/50 focus:bg-white/[0.08] focus:ring-2 focus:ring-neon/70";
+  "w-full rounded-xl bg-white/[0.05] px-3 py-2.5 text-sm font-medium text-foreground outline-none ring-1 ring-white/10 transition placeholder:text-muted-foreground/50 focus:bg-white/[0.08] focus:ring-2 focus:ring-neon/70";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
