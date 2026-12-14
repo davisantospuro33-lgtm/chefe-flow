@@ -27,7 +27,6 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
   const [chatOpen, setChatOpen] = useState(false);
   const [aba, setAba] = useState<"bemvindo" | "servicos" | "portfolio" | "vinculadas">("bemvindo");
   const profile = useChefeStore((s) => s.profile);
-  const portfolio = useChefeStore((s) => s.portfolio);
   const service = useChefeStore((s) => s.mainService) ?? {
     name: "Corte CHEFE",
     price: "25,00",
@@ -61,22 +60,6 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
             <BadgeCheck className="w-3.5 h-3.5 fill-[#0095F6] text-white stroke-[1.5] shrink-0" aria-label="Perfil Verificado" />
             </div>
 
-            <div className="mt-2 flex gap-4 text-center text-xs">
-              <div>
-                <strong className="block text-sm font-bold">
-                  {profile.postsCount || portfolio.length}
-                </strong>
-                <span className="text-muted-foreground">Posts</span>
-              </div>
-              <div>
-                <strong className="block text-sm font-bold">{profile.cutsCount}</strong>
-                <span className="text-muted-foreground">Clientes</span>
-              </div>
-              <div>
-                <strong className="block text-sm font-bold">{profile.rating} ★</strong>
-                <span className="text-muted-foreground">Avaliação</span>
-              </div>
-            </div>
           </div>
         </div>
 
