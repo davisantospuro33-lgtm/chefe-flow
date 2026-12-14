@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowLeft, Play, Scissors, Plus, Minus, Clock, RotateCcw, Users, Inbox, Check, X, MessageCircle, User, ImagePlus, Trash2, Upload, Cpu, Film, Radar, Sparkles } from "lucide-react";
+import { ArrowLeft, Play, Scissors, Plus, Minus, Clock, RotateCcw, Users, Inbox, Check, X, MessageCircle, User, ImagePlus, Trash2, Upload, Cpu, Film, Radar, Sparkles, Home, UserCog, MapPin, Hand, Layers, LayoutGrid, Link2 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useChefeStore, type ChefeStatus } from "@/lib/chefe-store";
 import { GradientAvatar } from "@/components/chefe/GradientAvatar";
@@ -35,7 +35,8 @@ function PainelGate() {
 }
 
 const statuses: ChefeStatus[] = ["available", "busy", "break", "closed"];
-type Tab = "operacao" | "radar" | "perfil" | "portfolio" | "stories" | "ia";
+type Tab = "tela1" | "tela2" | "tela3";
+type Tela1Tab = "maozinha" | "servicos" | "grade" | "elo";
 
 const statusMeta: Record<ChefeStatus, { label: string; emoji: string }> = {
   available: { label: "Disponível", emoji: "🟢" },
@@ -45,7 +46,8 @@ const statusMeta: Record<ChefeStatus, { label: string; emoji: string }> = {
 };
 
 function Painel() {
-  const [tab, setTab] = useState<Tab>("perfil");
+  const [tab, setTab] = useState<Tab>("tela1");
+  const [tela1Tab, setTela1Tab] = useState<Tela1Tab>("maozinha");
   const status = useChefeStore((s) => s.status);
   const setStatus = useChefeStore((s) => s.setStatus);
   const queue = useChefeStore((s) => s.queue);
@@ -96,15 +98,12 @@ function Painel() {
       </div>
 
       {/* Tabs */}
-      <nav className="mb-4 grid grid-cols-6 gap-1 rounded-2xl glass p-1">
+      <nav className="mb-4 grid grid-cols-3 gap-1 rounded-2xl glass p-1">
         {(
           [
-            { id: "operacao", label: "Operação", icon: Play },
-            { id: "radar", label: "Radar GPS", icon: Radar },
-            { id: "perfil", label: "Vitrine", icon: User },
-            { id: "portfolio", label: "Portfólio", icon: ImagePlus },
-            { id: "stories", label: "Stories", icon: Sparkles },
-            { id: "ia", label: "IA", icon: Cpu },
+            { id: "tela1", label: "Tela 1 · Vitrine", icon: Home },
+            { id: "tela2", label: "Tela 2 · Ferramentas", icon: UserCog },
+            { id: "tela3", label: "Tela 3 · Acompanhar", icon: MapPin },
           ] as const
         ).map((t) => {
           const active = tab === t.id;
@@ -114,9 +113,7 @@ function Painel() {
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-2.5 text-[10px] font-bold transition ${
-                active
-                  ? "bg-gradient-ig text-white shadow-lg"
-                  : "text-muted-foreground"
+                active ? "bg-gradient-ig text-white shadow-lg" : "text-muted-foreground"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -125,12 +122,51 @@ function Painel() {
           );
         })}
       </nav>
+      {tab === "tela1" && (
+        <nav className="mb-4 flex border-b border-border">
+          {(
+            [
+              { id: "maozinha", icon: Hand },
+              { id: "servicos", icon: Layers },
+              { id: "grade", icon: LayoutGrid },
+              { id: "elo", icon: Link2 },
+            ] as const
+          ).map((t) => {
+            const Icon = t.icon;
+            const active = tela1Tab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTela1Tab(t.id)}
+                className={`flex flex-1 items-center justify-center border-b-2 py-2.5 transition ${
+                  active ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"
+                }`}
+              >
+                <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.8} />
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
-      {tab === "perfil" && <EditorPerfil />}
-      {tab === "portfolio" && <EditorPortfolio />}
-      {tab === "stories" && <StoriesManager />}
-      {tab === "ia" && <ConfigAI />}
-      {tab === "radar" && (
+      {tab === "tela1" && tela1Tab === "maozinha" && <EditorPerfil secao="identidade" />}
+      {tab === "tela1" && tela1Tab === "servicos" && <EditorPerfil secao="servicos" />}
+      {tab === "tela1" && tela1Tab === "grade" && (
+        <div className="space-y-4">
+          <StoriesManager />
+          <EditorPortfolio />
+        </div>
+      )}
+      {tab === "tela1" && tela1Tab === "elo" && (
+        <section className="glass rounded-3xl p-5 text-center">
+          <p className="text-sm font-bold">Contas vinculadas</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Instagram e TikTok do profissional aparecem aqui e espelham na aba do elo da vitrine.
+          </p>
+        </section>
+      )}
+      {tab === "tela2" && <ConfigAI />}
+      {tab === "tela3" && (
         <section className="space-y-3">
           <div className="rounded-2xl glass-strong p-4">
             <p className="text-[11px] font-black uppercase tracking-widest text-sky-300">
@@ -143,7 +179,7 @@ function Painel() {
           <AdminMap />
         </section>
       )}
-      {tab !== "operacao" ? null : (
+      {tab !== "tela2" ? null : (
         <>
       {/* Alertas de emergência (IA → CHEFE) + respostas rápidas de clientes */}
       <EmergencyBanner />
@@ -155,7 +191,7 @@ function Painel() {
 
       {/* Banner direcionando para o Chat Privado (aba IA) */}
       <button
-        onClick={() => setTab("ia")}
+        onClick={() => setTab("tela2")}
         className="mb-4 flex w-full items-center gap-3 rounded-3xl p-[1.5px] text-left"
         style={{ background: "var(--gradient-ig)" }}
       >
@@ -429,7 +465,7 @@ function Painel() {
   );
 }
 
-function EditorPerfil() {
+function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
   const profile = useChefeStore((s) => s.profile);
   const updateProfile = useChefeStore((s) => s.updateProfile);
 
@@ -489,6 +525,7 @@ function EditorPerfil() {
 
   return (
     <div className="space-y-4">
+      {secao === "identidade" && (
       <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           👋 Identidade · espelha a vitrine
@@ -568,6 +605,8 @@ function EditorPerfil() {
         </motion.button>
       </section>
 
+      )}
+      {secao === "servicos" && (
       <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
           Serviços · espelha a aba de serviços
@@ -674,6 +713,8 @@ function EditorPerfil() {
       </section>
 
 
+      )}
+      {secao === "identidade" && (
       <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
           Contato & localização
@@ -746,6 +787,7 @@ function EditorPerfil() {
           Salvar contato & localização
         </motion.button>
       </section>
+      )}
 
     </div>
   );
