@@ -552,7 +552,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
     <div className="space-y-4">
       {secao === "identidade" && (
       <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
-        <p className="mb-5 text-2xl font-black tracking-tight">
+        <p className="mb-5 font-serif text-[28px] font-medium tracking-tight">
           👋 Identidade
         </p>
         <div className="mb-4 flex items-center gap-4">
@@ -618,7 +618,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
       )}
       {secao === "servicos" && (
       <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
-        <p className="mb-5 text-2xl font-black tracking-tight">
+        <p className="mb-5 font-serif text-[28px] font-medium tracking-tight">
           Serviços
         </p>
         <div className="mb-4 space-y-3">
