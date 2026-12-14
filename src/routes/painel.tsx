@@ -495,6 +495,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   const updateProfile = useChefeStore((s) => s.updateProfile);
 
   const [form, setForm] = useState(profile);
+  const [servicosNoAr, setServicosNoAr] = useState<Record<string, boolean>>({});
   useEffect(() => setForm(profile), [profile]);
   const avatarInput = useRef<HTMLInputElement>(null);
   const workspaceInput = useRef<HTMLInputElement>(null);
@@ -631,13 +632,22 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
       )}
       {secao === "servicos" && (
       <section className="rounded-[2rem] border border-border bg-background p-6">
-        <p className="mb-5 font-serif text-[28px] font-medium tracking-tight">
-          Serviços
-        </p>
+        <p className="mb-1 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Serviços do profissional</p>
+        <p className="mb-5 text-xs text-muted-foreground">Cadastre seus serviços. Salvo, fica verdinho no ar na vitrine.</p>
+        <div className="mb-4 rounded-3xl bg-background p-4 ring-1 ring-border">
+          <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Prévia na vitrine</p>
+          {servicos.filter((sv)=>servicosNoAr[sv.id]).length===0 ? <p className="text-xs text-muted-foreground">Nenhum serviço no ar ainda. Salve um serviço para aparecer aqui.</p> : servicos.filter((sv)=>servicosNoAr[sv.id]).map((sv)=>(
+            <div key={sv.id} className="flex items-center justify-between py-1">
+              <div><p className="text-sm font-black">{sv.nome}</p><p className="text-[11px] text-muted-foreground">{sv.tempoMin} min de atendimento</p></div>
+              <p className="text-base font-black">R$ {sv.preco}</p>
+            </div>
+          ))}
+        </div>
         <div className="mb-4 space-y-3">
           {servicos.map((sv) => (
-            <div key={sv.id} className="rounded-3xl bg-background p-4 ring-1 ring-border">
-              <Field label="Serviço">
+            <div key={sv.id} className="relative rounded-3xl bg-background p-4 ring-1 ring-border">
+              {servicosNoAr[sv.id] && <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-emerald-950"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-900" />No ar</span>}
+              <Field label="Nome do serviço">
                 <input value={sv.nome} onChange={(e) => updateServico(sv.id, { nome: e.target.value })} className={inputCls} />
               </Field>
               <div className="grid grid-cols-2 gap-3">
@@ -648,9 +658,10 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
                   <input type="number" value={sv.tempoMin} onChange={(e) => updateServico(sv.id, { tempoMin: Number(e.target.value) || 0 })} className={inputCls} />
                 </Field>
               </div>
-              <button type="button" onClick={() => removeServico(sv.id)} className="mt-1 text-[11px] font-bold text-red-400">
-                Remover serviço
-              </button>
+              <div className="mt-2 flex items-center justify-between">
+                <button type="button" onClick={() => removeServico(sv.id)} className="text-[11px] font-bold text-red-400">Remover serviço</button>
+                <button type="button" onClick={async () => { await onSaveProfile(); setServicosNoAr((cur)=>({ ...cur, [sv.id]: true })); }} className="rounded-full bg-emerald-400 px-3.5 py-1.5 text-[11px] font-black text-emerald-950">Salvar serviço</button>
+              </div>
             </div>
           ))}
           <button
@@ -658,10 +669,11 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             onClick={() => addServico({ nome: "", preco: "", tempoMin: 30 })}
             className="w-full rounded-2xl border border-dashed border-border px-4 py-3 text-sm font-black"
           >
-            + Adicionar serviço
+            + Adicionar outro serviço
           </button>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-3">
+        <p className="mb-2 mt-5 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Horário de expediente</p>
+        <div className="grid grid-cols-2 gap-3">
           <Field label="Abre (h)">
             <input
               type="number"
@@ -686,21 +698,10 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
               className={inputCls}
             />
           </Field>
-          <Field label="Margem entre atendimentos (min)">
-            <input
-              type="number"
-              min={0}
-              value={form.serviceBufferMin}
-              onChange={(e) =>
-                setForm({ ...form, serviceBufferMin: Number(e.target.value) || 0 })
-              }
-              className={inputCls}
-            />
-          </Field>
         </div>
         <div className="mt-3">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Dias de funcionamento
+            Dias da semana
           </p>
           <div className="flex flex-wrap gap-2">
             {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((label, idx) => {
@@ -730,7 +731,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             })}
           </div>
         </div>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar serviço</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar serviços</motion.button>
       </section>
       )}
       {secao === "ambiente" && (
