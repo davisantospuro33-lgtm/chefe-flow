@@ -552,9 +552,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
     <div className="space-y-4">
       {secao === "identidade" && (
       <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
-        <p className="mb-5 font-serif text-[28px] font-medium tracking-tight">
-          👋 Identidade
-        </p>
+        <p className="mb-4 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Perfil do profissional</p>
         <div className="mb-4 flex items-center gap-4">
           <GradientAvatar size={72} animated={false} src={profile.avatarUrl} />
           <div>
@@ -569,22 +567,22 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
               onClick={() => avatarInput.current?.click()}
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-white"
             >
-              <Upload className="h-3 w-3" /> Logo / foto
+              <Upload className="h-3 w-3" /> Foto de perfil
             </button>
           </div>
         </div>
         <div className="mb-5 rounded-3xl bg-gradient-to-br from-white/10 to-white/[0.02] p-4 ring-1 ring-white/10">
           <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Prévia na vitrine</p>
           <div className="flex items-center gap-3">
-            <GradientAvatar size={56} animated={false} src={profile.avatarUrl} />
+            <GradientAvatar size={56} animated={false} src={form.brandLogoUrl ?? profile.avatarUrl} />
             <div className="min-w-0">
-              <p className="truncate text-base font-black">{form.username}</p>
+              <p className="truncate text-base font-black">{form.brandName}</p>
               <p className="truncate text-xs text-muted-foreground">{form.headline}</p>
               <p className="truncate text-xs">{form.bio}</p>
             </div>
           </div>
         </div>
-        <Field label="Nome ou marca">
+        <Field label="Nome de perfil">
           <input
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
@@ -606,12 +604,27 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             className={inputCls}
           />
         </Field>
+        <p className="mb-4 mt-7 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Identidade da marca · o site do profissional</p>
+        <div className="mb-4 flex items-center gap-4">
+          <GradientAvatar size={72} animated={false} src={form.brandLogoUrl} />
+          <div>
+            <p className="text-sm font-black">Logo da marca</p>
+            <p className="mb-2 text-xs text-muted-foreground">É o que aparece no site e no app instalado, como o CHEFE de exemplo.</p>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-white">
+              <Upload className="h-3 w-3" /> Logo da marca
+              <input type="file" accept="image/*" className="hidden" onChange={(e)=>{const f=e.target.files?.[0]; if(f) setForm({...form, brandLogoUrl: URL.createObjectURL(f)});}} />
+            </label>
+          </div>
+        </div>
+        <Field label="Nome da marca">
+          <input value={form.brandName} onChange={(e)=>setForm({...form, brandName:e.target.value})} className={inputCls} />
+        </Field>
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
           className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg"
         >
-          Salvar perfil
+          Salvar perfil e marca
         </motion.button>
       </section>
 

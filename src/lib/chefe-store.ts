@@ -84,6 +84,8 @@ export interface Profile {
   bio: string;
   headline: string;
   avatarUrl: string | null;
+  brandName: string;
+  brandLogoUrl: string | null;
   workspacePhotoUrl: string | null;
   postsCount: string;
   cutsCount: string;
@@ -144,6 +146,8 @@ const DEFAULT_PROFILE: Profile = {
   headline: "CHEFE | Barbearia & Estilo",
   avatarUrl:
     "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=400&auto=format&fit=crop&q=80",
+  brandName: "CHEFE",
+  brandLogoUrl: null,
   workspacePhotoUrl: null,
   postsCount: "128",
   cutsCount: "1.2k+",
