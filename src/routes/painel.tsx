@@ -165,8 +165,8 @@ function Painel() {
           </p>
         </section>
       )}
-      {tab === "tela2" && <ConfigAI />}
-      {tab === "tela3" && (
+      {tab === "tela2" && (<div className="space-y-4"><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
+      {tab === "tela3" && (<div className="space-y-4"><EditorPerfil secao="contato" />
         <section className="space-y-3">
           <div className="rounded-2xl glass-strong p-4">
             <p className="text-[11px] font-black uppercase tracking-widest text-sky-300">
@@ -178,7 +178,7 @@ function Painel() {
           </div>
           <AdminMap />
         </section>
-      )}
+      </div>)}
       {tab !== "tela2" ? null : (
         <>
       {/* Alertas de emergência (IA → CHEFE) + respostas rápidas de clientes */}
@@ -465,7 +465,7 @@ function Painel() {
   );
 }
 
-function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
+function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente" | "contato" }) {
   const servicos = useChefeStore((s) => s.servicos);
   const addServico = useChefeStore((s) => s.addServico);
   const updateServico = useChefeStore((s) => s.updateServico);
@@ -558,32 +558,6 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
             onChange={(e) => setForm({ ...form, username: e.target.value })}
             className={inputCls}
           />
-        </Field>
-        <Field label="Foto do ambiente de trabalho">
-          <div className="flex items-center gap-3">
-            <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/20">
-              {profile.workspacePhotoUrl && (
-                <img
-                  src={profile.workspacePhotoUrl}
-                  alt="Prévia da bancada"
-                  className="h-full w-full object-cover"
-                />
-              )}
-            </div>
-            <input
-              ref={workspaceInput}
-              type="file"
-              accept="image/*"
-              onChange={onWorkspaceChange}
-              className="hidden"
-            />
-            <button
-              onClick={() => workspaceInput.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-white"
-            >
-              <Upload className="h-3 w-3" /> Enviar foto
-            </button>
-          </div>
         </Field>
         <Field label="Profissão / apresentação">
           <input
@@ -710,18 +684,38 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
               );
             })}
           </div>
-        </div>
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          onClick={onSaveProfile}
-          className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white"
-        >
-          Salvar serviço
-        </motion.button>
+          {secao === "ambiente" && (
+      <section className="glass rounded-3xl p-5">
+        <Field label="Foto do ambiente de trabalho">
+          <div className="flex items-center gap-3">
+            <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/20">
+              {profile.workspacePhotoUrl && (
+                <img
+                  src={profile.workspacePhotoUrl}
+                  alt="Prévia da bancada"
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <input
+              ref={workspaceInput}
+              type="file"
+              accept="image/*"
+              onChange={onWorkspaceChange}
+              className="hidden"
+            />
+            <button
+              onClick={() => workspaceInput.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-white"
+            >
+              <Upload className="h-3 w-3" /> Enviar foto
+            </button>
+          </div>
+        </Field>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white">Salvar</motion.button>
       </section>
-
-
       )}
+      {secao === "contato" && (
       {secao === "identidade" && (
       <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
@@ -764,11 +758,18 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
         </motion.button>
       </section>
       )}
-
     </div>
-  );
-}
+        <motion.button
+          whileTap={{ scale: 0.97 }}
+          onClick={onSaveProfile}
+          className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white"
+        >
+          Salvar serviço
+        </motion.button>
+      </section>
 
+
+      )}
 function EditorPortfolio() {
   const portfolio = useChefeStore((s) => s.portfolio);
   const uploadPortfolio = useChefeStore((s) => s.uploadPortfolio);
