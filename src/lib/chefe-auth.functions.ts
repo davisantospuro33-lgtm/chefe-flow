@@ -5,7 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 // client bundle.
 
 export const chefeLogin = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => input as { pin: string })
+  .validator((input: unknown) => input as { pin: string })
   .handler(async ({ data }) => {
     const auth = await import("./chefe-auth.server");
     if (!auth.verifyPin(data.pin)) {

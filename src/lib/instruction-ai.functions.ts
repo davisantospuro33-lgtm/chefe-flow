@@ -3,7 +3,7 @@ import { generateText } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
 export const translateDailyInstruction = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => input as { raw: string })
+  .validator((input: unknown) => input as { raw: string })
   .handler(async ({ data }) => {
     const { requireChefeSession } = await import("./chefe-auth.server");
     requireChefeSession();

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 export const broadcastPush = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     (input: unknown) =>
       input as {
         title: string;

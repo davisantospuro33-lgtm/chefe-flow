@@ -7,7 +7,7 @@ type ChatMsg = { role: "user" | "assistant" | "system"; content: string };
 export type AtendenteMessage = ChatMsg;
 
 export const atendentePublicaChat = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     (input: unknown) =>
       input as {
         messages: ChatMsg[];

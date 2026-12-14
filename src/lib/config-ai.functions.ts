@@ -7,7 +7,7 @@ type ChatMsg = { role: "user" | "assistant" | "system"; content: string };
 export type ChatMessage = ChatMsg;
 
 export const configAssistantChat = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => input as { messages: ChatMsg[] })
+  .validator((input: unknown) => input as { messages: ChatMsg[] })
   .handler(async ({ data }) => {
     const { requireChefeSession } = await import("./chefe-auth.server");
     requireChefeSession();
