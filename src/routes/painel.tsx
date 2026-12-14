@@ -491,7 +491,7 @@ function EditorPerfil() {
     <div className="space-y-4">
       <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          Perfil público
+          Identidade e perfil da vitrine
         </p>
         <div className="mb-4 flex items-center gap-4">
           <GradientAvatar size={72} animated={false} src={profile.avatarUrl} />
@@ -507,18 +507,18 @@ function EditorPerfil() {
               onClick={() => avatarInput.current?.click()}
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-white"
             >
-              <Upload className="h-3 w-3" /> Trocar foto
+              <Upload className="h-3 w-3" /> Logo / foto
             </button>
           </div>
         </div>
-        <Field label="Nome de usuário">
+        <Field label="Nome ou marca">
           <input
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
             className={inputCls}
           />
         </Field>
-        <Field label="Foto da bancada / ambiente (banner da Tela 2)">
+        <Field label="Foto do ambiente de trabalho">
           <div className="flex items-center gap-3">
             <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/20">
               {profile.workspacePhotoUrl && (
@@ -544,7 +544,7 @@ function EditorPerfil() {
             </button>
           </div>
         </Field>
-        <Field label="Título do perfil (headline)">
+        <Field label="Profissão / apresentação">
           <input
             value={form.headline}
             onChange={(e) => setForm({ ...form, headline: e.target.value })}
@@ -559,29 +559,6 @@ function EditorPerfil() {
             className={inputCls}
           />
         </Field>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="Posts">
-            <input
-              value={form.postsCount}
-              onChange={(e) => setForm({ ...form, postsCount: e.target.value })}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Clientes">
-            <input
-              value={form.cutsCount}
-              onChange={(e) => setForm({ ...form, cutsCount: e.target.value })}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Nota média">
-            <input
-              value={form.rating}
-              onChange={(e) => setForm({ ...form, rating: e.target.value })}
-              className={inputCls}
-            />
-          </Field>
-        </div>
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
@@ -666,17 +643,17 @@ function EditorPerfil() {
 
       <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
-          💈 Serviço
+          Serviços da vitrine
         </p>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Preço Base do Serviço">
+          <Field label="Preço do serviço">
             <input
               value={form.servicePrice}
               onChange={(e) => setForm({ ...form, servicePrice: e.target.value })}
               className={inputCls}
             />
           </Field>
-          <Field label="Duração Média (min)">
+          <Field label="Tempo do serviço (min)">
             <input
               type="number"
               value={form.serviceDurationMin}
@@ -716,7 +693,7 @@ function EditorPerfil() {
               className={inputCls}
             />
           </Field>
-          <Field label="Margem entre cortes (min)">
+          <Field label="Margem entre atendimentos (min)">
             <input
               type="number"
               min={0}

@@ -27,11 +27,11 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
   const [chatOpen, setChatOpen] = useState(false);
   const [aba, setAba] = useState<"bemvindo" | "servicos" | "portfolio" | "vinculadas">("bemvindo");
   const profile = useChefeStore((s) => s.profile);
-  const service = useChefeStore((s) => s.mainService) ?? {
-    name: "Corte CHEFE",
-    price: "25,00",
-    duration: "40 min",
-    hours: "9h-20h",
+  const service = {
+    name: "Serviço principal",
+    price: profile.servicePrice.replace(/^R\$\s*/, ""),
+    duration: `${profile.serviceDurationMin} min`,
+    hours: `${profile.serviceOpenHour}h-${profile.serviceCloseHour}h`,
   };
 
   const openChat = () => setChatOpen(true);

@@ -2,6 +2,7 @@ import React from 'react';
 import { Send, List, LogOut } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { ShareButton } from './ShareButton';
+import { useChefeStore } from '@/lib/chefe-store';
 import { supabase } from '@/integrations/supabase/client';
 
 interface ChefeHeaderProps {
@@ -9,6 +10,7 @@ interface ChefeHeaderProps {
 }
 
 export const ChefeHeader: React.FC<ChefeHeaderProps> = ({ onOpenChat }) => {
+  const brand = useChefeStore((s) => s.profile.username);
 
   return (
     <>
@@ -23,8 +25,8 @@ export const ChefeHeader: React.FC<ChefeHeaderProps> = ({ onOpenChat }) => {
             <List size={22} />
           </button>
 
-          <h1 className="text-xl font-black tracking-wider uppercase text-foreground">
-            CHEFE
+          <h1 className="max-w-[9rem] truncate text-xl font-black tracking-wider uppercase text-foreground">
+            {brand || 'CHEFE'}
           </h1>
         </div>
 
