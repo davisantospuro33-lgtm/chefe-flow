@@ -466,6 +466,10 @@ function Painel() {
 }
 
 function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
+  const servicos = useChefeStore((s) => s.servicos);
+  const addServico = useChefeStore((s) => s.addServico);
+  const updateServico = useChefeStore((s) => s.updateServico);
+  const removeServico = useChefeStore((s) => s.removeServico);
   const profile = useChefeStore((s) => s.profile);
   const updateProfile = useChefeStore((s) => s.updateProfile);
 
@@ -611,6 +615,33 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
           Serviços · espelha a aba de serviços
         </p>
+        <div className="mb-4 space-y-3">
+          {servicos.map((sv) => (
+            <div key={sv.id} className="rounded-2xl border border-border p-3">
+              <Field label="Serviço">
+                <input value={sv.nome} onChange={(e) => updateServico(sv.id, { nome: e.target.value })} className={inputCls} />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Preço (R$)">
+                  <input value={sv.preco} onChange={(e) => updateServico(sv.id, { preco: e.target.value })} className={inputCls} />
+                </Field>
+                <Field label="Tempo (min)">
+                  <input type="number" value={sv.tempoMin} onChange={(e) => updateServico(sv.id, { tempoMin: Number(e.target.value) || 0 })} className={inputCls} />
+                </Field>
+              </div>
+              <button type="button" onClick={() => removeServico(sv.id)} className="mt-1 text-[11px] font-bold text-red-400">
+                Remover serviço
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => addServico({ nome: "", preco: "", tempoMin: 30 })}
+            className="w-full rounded-2xl border border-dashed border-border px-4 py-3 text-sm font-black"
+          >
+            + Adicionar serviço
+          </button>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Preço do serviço">
             <input

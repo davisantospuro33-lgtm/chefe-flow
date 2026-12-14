@@ -27,12 +27,11 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
   const [chatOpen, setChatOpen] = useState(false);
   const [aba, setAba] = useState<"bemvindo" | "servicos" | "portfolio" | "vinculadas">("bemvindo");
   const profile = useChefeStore((s) => s.profile);
-  const service = {
-    name: "Serviço principal",
-    price: profile.servicePrice.replace(/^R\$\s*/, ""),
-    duration: `${profile.serviceDurationMin} min`,
-    hours: `${profile.serviceOpenHour}h-${profile.serviceCloseHour}h`,
-  };
+  const servicos = useChefeStore((s) => s.servicos);
+  const dias = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+    .filter((_, i) => (profile.serviceDays ?? []).includes(i))
+    .join(" · ");
+  const horario = `${profile.serviceOpenHour}h-${profile.serviceCloseHour}h`;
 
   const openChat = () => setChatOpen(true);
 
@@ -136,36 +135,28 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
       )}
 
       {aba === "servicos" && (
-        <section className="mt-2 p-4">
-          <div className="glass-strong rounded-2xl border border-border p-5 shadow-xl">
-            <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              <Layers size={14} />
-              <span>Serviço Principal</span>
-            </div>
-            <h3 className="mb-4 text-xl font-extrabold">{service.name}</h3>
-            <div className="space-y-3 border-t border-border pt-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <DollarSign size={16} className="text-emerald-500" /> Preço:
-                </span>
-                <strong className="text-base font-bold">R$ {service.price}</strong>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <Clock size={16} className="text-sky-500" /> Tempo Estimado:
-                </span>
-                <strong className="font-semibold">{service.duration}</strong>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <Clock size={16} className="text-amber-500" /> Horário:
-                </span>
-                <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-500">
-                  {service.hours}
-                </span>
-              </div>
-            </div>
+        <section className="mt-2 space-y-3 p-4">
+          <div className="glass-strong flex items-center justify-between rounded-2xl border border-border px-5 py-3 shadow-xl">
+            <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <Clock size={14} className="text-amber-500" /> {dias}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-500">
+              {horario}
+            </span>
           </div>
+          {servicos.map((sv) => (
+            <div key={sv.id} className="glass-strong rounded-2xl border border-border p-5 shadow-xl">
+              <h3 className="mb-3 text-lg font-extrabold">{sv.nome}</h3>
+              <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <DollarSign size={16} className="text-emerald-500" /> R$ {sv.preco}
+                </span>
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Clock size={16} className="text-sky-500" /> {sv.tempoMin} min
+                </span>
+              </div>
+            </div>
+          ))}
           <div className="mt-6">
             <Reviews />
           </div>

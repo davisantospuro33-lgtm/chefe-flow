@@ -108,6 +108,13 @@ export interface MainService {
   duration: string;
   hours: string;
 }
+
+export interface ServicoProfissional {
+  id: string;
+  nome: string;
+  preco: string;
+  tempoMin: number;
+}
 // --- TIPOS DE CHAT E MENSAGENS ---
 export type MessageType = 'text' | 'image' | 'video' | 'audio' | 'story_reply' | 'call_log';
 
@@ -173,6 +180,10 @@ interface ChefeState {
   profile: Profile;
   queue: QueueClient[];
   mainService: MainService;
+  servicos: ServicoProfissional[];
+  addServico: (s: Omit<ServicoProfissional, "id">) => void;
+  updateServico: (id: string, patch: Partial<ServicoProfissional>) => void;
+  removeServico: (id: string) => void;
   agenda: AgendaItem[];
   pendentes: Pendente[];
   portfolio: PortfolioItem[];
@@ -343,6 +354,12 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
   updateMainService: (patch) =>
     set({ mainService: { ...get().mainService, ...patch } }),
+  servicos: [{ id: "principal", nome: "Serviço principal", preco: "25,00", tempoMin: 40 }],
+  addServico: (novo) =>
+    set({ servicos: [...get().servicos, { ...novo, id: crypto.randomUUID() }] }),
+  updateServico: (id, patch) =>
+    set({ servicos: get().servicos.map((x) => (x.id === id ? { ...x, ...patch } : x)) }),
+  removeServico: (id) => set({ servicos: get().servicos.filter((x) => x.id !== id) }),
   status: "available",
   stage: 0,
   extraMinutes: 0,
