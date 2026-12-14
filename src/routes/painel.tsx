@@ -642,29 +642,6 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
             + Adicionar serviço
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Preço do serviço">
-            <input
-              value={form.servicePrice}
-              onChange={(e) => setForm({ ...form, servicePrice: e.target.value })}
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Tempo do serviço (min)">
-            <input
-              type="number"
-              value={form.serviceDurationMin}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  serviceDurationMin:
-                    Number(e.target.value) || form.serviceDurationMin,
-                })
-              }
-              className={inputCls}
-            />
-          </Field>
-        </div>
         <div className="mt-3 grid grid-cols-3 gap-3">
           <Field label="Abre (h)">
             <input
@@ -758,38 +735,6 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" }) {
             className={inputCls}
           />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Latitude atual">
-            <input
-              type="number"
-              step="any"
-              placeholder="-23.68735"
-              value={form.latitude ?? ""}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  latitude: e.target.value === "" ? null : Number(e.target.value),
-                })
-              }
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Longitude atual">
-            <input
-              type="number"
-              step="any"
-              placeholder="-46.50292"
-              value={form.longitude ?? ""}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  longitude: e.target.value === "" ? null : Number(e.target.value),
-                })
-              }
-              className={inputCls}
-            />
-          </Field>
-        </div>
         <button
           type="button"
           onClick={() => {
