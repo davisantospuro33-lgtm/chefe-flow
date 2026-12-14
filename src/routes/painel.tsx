@@ -551,9 +551,9 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   return (
     <div className="space-y-4">
       {secao === "identidade" && (
-      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
-        <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          👋 Identidade · espelha a vitrine
+      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <p className="mb-5 text-2xl font-black tracking-tight">
+          👋 Identidade
         </p>
         <div className="mb-4 flex items-center gap-4">
           <GradientAvatar size={72} animated={false} src={profile.avatarUrl} />
@@ -617,9 +617,9 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
 
       )}
       {secao === "servicos" && (
-      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
-        <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
-          Serviços · espelha a aba de serviços
+      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <p className="mb-5 text-2xl font-black tracking-tight">
+          Serviços
         </p>
         <div className="mb-4 space-y-3">
           {servicos.map((sv) => (
@@ -721,7 +721,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
       </section>
       )}
       {secao === "ambiente" && (
-      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
+      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
         <Field label="Foto do ambiente de trabalho">
           <div className="flex items-center gap-3">
             <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/20">
@@ -752,7 +752,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
       </section>
       )}
       {secao === "contato" && (
-      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
+      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
           Contato & localização
         </p>
@@ -822,7 +822,7 @@ function EditorPortfolio() {
 
   return (
     <div className="space-y-4">
-      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
+      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           Adicionar fotos e vídeos
         </p>
@@ -848,7 +848,7 @@ function EditorPortfolio() {
         </p>
       </section>
 
-      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
+      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           Galeria ({portfolio.length})
         </p>
