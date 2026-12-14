@@ -684,7 +684,11 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
               );
             })}
           </div>
-          {secao === "ambiente" && (
+        </div>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white">Salvar serviço</motion.button>
+      </section>
+      )}
+      {secao === "ambiente" && (
       <section className="glass rounded-3xl p-5">
         <Field label="Foto do ambiente de trabalho">
           <div className="flex items-center gap-3">
@@ -716,7 +720,6 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
       </section>
       )}
       {secao === "contato" && (
-      {secao === "identidade" && (
       <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
           Contato & localização
@@ -759,17 +762,9 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
       </section>
       )}
     </div>
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          onClick={onSaveProfile}
-          className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white"
-        >
-          Salvar serviço
-        </motion.button>
-      </section>
+  );
+}
 
-
-      )}
 function EditorPortfolio() {
   const portfolio = useChefeStore((s) => s.portfolio);
   const uploadPortfolio = useChefeStore((s) => s.uploadPortfolio);
