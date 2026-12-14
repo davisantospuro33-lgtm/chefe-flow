@@ -641,11 +641,11 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
               <p className="text-base font-black">R$ {sv.preco}</p>
             </div>
           ))}
+          <p className="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">{["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].filter((_,i)=>(form.serviceDays??[]).includes(i)).join(" · ")} · {form.serviceOpenHour}h às {form.serviceCloseHour}h</p>
         </div>
         <div className="mb-4 space-y-3">
           {servicos.map((sv) => (
             <div key={sv.id} className="relative rounded-3xl bg-background p-4 ring-1 ring-border">
-              {servicosNoAr[sv.id] && <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-emerald-950"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-900" />No ar</span>}
               <Field label="Nome do serviço">
                 <input value={sv.nome} onChange={(e) => updateServico(sv.id, { nome: e.target.value })} className={inputCls} />
               </Field>
@@ -657,10 +657,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
                   <input type="number" value={sv.tempoMin} onChange={(e) => updateServico(sv.id, { tempoMin: Number(e.target.value) || 0 })} className={inputCls} />
                 </Field>
               </div>
-              <div className="mt-2 flex items-center justify-between">
-                <button type="button" onClick={() => removeServico(sv.id)} className="text-[11px] font-bold text-red-400">Remover serviço</button>
-                <button type="button" onClick={async () => { await onSaveProfile(); setServicosNoAr((cur)=>({ ...cur, [sv.id]: true })); }} className="rounded-full bg-emerald-400 px-3.5 py-1.5 text-[11px] font-black text-emerald-950">Salvar serviço</button>
-              </div>
+              <button type="button" onClick={() => removeServico(sv.id)} className="mt-2 text-[11px] font-bold text-red-400">Remover serviço</button>
             </div>
           ))}
           <button
