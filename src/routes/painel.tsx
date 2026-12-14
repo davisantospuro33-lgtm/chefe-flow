@@ -551,14 +551,14 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   return (
     <div className="space-y-4">
       {secao === "identidade" && (
-      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+      <section className="rounded-[2rem] border border-border bg-background p-6">
         <p className="mb-4 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Identidade da marca · o site do profissional</p>
         <div className="mb-4 flex items-center gap-4">
           <GradientAvatar size={72} animated={false} src={form.brandLogoUrl} />
           <div>
             <p className="text-sm font-black">Logo da marca</p>
             <p className="mb-2 text-xs text-muted-foreground">É o que aparece no site e no app instalado.</p>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-white">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-background">
               <Upload className="h-3 w-3" /> Logo da marca
               <input type="file" accept="image/*" className="hidden" onChange={(e)=>{const f=e.target.files?.[0]; if(f) setForm({...form, brandLogoUrl: URL.createObjectURL(f)});}} />
             </label>
@@ -580,13 +580,13 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             />
             <button
               onClick={() => avatarInput.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-background"
             >
               <Upload className="h-3 w-3" /> Foto de perfil
             </button>
           </div>
         </div>
-        <div className="mb-5 rounded-3xl bg-gradient-to-br from-white/10 to-white/[0.02] p-4 ring-1 ring-white/10">
+        <div className="mb-5 rounded-3xl bg-background p-4 ring-1 ring-border">
           <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Prévia na vitrine</p>
           <div className="flex items-center gap-3">
             <GradientAvatar size={56} animated={false} src={form.brandLogoUrl ?? profile.avatarUrl} />
@@ -622,7 +622,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
-          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg"
+          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg"
         >
           Salvar perfil e marca
         </motion.button>
@@ -630,13 +630,13 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
 
       )}
       {secao === "servicos" && (
-      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+      <section className="rounded-[2rem] border border-border bg-background p-6">
         <p className="mb-5 font-serif text-[28px] font-medium tracking-tight">
           Serviços
         </p>
         <div className="mb-4 space-y-3">
           {servicos.map((sv) => (
-            <div key={sv.id} className="rounded-3xl bg-gradient-to-br from-white/10 to-white/[0.02] p-4 ring-1 ring-white/10">
+            <div key={sv.id} className="rounded-3xl bg-background p-4 ring-1 ring-border">
               <Field label="Serviço">
                 <input value={sv.nome} onChange={(e) => updateServico(sv.id, { nome: e.target.value })} className={inputCls} />
               </Field>
@@ -730,11 +730,11 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             })}
           </div>
         </div>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg">Salvar serviço</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar serviço</motion.button>
       </section>
       )}
       {secao === "ambiente" && (
-      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+      <section className="rounded-[2rem] border border-border bg-background p-6">
         <Field label="Foto do ambiente de trabalho">
           <div className="flex items-center gap-3">
             <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/20">
@@ -755,17 +755,17 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             />
             <button
               onClick={() => workspaceInput.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-background"
             >
               <Upload className="h-3 w-3" /> Enviar foto
             </button>
           </div>
         </Field>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg">Salvar</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar</motion.button>
       </section>
       )}
       {secao === "contato" && (
-      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+      <section className="rounded-[2rem] border border-border bg-background p-6">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
           Contato & localização
         </p>
@@ -800,7 +800,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
-          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg"
+          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg"
         >
           Salvar contato & localização
         </motion.button>
@@ -835,7 +835,7 @@ function EditorPortfolio() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+      <section className="rounded-[2rem] border border-border bg-background p-6">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           Adicionar fotos e vídeos
         </p>
@@ -851,7 +851,7 @@ function EditorPortfolio() {
           whileTap={{ scale: 0.97 }}
           disabled={busy}
           onClick={() => input.current?.click()}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black text-white disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black text-background disabled:opacity-50"
         >
           <Upload className="h-5 w-5" />
           {busy ? "Enviando..." : "Enviar da galeria"}
@@ -861,7 +861,7 @@ function EditorPortfolio() {
         </p>
       </section>
 
-      <section className="rounded-[2rem] border border-white/15 bg-gradient-to-b from-white/[0.12] via-white/[0.05] to-transparent p-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+      <section className="rounded-[2rem] border border-border bg-background p-6">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           Galeria ({portfolio.length})
         </p>

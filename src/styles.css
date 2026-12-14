@@ -106,7 +106,7 @@
   --ig-pink: #8a8a8a;
   --ig-purple: #ffffff;
 
-  --gradient-ig: linear-gradient(135deg, #ffffff 0%, #b5b5b5 35%, #6e6e6e 60%, #e6e6e6 100%);
+  --gradient-ig: linear-gradient(135deg, #ffffff, #ffffff);
   --gradient-ig-soft: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06), rgba(255,255,255,0.12));
   --shadow-glass: 0 8px 32px 0 rgba(0,0,0,0.4), inset 0 1px 0 0 rgba(255,255,255,0.05);
   --shadow-neon: 0 0 24px var(--neon-glow), 0 0 60px oklch(1 0 0 / 0.18);
@@ -149,7 +149,7 @@
   --ring: oklch(0.1 0 0);
   --neon: oklch(0.1 0 0);
   --neon-glow: oklch(0 0 0 / 0.25);
-  --gradient-ig: linear-gradient(135deg, #111111 0%, #4a4a4a 45%, #111111 100%);
+  --gradient-ig: linear-gradient(135deg, #111111, #111111);
   --shadow-glass: 0 8px 32px 0 rgba(15,23,42,0.08), inset 0 1px 0 0 rgba(255,255,255,0.6);
 }
 
