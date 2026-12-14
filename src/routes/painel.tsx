@@ -551,7 +551,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   return (
     <div className="space-y-4">
       {secao === "identidade" && (
-      <section className="glass rounded-3xl p-5">
+      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           👋 Identidade · espelha a vitrine
         </p>
@@ -598,7 +598,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
-          className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white"
+          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg"
         >
           Salvar perfil
         </motion.button>
@@ -606,7 +606,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
 
       )}
       {secao === "servicos" && (
-      <section className="glass rounded-3xl p-5">
+      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
           Serviços · espelha a aba de serviços
         </p>
@@ -706,11 +706,11 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             })}
           </div>
         </div>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white">Salvar serviço</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg">Salvar serviço</motion.button>
       </section>
       )}
       {secao === "ambiente" && (
-      <section className="glass rounded-3xl p-5">
+      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
         <Field label="Foto do ambiente de trabalho">
           <div className="flex items-center gap-3">
             <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/20">
@@ -737,11 +737,11 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             </button>
           </div>
         </Field>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white">Salvar</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg">Salvar</motion.button>
       </section>
       )}
       {secao === "contato" && (
-      <section className="glass rounded-3xl p-5">
+      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
           Contato & localização
         </p>
@@ -776,7 +776,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
-          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white"
+          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-white shadow-lg"
         >
           Salvar contato & localização
         </motion.button>
@@ -811,7 +811,7 @@ function EditorPortfolio() {
 
   return (
     <div className="space-y-4">
-      <section className="glass rounded-3xl p-5">
+      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           Adicionar fotos e vídeos
         </p>
@@ -837,7 +837,7 @@ function EditorPortfolio() {
         </p>
       </section>
 
-      <section className="glass rounded-3xl p-5">
+      <section className="glass-strong rounded-[2rem] border border-white/10 p-6 shadow-2xl">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
           Galeria ({portfolio.length})
         </p>
@@ -891,7 +891,7 @@ function EditorPortfolio() {
 }
 
 const inputCls =
-  "w-full rounded-xl bg-white/[0.04] px-3 py-2.5 text-sm text-foreground outline-none ring-1 ring-border transition placeholder:text-muted-foreground/60 focus:ring-neon/60";
+  "w-full rounded-2xl bg-white/[0.05] px-4 py-3.5 text-[15px] font-medium text-foreground shadow-inner outline-none ring-1 ring-white/10 transition placeholder:text-muted-foreground/50 focus:bg-white/[0.08] focus:ring-2 focus:ring-neon/70";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
