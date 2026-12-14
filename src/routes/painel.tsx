@@ -45,7 +45,7 @@ const statusMeta: Record<ChefeStatus, { label: string; emoji: string }> = {
 };
 
 function Painel() {
-  const [tab, setTab] = useState<Tab>("operacao");
+  const [tab, setTab] = useState<Tab>("perfil");
   const status = useChefeStore((s) => s.status);
   const setStatus = useChefeStore((s) => s.setStatus);
   const queue = useChefeStore((s) => s.queue);
@@ -91,7 +91,7 @@ function Painel() {
           <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
             Painel privado
           </p>
-          <h1 className="truncate text-2xl font-black leading-tight">Comando CHEFE</h1>
+          <h1 className="truncate text-2xl font-black leading-tight">{profile.username || "Comando CHEFE"}</h1>
         </div>
       </div>
 
@@ -101,7 +101,7 @@ function Painel() {
           [
             { id: "operacao", label: "Operação", icon: Play },
             { id: "radar", label: "Radar GPS", icon: Radar },
-            { id: "perfil", label: "App", icon: User },
+            { id: "perfil", label: "Vitrine", icon: User },
             { id: "portfolio", label: "Portfólio", icon: ImagePlus },
             { id: "stories", label: "Stories", icon: Sparkles },
             { id: "ia", label: "IA", icon: Cpu },
@@ -491,7 +491,7 @@ function EditorPerfil() {
     <div className="space-y-4">
       <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          Identidade e perfil da vitrine
+          👋 Identidade · espelha a vitrine
         </p>
         <div className="mb-4 flex items-center gap-4">
           <GradientAvatar size={72} animated={false} src={profile.avatarUrl} />
@@ -569,81 +569,8 @@ function EditorPerfil() {
       </section>
 
       <section className="glass rounded-3xl p-5">
-        <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
-          📞 Contato & Localização
-        </p>
-        <Field label="Número de Telefone Oficial">
-          <input
-            placeholder="+55 11 99999-9999"
-            value={form.phoneOfficial ?? ""}
-            onChange={(e) => setForm({ ...form, phoneOfficial: e.target.value || null })}
-            className={inputCls}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Latitude atual">
-            <input
-              type="number"
-              step="any"
-              placeholder="-23.68735"
-              value={form.latitude ?? ""}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  latitude: e.target.value === "" ? null : Number(e.target.value),
-                })
-              }
-              className={inputCls}
-            />
-          </Field>
-          <Field label="Longitude atual">
-            <input
-              type="number"
-              step="any"
-              placeholder="-46.50292"
-              value={form.longitude ?? ""}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  longitude: e.target.value === "" ? null : Number(e.target.value),
-                })
-              }
-              className={inputCls}
-            />
-          </Field>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (!navigator.geolocation) return toast.error("Geolocalização indisponível");
-            navigator.geolocation.getCurrentPosition(
-              async (pos) => {
-                const lat = pos.coords.latitude;
-                const lng = pos.coords.longitude;
-                setForm((f) => ({ ...f, latitude: lat, longitude: lng }));
-                await updateProfile({ latitude: lat, longitude: lng });
-                toast.success("📍 Localização capturada e salva");
-              },
-              () => toast.error("Não foi possível obter localização"),
-              { enableHighAccuracy: true },
-            );
-          }}
-          className="mt-1 w-full rounded-xl bg-sky-500/15 px-3 py-3 text-xs font-black uppercase tracking-widest text-sky-300 ring-1 ring-sky-400/40 hover:bg-sky-500/25"
-        >
-          📍 Usar minha localização atual
-        </button>
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          onClick={onSaveProfile}
-          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white"
-        >
-          Salvar contato & localização
-        </motion.button>
-      </section>
-
-      <section className="glass rounded-3xl p-5">
         <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
-          Serviços da vitrine
+          Serviços · espelha a aba de serviços
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Preço do serviço">
@@ -743,6 +670,80 @@ function EditorPerfil() {
           className="mt-2 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white"
         >
           Salvar serviço
+        </motion.button>
+      </section>
+
+
+      <section className="glass rounded-3xl p-5">
+        <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
+          Contato & localização
+        </p>
+        <Field label="Número de Telefone Oficial">
+          <input
+            placeholder="+55 11 99999-9999"
+            value={form.phoneOfficial ?? ""}
+            onChange={(e) => setForm({ ...form, phoneOfficial: e.target.value || null })}
+            className={inputCls}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Latitude atual">
+            <input
+              type="number"
+              step="any"
+              placeholder="-23.68735"
+              value={form.latitude ?? ""}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  latitude: e.target.value === "" ? null : Number(e.target.value),
+                })
+              }
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Longitude atual">
+            <input
+              type="number"
+              step="any"
+              placeholder="-46.50292"
+              value={form.longitude ?? ""}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  longitude: e.target.value === "" ? null : Number(e.target.value),
+                })
+              }
+              className={inputCls}
+            />
+          </Field>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!navigator.geolocation) return toast.error("Geolocalização indisponível");
+            navigator.geolocation.getCurrentPosition(
+              async (pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                setForm((f) => ({ ...f, latitude: lat, longitude: lng }));
+                await updateProfile({ latitude: lat, longitude: lng });
+                toast.success("📍 Localização capturada e salva");
+              },
+              () => toast.error("Não foi possível obter localização"),
+              { enableHighAccuracy: true },
+            );
+          }}
+          className="mt-1 w-full rounded-xl bg-sky-500/15 px-3 py-3 text-xs font-black uppercase tracking-widest text-sky-300 ring-1 ring-sky-400/40 hover:bg-sky-500/25"
+        >
+          📍 Usar minha localização atual
+        </button>
+        <motion.button
+          whileTap={{ scale: 0.97 }}
+          onClick={onSaveProfile}
+          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-3 text-sm font-black text-white"
+        >
+          Salvar contato & localização
         </motion.button>
       </section>
 
