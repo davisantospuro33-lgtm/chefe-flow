@@ -48,6 +48,8 @@ const statusMeta: Record<ChefeStatus, { label: string; emoji: string }> = {
 function Painel() {
   const [tab, setTab] = useState<Tab>("tela1");
   const [tela1Tab, setTela1Tab] = useState<Tela1Tab>("maozinha");
+  const [socialAberto, setSocialAberto] = useState<null | "stories" | "destaques">(null);
+  const highlights = useChefeStore((s) => s.highlights);
   const status = useChefeStore((s) => s.status);
   const setStatus = useChefeStore((s) => s.setStatus);
   const queue = useChefeStore((s) => s.queue);
@@ -87,15 +89,39 @@ function Painel() {
         </div>
       </header>
 
-      <div className="mb-6 flex items-center gap-3">
-        <GradientAvatar size={64} animated={false} src={profile.avatarUrl} />
+      <div className="mb-4 flex items-center gap-3">
+        <button type="button" onClick={() => setSocialAberto(socialAberto === "stories" ? null : "stories")} className="relative shrink-0" aria-label="Postar story">
+          <GradientAvatar size={64} animated={false} src={profile.avatarUrl} />
+          <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-foreground text-sm font-black text-background ring-2 ring-background">+</span>
+        </button>
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
             Painel privado
           </p>
           <h1 className="truncate text-2xl font-black leading-tight">{profile.username || "Comando CHEFE"}</h1>
+          <p className="truncate text-xs text-muted-foreground">{profile.headline}</p>
+          <p className="truncate text-xs">{profile.bio}</p>
         </div>
       </div>
+      <div className="mb-6 flex gap-4 overflow-x-auto pb-1">
+        <button type="button" onClick={() => setSocialAberto(socialAberto === "destaques" ? null : "destaques")} className="flex shrink-0 flex-col items-center gap-1">
+          <span className="grid h-16 w-16 place-items-center rounded-full border border-border text-2xl">+</span>
+          <span className="text-[11px] text-muted-foreground">Novo</span>
+        </button>
+        {highlights.map((h) => (
+          <button key={h.id} type="button" onClick={() => setSocialAberto("destaques")} className="flex shrink-0 flex-col items-center gap-1">
+            <span className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border border-border bg-muted/20 text-lg font-black">
+              {h.coverImage ? <img src={h.coverImage} alt={h.title} className="h-full w-full object-cover" /> : h.title.slice(0, 1)}
+            </span>
+            <span className="max-w-16 truncate text-[11px] text-muted-foreground">{h.title}</span>
+          </button>
+        ))}
+      </div>
+      {socialAberto && (
+        <div className="mb-6">
+          <StoriesManager />
+        </div>
+      )}
 
       {/* Tabs */}
       <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-3 border-t border-border bg-background/90 backdrop-blur">
@@ -151,12 +177,7 @@ function Painel() {
 
       {tab === "tela1" && tela1Tab === "maozinha" && <EditorPerfil secao="identidade" />}
       {tab === "tela1" && tela1Tab === "servicos" && <EditorPerfil secao="servicos" />}
-      {tab === "tela1" && tela1Tab === "grade" && (
-        <div className="space-y-4">
-          <StoriesManager />
-          <EditorPortfolio />
-        </div>
-      )}
+      {tab === "tela1" && tela1Tab === "grade" && <EditorPortfolio />}
       {tab === "tela1" && tela1Tab === "elo" && (
         <section className="glass rounded-3xl p-5 text-center">
           <p className="text-sm font-bold">Contas vinculadas</p>
