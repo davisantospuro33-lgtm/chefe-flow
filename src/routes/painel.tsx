@@ -622,7 +622,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
           />
         </Field>
         <Field label="Apresentação · legenda / descrição">
-          <textarea defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("chefe-apresentacao")??""):""} onChange={(e)=>localStorage.setItem("chefe-apresentacao",e.target.value)} rows={3} className={inputCls} />
+          <textarea defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("chefe-apresentacao")??""):""} onChange={(e)=>localStorage.setItem("chefe-apresentacao",e.target.value)} rows={2} className={inputCls} />
         </Field>
         <motion.button
           whileTap={{ scale: 0.97 }}
@@ -634,9 +634,12 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <div className="mt-4 rounded-2xl border border-border bg-transparent p-4 opacity-70">
           <p className="text-sm font-bold">👋 Bem-vindo ao {form.brandName || "CHEFE"}.</p>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Criamos este espaço para deixar nosso atendimento mais <strong className="text-foreground">organizado, transparente e inteligente</strong>. Aqui você acompanha tudo em tempo real, sem precisar perguntar nada pelo WhatsApp.</p>
-          <div className="mt-3 rounded-xl border border-border bg-background/60 p-3.5">
-            <p className="text-xs font-semibold uppercase tracking-wider">O {form.brandName || "CHEFE"} pensa por você</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">O sistema avisa a hora exata de sair de casa, calcula a fila e atualiza seu celular automaticamente com total visão de status.</p>
+          <div className="mt-3 flex items-start gap-3 rounded-xl border border-border bg-background/60 p-3.5">
+            <div className="mt-0.5 rounded-lg bg-muted p-2 text-foreground"><Sparkles size={16} /></div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider">O {form.brandName || "CHEFE"} pensa por você</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">O sistema avisa a hora exata de sair de casa, calcula a fila e atualiza seu celular automaticamente com total visão de status.</p>
+            </div>
           </div>
         </div>
       </section>
