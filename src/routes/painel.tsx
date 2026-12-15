@@ -7,6 +7,12 @@ import { MASCOTES } from "@/lib/mascotes";
 import { CentralOperacao } from "@/components/chefe/CentralOperacao";
 import { RelogioOperacional } from "@/components/chefe/RelogioOperacional";
 import { AgentesEspecializados } from "@/components/chefe/AgentesEspecializados";
+import { Component, type ReactNode } from "react";
+class BlocoSeguro extends Component<{ nome: string; children: ReactNode }, { erro: string }> {
+  state = { erro: "" };
+  static getDerivedStateFromError(e: Error) { return { erro: e.message }; }
+  render() { return this.state.erro ? <p className="rounded-2xl border border-border p-3 text-sm">Bloco {this.props.nome} indisponível: {this.state.erro}</p> : this.props.children; }
+}
 import { GradientAvatar } from "@/components/chefe/GradientAvatar";
 import { ShareButton } from "@/components/chefe/ShareButton";
 import { PinLock } from "@/components/chefe/PinLock";
@@ -189,7 +195,7 @@ function Painel() {
       {tab === "tela1" && tela1Tab === "servicos" && <EditorPerfil secao="servicos" />}
       {tab === "tela1" && tela1Tab === "grade" && <EditorPortfolio />}
       {tab === "tela1" && tela1Tab === "elo" && <ContasVinculadas editavel />}
-      {tab === "tela2" && (<div className="space-y-4"><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Operação · controle</p><CentralOperacao /><RelogioOperacional /><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Agentes · recomendação</p><AgentesEspecializados /><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Ferramentas · configuração</p><MascotePicker /><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
+      {tab === "tela2" && (<div className="space-y-4"><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Operação · controle</p><BlocoSeguro nome="central"><CentralOperacao /></BlocoSeguro><BlocoSeguro nome="relogio"><RelogioOperacional /></BlocoSeguro><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Agentes · recomendação</p><BlocoSeguro nome="agentes"><AgentesEspecializados /></BlocoSeguro><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Ferramentas · configuração</p><BlocoSeguro nome="mascote"><MascotePicker /></BlocoSeguro><BlocoSeguro nome="ambiente"><EditorPerfil secao="ambiente" /></BlocoSeguro><BlocoSeguro nome="configai"><ConfigAI /></BlocoSeguro></div>)}
       {tab === "tela3" && (<div className="space-y-4"><EditorPerfil secao="contato" />
         <section className="space-y-3">
           <div className="rounded-2xl glass-strong p-4">
