@@ -20,7 +20,7 @@ export function AgentesEspecializados() {
     const q = pergunta.toLowerCase();
     if (q.includes("fila")) setResposta(`${presencial} presencial e ${queue.length} no encaixe. Previsão ~${waitMinutes} min.`);
     else if (q.includes("hor") || q.includes("agenda") || q.includes("vaga")) setResposta(`Próxima vaga estimada às ${hora}.`);
-    else if (q.includes("servi")) setResposta(servicos.length ? servicos.map((s) => `${s.nome}: R$ ${s.preco}, ${s.duracaoMin} min`).join(" · ") : "Nenhum serviço cadastrado.");
+    else if (q.includes("servi")) setResposta(servicos.length ? servicos.map((s) => `${s.nome}: R$ ${s.preco}, ${s.tempoMin} min`).join(" · ") : "Nenhum serviço cadastrado.");
     else if (q.includes("espera") || q.includes("demora")) setResposta(presencial > 0 ? `A espera vem dos ${presencial} presenciais com prioridade.` : "Sem fila presencial; espera é só da sequência virtual.");
     else setResposta("Posso responder sobre fila, agenda, serviços e espera com os dados reais da operação.");
   }
