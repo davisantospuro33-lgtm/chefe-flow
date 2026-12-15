@@ -5,6 +5,7 @@ import { useChefeStore } from "@/lib/chefe-store";
 export function PostsReelsCarousel() {
   const portfolio = useChefeStore((s) => s.portfolio);
   const [tab, setTab] = useState<"posts" | "reels">("posts");
+  const [aberto, setAberto] = useState<(typeof portfolio)[number] | null>(null);
 
   const posts = useMemo(
     () => portfolio.filter((p) => p.mediaType === "image"),
@@ -52,7 +53,9 @@ export function PostsReelsCarousel() {
 
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 snap-x">
         {active.map((item) => (
-          <div
+          <button
+            type="button"
+            onClick={() => setAberto(item)}
             key={item.id}
             className={`relative shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-muted ${
               tab === "reels" ? "aspect-[9/16] w-32" : "aspect-square w-32"
@@ -80,9 +83,19 @@ export function PostsReelsCarousel() {
                 className="h-full w-full object-cover"
               />
             )}
-          </div>
+          </button>
         ))}
       </div>
+      {aberto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setAberto(null)}>
+          {aberto.mediaType === "video" ? (
+            <video src={aberto.url} controls autoPlay playsInline className="max-h-full max-w-full rounded-2xl" />
+          ) : (
+            <img src={aberto.url} alt="Publicação do portfólio" className="max-h-full max-w-full rounded-2xl object-contain" />
+          )}
+          <button type="button" aria-label="Fechar" className="absolute right-4 top-4 rounded-full bg-white px-3 py-1 font-black text-black">✕</button>
+        </div>
+      )}
     </section>
   );
 }
