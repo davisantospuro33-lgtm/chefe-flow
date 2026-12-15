@@ -106,6 +106,7 @@ export interface Profile {
   contasVinculadas: { instagram?: string; tiktok?: string; x?: string };
   servicosLista: ServicoProfissional[];
   mascote: string;
+  operacao: { modalidade: string; prioridadePresencial: boolean; tom: string };
 }
 
 export interface MainService {
@@ -171,6 +172,7 @@ const DEFAULT_PROFILE: Profile = {
   contasVinculadas: {},
   servicosLista: [],
   mascote: "lobinho",
+  operacao: { modalidade: "hibrido", prioridadePresencial: true, tom: "acolhedor" },
 };
 
 interface ChefeState {
@@ -333,6 +335,7 @@ function mapProfile(row: Record<string, unknown> | null): Profile {
     contasVinculadas: (row.contas_vinculadas as Profile["contasVinculadas"]) ?? {},
     servicosLista: (row.servicos_lista as ServicoProfissional[]) ?? [],
     mascote: (row.mascote as string) || "lobinho",
+    operacao: (row.operacao as Profile["operacao"]) ?? { modalidade: "hibrido", prioridadePresencial: true, tom: "acolhedor" },
   };
 }
 
@@ -366,6 +369,7 @@ function profilePatchToRow(p: Partial<Profile>): Record<string, unknown> {
   if (p.contasVinculadas !== undefined) out.contas_vinculadas = p.contasVinculadas;
   if (p.servicosLista !== undefined) out.servicos_lista = p.servicosLista;
   if (p.mascote !== undefined) out.mascote = p.mascote;
+  if (p.operacao !== undefined) out.operacao = p.operacao;
   return out;
 }
 
@@ -550,7 +554,7 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     const { error } = await supabase.from("chefe_profile").upsert({ id: 1, ...row });
     if (error) {
       const legacy = { ...row };
-      delete legacy.brand_name; delete legacy.brand_logo_url; delete legacy.apresentacao; delete legacy.contas_vinculadas; delete legacy.servicos_lista; delete legacy.mascote;
+      delete legacy.brand_name; delete legacy.brand_logo_url; delete legacy.apresentacao; delete legacy.contas_vinculadas; delete legacy.servicos_lista; delete legacy.mascote; delete legacy.operacao;
       if (Object.keys(legacy).length) await supabase.from("chefe_profile").upsert({ id: 1, ...legacy });
     }
   },

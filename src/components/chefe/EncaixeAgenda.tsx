@@ -7,6 +7,7 @@ import { AgendaBooking } from "./AgendaBooking";
 
 export function EncaixeAgenda() {
   const servicos = useChefeStore((s) => s.servicos);
+  const modalidade = useChefeStore((s) => s.profile.operacao?.modalidade) ?? "hibrido";
   const { presencial, queue, waitMinutes, nextFree } = useSchedule();
   const [modo, setModo] = useState<"encaixe" | "agenda">("encaixe");
   const [sel, setSel] = useState<string[]>([]);
