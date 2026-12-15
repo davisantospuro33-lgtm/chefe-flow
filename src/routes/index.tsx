@@ -11,6 +11,7 @@ import { ProgressTracker } from '@/components/chefe/ProgressTracker'
 import { AIAlertBox } from '@/components/chefe/AIAlertBox'
 import { SalonMap } from '@/components/chefe/SalonMap'
 import { LeaveNotifier } from '@/components/chefe/LeaveNotifier'
+import { SmartTracking } from '@/components/chefe/SmartTracking'
 import { InstallBanner } from '@/components/chefe/InstallBanner'
 import { ChefeHeader } from '@/components/chefe/ChefeHeader'
 import { CEOChefeChat } from '@/components/chefe/CEOChefeChat'
@@ -90,6 +91,7 @@ function Index() {
           </div>
 
           <LeaveNotifier />
+          <SmartTracking />
 
           <div className="relative z-10 mt-3 px-4">
             <ProgressTracker />
