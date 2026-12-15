@@ -46,10 +46,11 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
         <span className="z-10 -mr-2 grid h-9 w-9 place-items-center rounded-full border-2 border-background bg-black"><LogoTikTok size={16} /></span>
         <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-background bg-black"><LogoX size={13} /></span>
       </div>
+      <div className={editavel ? "" : "mt-3 grid grid-cols-2 gap-2.5"}>
       {REDES.map(({ id, nome, url, Logo, cls }) => {
         const handle = contas[id];
         const card = (
-          <div className="relative mt-3 rounded-2xl border border-border bg-background p-3.5">
+          <div className={`relative rounded-2xl border border-border bg-background ${editavel ? "mt-3 p-3.5" : "h-full p-3"}`}>
             {editavel && (
               <button type="button" aria-label={`Vincular ${nome}`} onClick={(e) => { e.preventDefault(); setEditando(editando === id ? null : id); setValor(handle ?? ""); }} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full border border-border">
                 <Link2 className="h-3.5 w-3.5" />
@@ -87,6 +88,7 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
           <div key={id}>{card}</div>
         );
       })}
+      </div>
       {janela && (() => {
         const rede = REDES.find((r) => r.id === janela)!;
         const handle = contas[rede.id];
