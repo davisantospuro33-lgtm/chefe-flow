@@ -502,7 +502,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   const onSaveProfile = async () => {
     localStorage.setItem("chefe-brand-name", form.brandName || "CHEFE");
     if (form.brandLogoUrl && !form.brandLogoUrl.startsWith("blob:")) localStorage.setItem("chefe-brand-logo", form.brandLogoUrl);
-    await updateProfile(form);
+    await updateProfile({ ...form, servicosLista: servicos });
     toast.success("Perfil atualizado");
   };
 
@@ -622,7 +622,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
           />
         </Field>
         <Field label="Apresentação · legenda / descrição">
-          <textarea defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("chefe-apresentacao")??""):""} onChange={(e)=>localStorage.setItem("chefe-apresentacao",e.target.value)} rows={2} className={inputCls} />
+          <textarea value={form.apresentacao ?? ""} onChange={(e)=>{localStorage.setItem("chefe-apresentacao",e.target.value); setForm({...form, apresentacao: e.target.value});}} rows={2} className={inputCls} />
         </Field>
         <motion.button
           whileTap={{ scale: 0.97 }}

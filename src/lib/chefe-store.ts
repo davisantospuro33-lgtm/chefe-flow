@@ -102,6 +102,9 @@ export interface Profile {
   /** margem operacional entre atendimentos (min) */
   serviceBufferMin: number;
   aiGreeting: string;
+  apresentacao: string;
+  contasVinculadas: { instagram?: string; tiktok?: string; x?: string };
+  servicosLista: ServicoProfissional[];
 }
 
 export interface MainService {
@@ -163,6 +166,9 @@ const DEFAULT_PROFILE: Profile = {
   serviceBufferMin: 0,
   aiGreeting:
     "Salve! Aqui é a Atendente do CHEFE. Como posso te ajudar hoje?",
+  apresentacao: "",
+  contasVinculadas: {},
+  servicosLista: [],
 };
 
 interface ChefeState {
@@ -300,8 +306,8 @@ function mapProfile(row: Record<string, unknown> | null): Profile {
     bio: (row.bio as string) ?? DEFAULT_PROFILE.bio,
     headline: (row.headline as string) ?? DEFAULT_PROFILE.headline,
     avatarUrl: (row.avatar_url as string | null) ?? DEFAULT_PROFILE.avatarUrl,
-    brandName: (typeof localStorage !== "undefined" && localStorage.getItem("chefe-brand-name")) || DEFAULT_PROFILE.brandName,
-    brandLogoUrl: (typeof localStorage !== "undefined" && localStorage.getItem("chefe-brand-logo")) || DEFAULT_PROFILE.brandLogoUrl,
+    brandName: (row.brand_name as string) || (typeof localStorage !== "undefined" && localStorage.getItem("chefe-brand-name")) || DEFAULT_PROFILE.brandName,
+    brandLogoUrl: (row.brand_logo_url as string | null) || (typeof localStorage !== "undefined" && localStorage.getItem("chefe-brand-logo")) || DEFAULT_PROFILE.brandLogoUrl,
     workspacePhotoUrl: (row.workspace_photo_url as string | null) ?? null,
     postsCount: (row.posts_count as string) ?? DEFAULT_PROFILE.postsCount,
     cutsCount: (row.cuts_count as string) ?? DEFAULT_PROFILE.cutsCount,
@@ -321,6 +327,9 @@ function mapProfile(row: Record<string, unknown> | null): Profile {
     serviceBufferMin:
       (row.service_buffer_min as number) ?? DEFAULT_PROFILE.serviceBufferMin,
     aiGreeting: (row.ai_greeting as string) ?? DEFAULT_PROFILE.aiGreeting,
+    apresentacao: (row.apresentacao as string) ?? (typeof localStorage !== "undefined" ? localStorage.getItem("chefe-apresentacao") ?? "" : ""),
+    contasVinculadas: (row.contas_vinculadas as Profile["contasVinculadas"]) ?? {},
+    servicosLista: (row.servicos_lista as ServicoProfissional[]) ?? [],
   };
 }
 
@@ -348,6 +357,11 @@ function profilePatchToRow(p: Partial<Profile>): Record<string, unknown> {
   if (p.serviceBufferMin !== undefined)
     out.service_buffer_min = p.serviceBufferMin;
   if (p.aiGreeting !== undefined) out.ai_greeting = p.aiGreeting;
+  if (p.brandName !== undefined) out.brand_name = p.brandName;
+  if (p.brandLogoUrl !== undefined) out.brand_logo_url = p.brandLogoUrl;
+  if (p.apresentacao !== undefined) out.apresentacao = p.apresentacao;
+  if (p.contasVinculadas !== undefined) out.contas_vinculadas = p.contasVinculadas;
+  if (p.servicosLista !== undefined) out.servicos_lista = p.servicosLista;
   return out;
 }
 
@@ -529,7 +543,12 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     set({ profile: { ...get().profile, ...patch } });
     const row = profilePatchToRow(patch);
     if (Object.keys(row).length === 0) return;
-    await supabase.from("chefe_profile").upsert({ id: 1, ...row });
+    const { error } = await supabase.from("chefe_profile").upsert({ id: 1, ...row });
+    if (error) {
+      const legacy = { ...row };
+      delete legacy.brand_name; delete legacy.brand_logo_url; delete legacy.apresentacao; delete legacy.contas_vinculadas; delete legacy.servicos_lista;
+      if (Object.keys(legacy).length) await supabase.from("chefe_profile").upsert({ id: 1, ...legacy });
+    }
   },
 
   saveReview: async (r) => {
@@ -757,6 +776,7 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
       instrucoesDoChefe: s?.instrucoes_do_chefe ?? "",
       pessoasNoSalao: salao.data?.pessoas_no_salao ?? 0,
       profile: mapProfile(profile.data as Record<string, unknown> | null),
+      servicos: (() => { const lista = mapProfile(profile.data as Record<string, unknown> | null).servicosLista; return lista.length ? lista : get().servicos; })(),
       queue: (queue.data ?? []).map(mapQueue),
       agenda: (agenda.data ?? []).map(mapAgenda),
       pendentes: (pendentes.data ?? []) as Pendente[],

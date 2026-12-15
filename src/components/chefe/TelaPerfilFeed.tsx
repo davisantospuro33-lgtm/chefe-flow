@@ -105,8 +105,8 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
 
       {aba === "bemvindo" && (
         <section className="mt-2 p-4">
-          {typeof localStorage !== "undefined" && localStorage.getItem("chefe-apresentacao") && (
-            <p className="mb-3 whitespace-pre-line text-sm leading-relaxed">{localStorage.getItem("chefe-apresentacao")}</p>
+          {(profile.apresentacao || (typeof localStorage !== "undefined" && localStorage.getItem("chefe-apresentacao"))) && (
+            <p className="mb-3 whitespace-pre-line text-sm leading-relaxed">{profile.apresentacao || localStorage.getItem("chefe-apresentacao")}</p>
           )}
           <div className="glass-strong rounded-2xl border border-border p-5 shadow-xl">
             <div className="mb-2 flex items-center gap-2">

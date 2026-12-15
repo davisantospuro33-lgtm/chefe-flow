@@ -31,11 +31,13 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
   const [valor, setValor] = useState("");
   const [janela, setJanela] = useState<string | null>(null);
   const portfolio = useChefeStore((s) => s.portfolio);
-  useEffect(() => { setContas(lerContas()); }, []);
+  const profileContas = useChefeStore((s) => s.profile.contasVinculadas);
+  const updateProfile = useChefeStore((s) => s.updateProfile);
+  useEffect(() => { setContas({ ...lerContas(), ...profileContas }); }, [profileContas]);
   const salvar = (id: keyof ContaVinculada) => {
     const handle = valor.trim().replace(/^@/, "");
     const next = { ...contas, [id]: handle || undefined };
-    setContas(next); localStorage.setItem(KEY, JSON.stringify(next)); setEditando(null);
+    setContas(next); localStorage.setItem(KEY, JSON.stringify(next)); void updateProfile({ contasVinculadas: next }); setEditando(null);
   };
   return (
     <div>
