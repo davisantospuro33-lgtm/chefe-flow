@@ -96,7 +96,7 @@ function Painel() {
           <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-foreground text-sm font-black text-background ring-2 ring-background">+</span>
         </button>
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             Painel privado
           </p>
           <h1 className="truncate text-2xl font-black leading-tight">{profile.username || "Comando CHEFE"}</h1>
@@ -236,7 +236,7 @@ function Painel() {
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Inbox className="h-4 w-4" style={{ color: "#38bdf8" }} />
-            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               Solicitações da IA
             </p>
           </div>
@@ -317,7 +317,7 @@ function Painel() {
 
       {/* Status selector */}
       <section className="glass rounded-3xl p-4">
-        <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+        <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           Alterar Status
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -353,7 +353,7 @@ function Painel() {
       <section className="mt-4 relative overflow-hidden rounded-3xl p-[1.5px]">
         <div className="absolute inset-0 bg-gradient-ig" />
         <div className="relative rounded-[calc(1.5rem-1.5px)] glass-strong p-5">
-          <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-gradient-ig">
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-gradient-ig">
             Cliente atual
           </p>
           <h2 className="text-2xl font-black">{current?.name ?? "Nenhum cliente"}</h2>
@@ -392,7 +392,7 @@ function Painel() {
       <section className="mt-4 glass rounded-3xl p-5">
         <div className="mb-1 flex items-center gap-2">
           <Users className="h-4 w-4 text-amber-300" />
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             📍 Pessoas no Salão Agora (sofá)
           </p>
         </div>
@@ -459,7 +459,7 @@ function Painel() {
 
       {/* Queue mini */}
       <section className="mt-4 glass rounded-3xl p-5">
-        <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+        <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           Fila atual · arraste para reordenar
         </p>
         <SortableQueue />
@@ -546,8 +546,8 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   return (
     <div className="space-y-4">
       {secao === "identidade" && (
-      <section className="rounded-[2rem] border border-border bg-background p-6">
-        <p className="mb-4 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Identidade da marca · o site do profissional</p>
+      <section className="rounded-3xl border border-border bg-background p-4">
+        <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Identidade da marca · o site do profissional</p>
         <div className="mb-4 flex items-center gap-4">
           <GradientAvatar size={72} animated={false} src={form.brandLogoUrl} />
           <div>
@@ -562,7 +562,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <Field label="Nome da marca">
           <input value={form.brandName} onChange={(e)=>setForm({...form, brandName:e.target.value})} className={inputCls} />
         </Field>
-        <p className="mb-4 mt-7 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Perfil do profissional</p>
+        <p className="mb-4 mt-7 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Perfil do profissional</p>
         <div className="mb-4 flex items-center gap-4">
           <GradientAvatar size={72} animated={false} src={profile.avatarUrl} />
           <div>
@@ -617,7 +617,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
-          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg"
+          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow-lg"
         >
           Salvar perfil e marca
         </motion.button>
@@ -625,8 +625,8 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
 
       )}
       {secao === "servicos" && (
-      <section className="rounded-[2rem] border border-border bg-background p-6">
-        <p className="mb-1 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Serviços do profissional</p>
+      <section className="rounded-3xl border border-border bg-background p-4">
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Serviços do profissional</p>
         <div className="mb-4 rounded-3xl bg-background p-4 ring-1 ring-border">
           <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Prévia na vitrine</p>
           {servicos.map((sv)=>(
@@ -637,7 +637,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
           ))}
           <p className="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">{["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].filter((_,i)=>(form.serviceDays??[]).includes(i)).join(" · ")} · {form.serviceOpenHour}h às {form.serviceCloseHour}h</p>
         </div>
-        <p className="mb-2 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Meus serviços · toque para editar</p>
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Meus serviços · toque para editar</p>
         <div className="mb-4 divide-y divide-border rounded-3xl bg-background px-4 ring-1 ring-border">
           {servicos.map((sv) => (
             <div key={sv.id}>
@@ -673,8 +673,8 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             + Adicionar outro serviço
           </button>
         </div>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="w-full rounded-2xl bg-gradient-ig px-4 py-3.5 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar serviços</motion.button>
-        <p className="mb-2 mt-6 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Horário de expediente</p>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="w-full rounded-2xl bg-gradient-ig px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow-lg">Salvar serviços</motion.button>
+        <p className="mb-2 mt-6 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Horário de expediente</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Abre (h)">
             <input
@@ -733,11 +733,11 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             })}
           </div>
         </div>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar expediente</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow-lg">Salvar expediente</motion.button>
       </section>
       )}
       {secao === "ambiente" && (
-      <section className="rounded-[2rem] border border-border bg-background p-6">
+      <section className="rounded-3xl border border-border bg-background p-4">
         <Field label="Foto do ambiente de trabalho">
           <div className="flex items-center gap-3">
             <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/20">
@@ -764,12 +764,12 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             </button>
           </div>
         </Field>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow-lg">Salvar</motion.button>
       </section>
       )}
       {secao === "contato" && (
-      <section className="rounded-[2rem] border border-border bg-background p-6">
-        <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
+      <section className="rounded-3xl border border-border bg-background p-4">
+        <p className="mb-4 text-[10px] font-semibold uppercase tracking-wider text-sky-300">
           Contato & localização
         </p>
         <Field label="Número de Telefone Oficial">
@@ -803,7 +803,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
-          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg"
+          className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow-lg"
         >
           Salvar contato & localização
         </motion.button>
@@ -839,8 +839,8 @@ function EditorPortfolio() {
   };
 
   return (
-    <section className="rounded-[2rem] border border-border bg-background p-6">
-      <p className="text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Portfólio do profissional</p>
+    <section className="rounded-3xl border border-border bg-background p-4">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Portfólio do profissional</p>
       <input ref={input} type="file" accept={aba === "reels" ? "video/*" : "image/*"} multiple onChange={onFiles} className="hidden" />
       <nav className="mt-3 flex border-b border-border">
         <button type="button" aria-label="Posts" onClick={() => setAba("posts")} className={`flex flex-1 items-center justify-center border-b-2 py-2 transition ${aba === "posts" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}><LayoutGrid className="h-[18px] w-[18px]" /></button>
@@ -863,12 +863,12 @@ function EditorPortfolio() {
 }
 
 const inputCls =
-  "w-full rounded-xl bg-white/[0.05] px-3 py-2.5 text-sm font-medium text-foreground outline-none ring-1 ring-white/10 transition placeholder:text-muted-foreground/50 focus:bg-white/[0.08] focus:ring-2 focus:ring-neon/70";
+  "w-full rounded-lg bg-white/[0.05] px-3 py-2 text-[13px] font-normal text-foreground outline-none ring-1 ring-white/10 transition placeholder:text-muted-foreground/50 focus:bg-white/[0.08] focus:ring-2 focus:ring-neon/70";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="mb-3 block">
-      <span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+      <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
       {children}
