@@ -7,7 +7,7 @@ export function AgentesEspecializados() {
   const { presencial, queue, waitMinutes, nextFree } = useSchedule();
   const [pergunta, setPergunta] = useState("");
   const [resposta, setResposta] = useState("");
-  const hora = new Date(nextFree).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const hora = nextFree ? new Date(nextFree).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "sem vaga";
   const agentes = [
     { nome: "Recepção", texto: presencial > 0 ? `Orienta: ${presencial} presencial, encaixe aguardando prioridade.` : "Orienta: movimento livre para novos clientes." },
     { nome: "Serviços", texto: servicos.length ? `${servicos.length} serviços ativos no catálogo.` : "Nenhum serviço cadastrado ainda." },
