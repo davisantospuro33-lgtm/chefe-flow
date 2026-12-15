@@ -189,7 +189,7 @@ function Painel() {
       {tab === "tela1" && tela1Tab === "servicos" && <EditorPerfil secao="servicos" />}
       {tab === "tela1" && tela1Tab === "grade" && <EditorPortfolio />}
       {tab === "tela1" && tela1Tab === "elo" && <ContasVinculadas editavel />}
-      {tab === "tela2" && (<div className="space-y-4"><CentralOperacao /><RelogioOperacional /><AgentesEspecializados /><MascotePicker /><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
+      {tab === "tela2" && (<div className="space-y-4"><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Operação · controle</p><CentralOperacao /><RelogioOperacional /><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Agentes · recomendação</p><AgentesEspecializados /><p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Ferramentas · configuração</p><MascotePicker /><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
       {tab === "tela3" && (<div className="space-y-4"><EditorPerfil secao="contato" />
         <section className="space-y-3">
           <div className="rounded-2xl glass-strong p-4">
