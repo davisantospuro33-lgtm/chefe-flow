@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link2, Play } from "lucide-react";
+import { Link2, Play, X, ExternalLink } from "lucide-react";
+import { useChefeStore } from "@/lib/chefe-store";
 
 export type ContaVinculada = { instagram?: string; tiktok?: string; x?: string };
 const KEY = "chefe-contas-vinculadas";
@@ -28,6 +29,8 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
   const [contas, setContas] = useState<ContaVinculada>({});
   const [editando, setEditando] = useState<string | null>(null);
   const [valor, setValor] = useState("");
+  const [janela, setJanela] = useState<string | null>(null);
+  const portfolio = useChefeStore((s) => s.portfolio);
   useEffect(() => { setContas(lerContas()); }, []);
   const salvar = (id: keyof ContaVinculada) => {
     const handle = valor.trim().replace(/^@/, "");
@@ -64,20 +67,50 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
               </div>
             )}
             <div className="mt-3 grid grid-cols-3 gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="relative aspect-[0.92] rounded-lg bg-gradient-to-br from-muted to-background ring-1 ring-border">
-                  {id === "tiktok" && i === 1 && <Play className="absolute inset-0 m-auto h-3.5 w-3.5 text-muted-foreground" />}
-                </div>
-              ))}
+              {[0, 1, 2].map((i) => {
+                const item = portfolio.filter((x) => id === "tiktok" ? x.mediaType === "video" : x.mediaType !== "video")[i];
+                return (
+                  <div key={i} className="relative aspect-[0.92] overflow-hidden rounded-lg bg-gradient-to-br from-muted to-background ring-1 ring-border">
+                    {item && (item.mediaType === "video" ? <video src={item.url} muted playsInline className="h-full w-full object-cover" /> : <img src={item.url} alt="" className="h-full w-full object-cover" loading="lazy" />)}
+                    {id === "tiktok" && item && <Play className="absolute inset-0 m-auto h-3.5 w-3.5 text-white drop-shadow" />}
+                  </div>
+                );
+              })}
             </div>
           </div>
         );
         return handle && !editavel ? (
-          <a key={id} href={`${url}${handle}`} target="_blank" rel="noreferrer" className="block">{card}</a>
+          <button key={id} type="button" onClick={() => setJanela(id)} className="block w-full text-left">{card}</button>
         ) : (
           <div key={id}>{card}</div>
         );
       })}
+      {janela && (() => {
+        const rede = REDES.find((r) => r.id === janela)!;
+        const handle = contas[rede.id];
+        const itens = portfolio.filter((x) => rede.id === "tiktok" ? x.mediaType === "video" : x.mediaType !== "video");
+        return (
+          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-3" onClick={() => setJanela(null)}>
+            <div className="max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-border bg-background p-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-2.5">
+                <span className={`grid h-9 w-9 place-items-center rounded-full ${rede.cls}`}><rede.Logo /></span>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-black">@{handle}</p><p className="text-[11px] text-muted-foreground">{rede.nome}</p></div>
+                <button type="button" aria-label="Fechar" onClick={() => setJanela(null)} className="grid h-8 w-8 place-items-center rounded-full border border-border"><X className="h-4 w-4" /></button>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-1.5">
+                {itens.length === 0 && <p className="col-span-3 py-6 text-center text-xs text-muted-foreground">Nenhuma postagem aqui ainda.</p>}
+                {itens.map((item) => (
+                  <div key={item.id} className="relative aspect-[0.85] overflow-hidden rounded-lg ring-1 ring-border">
+                    {item.mediaType === "video" ? <video src={item.url} autoPlay loop muted playsInline className="h-full w-full object-cover" /> : <img src={item.url} alt="" className="h-full w-full object-cover" loading="lazy" />}
+                    {item.mediaType === "video" && <Play className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow" />}
+                  </div>
+                ))}
+              </div>
+              <a href={`${rede.url}${handle}`} target="_blank" rel="noreferrer" className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background">Abrir no {rede.nome} <ExternalLink className="h-3.5 w-3.5" /></a>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
