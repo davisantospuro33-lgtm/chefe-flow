@@ -164,11 +164,11 @@ function Painel() {
               <button
                 key={t.id}
                 onClick={() => setTela1Tab(t.id)}
-                className={`flex flex-1 items-center justify-center border-b-2 py-2.5 transition ${
+                className={`flex flex-1 items-center justify-center border-b-2 py-2 transition ${
                   active ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"
                 }`}
               >
-                <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.8} />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.8} />
               </button>
             );
           })}
@@ -495,7 +495,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   const updateProfile = useChefeStore((s) => s.updateProfile);
 
   const [form, setForm] = useState(profile);
-  const [servicosNoAr, setServicosNoAr] = useState<Record<string, boolean>>({});
+  const [servicoAberto, setServicoAberto] = useState<string | null>(null);
   useEffect(() => setForm(profile), [profile]);
   const avatarInput = useRef<HTMLInputElement>(null);
   const workspaceInput = useRef<HTMLInputElement>(null);
@@ -643,23 +643,34 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
           ))}
           <p className="mt-3 border-t border-border pt-3 text-[11px] text-muted-foreground">{["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].filter((_,i)=>(form.serviceDays??[]).includes(i)).join(" · ")} · {form.serviceOpenHour}h às {form.serviceCloseHour}h</p>
         </div>
-        <div className="mb-4 space-y-3">
+        <p className="mb-2 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Meus serviços · toque para editar</p>
+        <div className="mb-4 divide-y divide-border rounded-3xl bg-background px-4 ring-1 ring-border">
           {servicos.map((sv) => (
-            <div key={sv.id} className="relative rounded-3xl bg-background p-4 ring-1 ring-border">
-              <Field label="Nome do serviço">
-                <input value={sv.nome} onChange={(e) => updateServico(sv.id, { nome: e.target.value })} className={inputCls} />
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Preço (R$)">
-                  <input value={sv.preco} onChange={(e) => updateServico(sv.id, { preco: e.target.value })} className={inputCls} />
-                </Field>
-                <Field label="Tempo (min)">
-                  <input type="number" value={sv.tempoMin} onChange={(e) => updateServico(sv.id, { tempoMin: Number(e.target.value) || 0 })} className={inputCls} />
-                </Field>
-              </div>
-              <button type="button" onClick={() => removeServico(sv.id)} className="mt-2 text-[11px] font-bold text-red-400">Remover serviço</button>
+            <div key={sv.id}>
+              <button type="button" onClick={() => setServicoAberto(servicoAberto === sv.id ? null : sv.id)} className="flex w-full items-center justify-between py-3 text-left">
+                <span><span className="block text-sm font-black">{sv.nome || "Novo serviço"}</span><span className="block text-[11px] text-muted-foreground">{sv.tempoMin} min · R$ {sv.preco || "0,00"}</span></span>
+                <span className="text-muted-foreground">{servicoAberto === sv.id ? "⌄" : "›"}</span>
+              </button>
+              {servicoAberto === sv.id && (
+                <div className="pb-4">
+                  <Field label="Nome do serviço">
+                    <input value={sv.nome} onChange={(e) => updateServico(sv.id, { nome: e.target.value })} className={inputCls} />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Preço (R$)">
+                      <input value={sv.preco} onChange={(e) => updateServico(sv.id, { preco: e.target.value })} className={inputCls} />
+                    </Field>
+                    <Field label="Tempo (min)">
+                      <input type="number" value={sv.tempoMin} onChange={(e) => updateServico(sv.id, { tempoMin: Number(e.target.value) || 0 })} className={inputCls} />
+                    </Field>
+                  </div>
+                  <button type="button" onClick={() => removeServico(sv.id)} className="mt-1 text-[11px] font-bold text-red-400">Remover serviço</button>
+                </div>
+              )}
             </div>
           ))}
+        </div>
+        <div className="mb-4">
           <button
             type="button"
             onClick={() => addServico({ nome: "", preco: "", tempoMin: 30 })}
@@ -668,7 +679,8 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             + Adicionar outro serviço
           </button>
         </div>
-        <p className="mb-2 mt-5 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Horário de expediente</p>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="w-full rounded-2xl bg-gradient-ig px-4 py-3.5 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar serviços</motion.button>
+        <p className="mb-2 mt-6 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Horário de expediente</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Abre (h)">
             <input
@@ -727,7 +739,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             })}
           </div>
         </div>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar serviços</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="mt-3 w-full rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black uppercase tracking-widest text-background shadow-lg">Salvar expediente</motion.button>
       </section>
       )}
       {secao === "ambiente" && (
