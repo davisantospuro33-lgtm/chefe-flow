@@ -6,6 +6,7 @@ import { useChefeStore, type ChefeStatus } from "@/lib/chefe-store";
 import { MASCOTES } from "@/lib/mascotes";
 import { CentralOperacao } from "@/components/chefe/CentralOperacao";
 import { RelogioOperacional } from "@/components/chefe/RelogioOperacional";
+import { AgentesEspecializados } from "@/components/chefe/AgentesEspecializados";
 import { GradientAvatar } from "@/components/chefe/GradientAvatar";
 import { ShareButton } from "@/components/chefe/ShareButton";
 import { PinLock } from "@/components/chefe/PinLock";
@@ -188,7 +189,7 @@ function Painel() {
       {tab === "tela1" && tela1Tab === "servicos" && <EditorPerfil secao="servicos" />}
       {tab === "tela1" && tela1Tab === "grade" && <EditorPortfolio />}
       {tab === "tela1" && tela1Tab === "elo" && <ContasVinculadas editavel />}
-      {tab === "tela2" && (<div className="space-y-4"><CentralOperacao /><RelogioOperacional /><MascotePicker /><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
+      {tab === "tela2" && (<div className="space-y-4"><CentralOperacao /><RelogioOperacional /><AgentesEspecializados /><MascotePicker /><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
       {tab === "tela3" && (<div className="space-y-4"><EditorPerfil secao="contato" />
         <section className="space-y-3">
           <div className="rounded-2xl glass-strong p-4">
