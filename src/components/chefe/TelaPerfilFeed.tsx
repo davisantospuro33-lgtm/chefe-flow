@@ -14,6 +14,7 @@ import {
 import { CEOChefeChat } from './CEOChefeChat';
 import { ChefeHeader } from './ChefeHeader';
 import { Highlights } from './Highlights';
+import { ContasVinculadas } from "./ContasVinculadas";
 import { Reviews } from "./Reviews";
 import { useChefeStore } from '@/lib/chefe-store';
 
@@ -165,29 +166,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
 
       {aba === "portfolio" && mediaSlot}
 
-      {aba === "vinculadas" && (
-        <section className="mt-2 space-y-3 p-4">
-          {[
-            { nome: "Instagram", Icon: Instagram },
-            { nome: "TikTok", Icon: Link2 },
-          ].map(({ nome, Icon }) => (
-            <div
-              key={nome}
-              className="glass-strong flex items-center gap-3 rounded-2xl border border-border p-4 shadow-xl"
-            >
-              <div className="rounded-xl bg-muted p-2.5 text-foreground">
-                <Icon size={20} />
-              </div>
-              <div>
-                <p className="text-sm font-bold">{nome}</p>
-                <p className="text-xs text-muted-foreground">
-                  Conta vinculada pelo profissional no painel
-                </p>
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
+      {aba === "vinculadas" && (<section className="mt-2 p-4"><ContasVinculadas /></section>)}
 
       {/* 5. BOTÃO FLUTUANTE — COPILOTO CEOCHEFE */}
       <div className="fixed bottom-24 right-4 z-50">

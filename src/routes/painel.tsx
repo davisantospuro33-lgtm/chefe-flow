@@ -6,6 +6,7 @@ import { useChefeStore, type ChefeStatus } from "@/lib/chefe-store";
 import { GradientAvatar } from "@/components/chefe/GradientAvatar";
 import { ShareButton } from "@/components/chefe/ShareButton";
 import { PinLock } from "@/components/chefe/PinLock";
+import { ContasVinculadas } from "@/components/chefe/ContasVinculadas";
 import { ConfigAI } from "@/components/chefe/ConfigAI";
 import { AdminMap } from "@/components/chefe/AdminMap";
 import { SortableQueue } from "@/components/chefe/SortableQueue";
@@ -178,14 +179,7 @@ function Painel() {
       {tab === "tela1" && tela1Tab === "maozinha" && <EditorPerfil secao="identidade" />}
       {tab === "tela1" && tela1Tab === "servicos" && <EditorPerfil secao="servicos" />}
       {tab === "tela1" && tela1Tab === "grade" && <EditorPortfolio />}
-      {tab === "tela1" && tela1Tab === "elo" && (
-        <section className="glass rounded-3xl p-5 text-center">
-          <p className="text-sm font-bold">Contas vinculadas</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Instagram e TikTok do profissional aparecem aqui e espelham na aba do elo da vitrine.
-          </p>
-        </section>
-      )}
+      {tab === "tela1" && tela1Tab === "elo" && <ContasVinculadas editavel />}
       {tab === "tela2" && (<div className="space-y-4"><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
       {tab === "tela3" && (<div className="space-y-4"><EditorPerfil secao="contato" />
         <section className="space-y-3">
