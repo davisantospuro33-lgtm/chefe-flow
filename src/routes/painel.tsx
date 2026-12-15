@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Play, Scissors, Plus, Minus, Clock, RotateCcw, Users, Inbox, Check, X, MessageCircle, User, ImagePlus, Trash2, Upload, Cpu, Film, Radar, Sparkles, Home, UserCog, MapPin, Hand, Layers, LayoutGrid, Link2 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useChefeStore, type ChefeStatus } from "@/lib/chefe-store";
+import { MASCOTES } from "@/lib/mascotes";
 import { GradientAvatar } from "@/components/chefe/GradientAvatar";
 import { ShareButton } from "@/components/chefe/ShareButton";
 import { PinLock } from "@/components/chefe/PinLock";
