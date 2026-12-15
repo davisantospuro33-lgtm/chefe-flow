@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Upload, Trash2, Plus, Film, X } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +23,14 @@ export function StoriesManager() {
   const [uploading, setUploading] = useState(false);
   const [newHighlightTitle, setNewHighlightTitle] = useState("");
   const [selectedHighlightId, setSelectedHighlightId] = useState<string | null>(null);
+  const [interacoes, setInteracoes] = useState<{ story_id: string; cliente: string | null; tipo: string; valor: string | null; created_at: string }[]>([]);
+  useEffect(() => {
+    void (async () => {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data } = await supabase.from("chefe_story_interactions").select("story_id,cliente,tipo,valor,created_at").order("created_at", { ascending: false }).limit(100);
+      setInteracoes((data ?? []) as typeof interacoes);
+    })();
+  }, []);
 
   // Handle story upload
   const handleStoryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -366,6 +374,19 @@ export function StoriesManager() {
             ))}
           </div>
         )}
+      </section>
+      <section className="glass rounded-3xl p-5">
+        <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">👁 Quem viu · curtidas · reações</p>
+        {interacoes.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma visualização ainda.</p>}
+        <div className="space-y-2">
+          {interacoes.map((i, idx) => (
+            <div key={idx} className="flex items-center gap-2 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs">
+              <span>{i.tipo === "like" ? "❤️" : i.valor === "view" ? "👁" : i.valor && i.valor.length <= 2 ? i.valor : "💬"}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{i.cliente || "Cliente"}</span>
+              <span className="truncate text-muted-foreground">{i.tipo === "like" ? "curtiu" : i.valor === "view" ? "visualizou" : i.valor}</span>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );

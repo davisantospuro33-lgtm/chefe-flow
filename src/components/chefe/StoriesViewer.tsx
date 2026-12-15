@@ -33,6 +33,11 @@ export function StoriesViewer({ stories, open, onClose, initialIndex = 0 }: Prop
   }, [open, initialIndex]);
 
   useEffect(() => {
+    if (open && stories[index]) recordStoryInteraction(stories[index].id, "rating", "view");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, index]);
+
+  useEffect(() => {
     if (!open || !stories.length) return;
     if (stories[index]?.mediaType === "video") return;
 
@@ -179,6 +184,11 @@ export function StoriesViewer({ stories, open, onClose, initialIndex = 0 }: Prop
           animate={{ opacity: 1, y: 0 }}
           className="absolute bottom-0 inset-x-0 p-4 pb-6 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex items-center gap-3 z-20"
         >
+          <div className="absolute -top-12 inset-x-0 flex justify-center gap-3 text-2xl">
+            {["❤️", "🔥", "😍", "👏", "😮"].map((emoji) => (
+              <button key={emoji} type="button" aria-label={`Reagir ${emoji}`} onClick={() => { recordStoryInteraction(current.id, "comment", emoji); toast.success(`${emoji} enviado!`); }} className="transition hover:scale-125 active:scale-90">{emoji}</button>
+            ))}
+          </div>
           <form onSubmit={handleSendComment} className="flex-1">
             <input
               type="text"

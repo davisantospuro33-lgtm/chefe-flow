@@ -722,6 +722,8 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     set((state) => ({
       storyInteractions: [...state.storyInteractions, interaction],
     }));
+    const cliente = typeof localStorage !== "undefined" ? localStorage.getItem("chefe-cliente-nome") : null;
+    void supabase.from("chefe_story_interactions").insert({ story_id: storyId, cliente, tipo: type, valor: String(value) });
   },
 
   hydrate: async () => {
