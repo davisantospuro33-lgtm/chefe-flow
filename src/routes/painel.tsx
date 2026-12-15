@@ -91,6 +91,7 @@ function Painel() {
 
       <div className="mb-4 flex items-center gap-2">
         <h2 className="max-w-[9rem] truncate text-xl font-black tracking-wider uppercase">{profile.brandName || "CHEFE"}</h2>
+        <img src={profile.brandLogoUrl ?? "/icon-192.png"} alt="Logo da marca" className="mx-auto h-9 w-9 rounded-full object-cover" />
         <ThemeToggle />
         <ShareButton />
       </div>

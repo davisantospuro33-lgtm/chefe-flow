@@ -10,6 +10,7 @@ interface ChefeHeaderProps {
 
 export const ChefeHeader: React.FC<ChefeHeaderProps> = ({ onOpenChat }) => {
   const brand = useChefeStore((s) => s.profile.brandName);
+  const brandLogo = useChefeStore((s) => s.profile.brandLogoUrl);
 
   return (
     <>
@@ -29,6 +30,7 @@ export const ChefeHeader: React.FC<ChefeHeaderProps> = ({ onOpenChat }) => {
           </h1>
         </div>
 
+        <img src={brandLogo ?? "/icon-192.png"} alt="Logo da marca" className="h-9 w-9 rounded-full object-cover" />
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <button
