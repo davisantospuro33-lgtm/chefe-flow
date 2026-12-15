@@ -95,7 +95,7 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
           <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-3" onClick={() => setJanela(null)}>
             <div className="max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-border bg-background p-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center gap-2.5">
-                <span className={`grid h-9 w-9 place-items-center rounded-full ${rede.cls}`}><rede.Logo /></span>
+                <img src={`https://unavatar.io/${rede.id}/${handle}`} alt="" className="h-10 w-10 rounded-full object-cover ring-1 ring-border" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                 <div className="min-w-0 flex-1"><p className="truncate text-sm font-black">@{handle}</p><p className="text-[11px] text-muted-foreground">{rede.nome}</p></div>
                 <button type="button" aria-label="Fechar" onClick={() => setJanela(null)} className="grid h-8 w-8 place-items-center rounded-full border border-border"><X className="h-4 w-4" /></button>
               </div>
