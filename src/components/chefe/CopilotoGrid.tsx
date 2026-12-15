@@ -2,9 +2,8 @@ import { useState } from "react";
 import { Zap, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
 import { useChefeStore } from "@/lib/chefe-store";
-import { QueueList } from "./QueueList";
+import { EncaixeAgenda } from "./EncaixeAgenda";
 import { StatusCard } from "./StatusCard";
-import { AgendaBooking } from "./AgendaBooking";
 import { useSchedule } from "@/lib/use-schedule";
 
 type TabType = "status" | "encaixe" | "agenda";
@@ -29,7 +28,7 @@ export function CopilotoGrid() {
     {
       key: "encaixe" as const,
       icon: Zap,
-      label: "ENCAIXE VIRTUAL",
+      label: "ENCAIXE + AGENDA",
       value: String(queue.length),
       hint: closed
         ? "Indisponível hoje"
@@ -39,16 +38,7 @@ export function CopilotoGrid() {
             : "Zero espera"
           : `Na fila • ~${eta} min`,
       disabled: closed,
-      content: <QueueList />,
-    },
-    {
-      key: "agenda" as const,
-      icon: Calendar,
-      label: "AGENDA",
-      value: "•",
-      hint: closed ? "Marcar para amanhã" : "Marcar horário",
-      disabled: false,
-      content: <AgendaBooking />,
+      content: <EncaixeAgenda />,
     },
   ];
 
@@ -74,7 +64,7 @@ export function CopilotoGrid() {
                     : "text-muted-foreground hover:text-foreground/70"
               }`}
             >
-              {Icon ? <Icon className="h-5 w-5" /> : <span className="h-2.5 w-2.5 rounded-full bg-current" />}
+              {Icon ? <span className="flex items-center gap-0.5"><Zap className="h-5 w-5" /><Calendar className="h-5 w-5" /></span> : <span className="h-2.5 w-2.5 rounded-full bg-current" />}
 
               {/* Active State Indicator Line */}
               {isActive && (
@@ -97,10 +87,10 @@ export function CopilotoGrid() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.2 }}
-        className={activeTab === "status" ? "" : "rounded-2xl glass-strong border border-border p-4"}
+        className=""
       >
         {/* Dynamic Content Display */}
-        {activeTab === "status" ? activeTabData.content : (
+        {true ? activeTabData.content : (
         <div className="space-y-3">
           {/* Title Label */}
           <span className="text-xs font-bold uppercase tracking-wider text-foreground">
