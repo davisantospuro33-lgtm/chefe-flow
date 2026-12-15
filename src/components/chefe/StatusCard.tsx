@@ -60,7 +60,7 @@ export function StatusCard() {
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Status em tempo real
           </p>
-          <img src={MASCOTES[mascote] ?? MASCOTES.lobinho} alt="" className={`mb-3 h-44 w-32 rounded-3xl object-cover object-top ring-1 ring-border ${status === "available" ? "animate-bounce" : status === "closed" ? "opacity-70 grayscale-[.3]" : "animate-pulse"}`} />
+          <img src={MASCOTES[mascote] ?? MASCOTES.lobinho} alt="" className={`mb-1 h-56 w-auto drop-shadow-[0_18px_24px_rgba(0,0,0,.55)] ${status === "available" ? "animate-bounce" : status === "closed" ? "opacity-70 grayscale-[.3]" : "animate-pulse"}`} />
           <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 ${current.badge}`}>
             <span className="relative flex h-2 w-2">
               <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${current.dot}`} />

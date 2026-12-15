@@ -944,7 +944,7 @@ function MascotePicker() {
       <div className="grid grid-cols-3 gap-2.5">
         {nomes.map((n) => (
           <button key={n} type="button" onClick={() => void updateProfile({ mascote: n })} className={`overflow-hidden rounded-2xl ring-2 ${mascote === n ? "ring-foreground" : "ring-border opacity-80"}`}>
-            <img src={MASCOTES[n]} alt={n} className="h-28 w-full object-cover object-top" loading="lazy" />
+            <img src={MASCOTES[n]} alt={n} className="h-28 w-full object-contain" loading="lazy" />
             <span className="block py-1.5 text-[11px] font-bold capitalize">{n}</span>
           </button>
         ))}
