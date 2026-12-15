@@ -500,6 +500,8 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   const workspaceInput = useRef<HTMLInputElement>(null);
 
   const onSaveProfile = async () => {
+    localStorage.setItem("chefe-brand-name", form.brandName || "CHEFE");
+    if (form.brandLogoUrl && !form.brandLogoUrl.startsWith("blob:")) localStorage.setItem("chefe-brand-logo", form.brandLogoUrl);
     await updateProfile(form);
     toast.success("Perfil atualizado");
   };
@@ -560,7 +562,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             <p className="mb-2 text-xs text-muted-foreground">É o que aparece no site e no app instalado.</p>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gradient-ig px-3 py-1.5 text-[11px] font-bold text-background">
               <Upload className="h-3 w-3" /> Logo da marca
-              <input type="file" accept="image/*" className="hidden" onChange={(e)=>{const f=e.target.files?.[0]; if(f) setForm({...form, brandLogoUrl: URL.createObjectURL(f)});}} />
+              <input type="file" accept="image/*" className="hidden" onChange={async (e)=>{const f=e.target.files?.[0]; if(!f) return; try{const path=`brand/${crypto.randomUUID()}.${f.name.split(".").pop()||"png"}`; const {supabase}=await import("@/integrations/supabase/client"); const {error}=await supabase.storage.from("chefe-media").upload(path,f,{contentType:f.type,upsert:false}); if(error) throw error; const {data:signed}=await supabase.storage.from("chefe-media").createSignedUrl(path,60*60*24*365*5); const url=signed?.signedUrl??null; if(url){localStorage.setItem("chefe-brand-logo",url); setForm({...form,brandLogoUrl:url}); await updateProfile({brandLogoUrl:url}); toast.success("Logo da marca atualizada");}}catch(err){toast.error("Erro ao enviar logo"); console.error(err);} e.target.value="";}} />
             </label>
           </div>
         </div>
