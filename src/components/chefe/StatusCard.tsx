@@ -53,21 +53,14 @@ export function StatusCard() {
   } = useSchedule();
 
   return (
-    <section className="py-2">
+    <section className="relative py-2">
       <div>
         {/* Left column: status content */}
         <div className="flex-1 min-w-0">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Status em tempo real
           </p>
-          <div className="relative mb-2 flex items-end">
-            <img src={MASCOTES[mascote] ?? MASCOTES.lobinho} alt="" className={`h-60 w-auto drop-shadow-[0_18px_24px_rgba(0,0,0,.55)] ${status === "available" ? "animate-bounce" : status === "closed" ? "opacity-70 grayscale-[.3]" : "animate-pulse"}`} />
-            <div className="relative mb-36 -ml-3 rounded-[26px] bg-white px-4 py-2.5 text-[15px] font-black text-black shadow-xl animate-pulse">
-              {status === "available" ? "Disponível agora! 👋" : status === "busy" ? "Atendendo agora ✂️" : status === "break" ? "Pausa rápida ☕" : "Encerrado 😴"}
-              <span className="absolute -bottom-3 left-7 h-4 w-4 rounded-full bg-white" />
-              <span className="absolute -bottom-6 left-3 h-2.5 w-2.5 rounded-full bg-white" />
-            </div>
-          </div>
+          <img src={MASCOTES[mascote] ?? MASCOTES.lobinho} alt="" className="pointer-events-none absolute right-1 top-8 h-36 w-auto drop-shadow-[0_14px_20px_rgba(0,0,0,.55)]" />
           <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 ${current.badge}`}>
             <span className="relative flex h-2 w-2">
               <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${current.dot}`} />
