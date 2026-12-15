@@ -635,7 +635,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <p className="mb-1 text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Serviços do profissional</p>
         <div className="mb-4 rounded-3xl bg-background p-4 ring-1 ring-border">
           <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Prévia na vitrine</p>
-          {servicos.filter((sv)=>servicosNoAr[sv.id]).length===0 ? <p className="text-xs text-muted-foreground">Nenhum serviço no ar ainda. Salve um serviço para aparecer aqui.</p> : servicos.filter((sv)=>servicosNoAr[sv.id]).map((sv)=>(
+          {servicos.map((sv)=>(
             <div key={sv.id} className="flex items-center justify-between py-1">
               <div><p className="text-sm font-black">{sv.nome}</p><p className="text-[11px] text-muted-foreground">{sv.tempoMin} min de atendimento</p></div>
               <p className="text-base font-black">R$ {sv.preco}</p>
