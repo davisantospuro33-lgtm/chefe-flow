@@ -1,0 +1,9 @@
+-- ORDEM 05: PREPARACAO multi-profissional. NAO APLICAR no banco compartilhado.
+-- Aplicar somente com ambiente isolado, backup confirmado e autorizacao especifica.
+-- Sequencia: identidade -> membership -> professional_id nas tabelas operacionais
+-- -> politicas RLS por profissional -> vitrine publica somente leitura deliberada.
+-- Tabelas envolvidas: chefe_profile, chefe_state, chefe_queue, chefe_appointments,
+-- servicos/agenda/fila/atendimentos/reservas/configuracoes/localizacao/notificacoes.
+-- create table if not exists public.professionals (...);
+-- create table if not exists public.memberships (...);
+-- alter table public.chefe_profile add column if not exists professional_id uuid;

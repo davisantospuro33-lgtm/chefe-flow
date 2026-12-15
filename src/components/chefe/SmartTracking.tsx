@@ -47,7 +47,7 @@ export function SmartTracking() {
       </div>
       {km !== null && (
         <p className="mt-2 text-sm">
-          Você está a <b>{km.toFixed(1)} km</b> · deslocamento estimado ~{deslocMin} min.
+          Distância geográfica aproximada em linha reta: <b>{km.toFixed(1)} km</b> · deslocamento estimado ~{deslocMin} min (estimativa própria, sem trânsito real; rota depende de provedor de mapas).
           {sairEm !== null && (sairEm > 0
             ? <> Saia em ~<b>{sairEm} min</b> para chegar com tranquilidade.</>
             : <> <b>Hora de sair</b> para não perder sua vez.</>)}
