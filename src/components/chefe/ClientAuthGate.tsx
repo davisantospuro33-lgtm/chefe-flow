@@ -96,7 +96,7 @@ function AuthScreen() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
       >
-        <h1 className="text-4xl font-black uppercase tracking-[0.3em] text-foreground">CHEFE</h1>
+        <div className="flex items-center gap-3"><h1 className="text-4xl font-black uppercase tracking-[0.3em] text-foreground">CHEFE</h1><img src={(typeof localStorage!=="undefined"&&localStorage.getItem("chefe-brand-logo"))||"/icon-192.png"} alt="Logo da marca" className="h-11 w-11 rounded-full object-cover" /></div>
         <p className="mt-2 text-sm text-muted-foreground">
           {mode === "login"
             ? "Entre para acompanhar sua vez em tempo real."

@@ -621,6 +621,13 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             className={inputCls}
           />
         </Field>
+        <Field label="Apresentação · legenda / descrição">
+          <textarea defaultValue={typeof localStorage!=="undefined"?(localStorage.getItem("chefe-apresentacao")??""):""} onChange={(e)=>localStorage.setItem("chefe-apresentacao",e.target.value)} rows={3} placeholder="Escreva sua apresentação — aparece primeiro na vitrine, na aba mãozinha" className={inputCls} />
+        </Field>
+        <div className="mt-4 rounded-2xl border border-border bg-transparent p-4 opacity-70">
+          <p className="text-sm font-bold">👋 Bem-vindo ao {form.brandName || "CHEFE"}.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Mensagem automática transparente — aparece embaixo da sua apresentação na vitrine.</p>
+        </div>
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={onSaveProfile}
