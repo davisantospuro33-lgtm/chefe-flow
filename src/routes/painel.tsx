@@ -825,6 +825,8 @@ function EditorPortfolio() {
   const deletePortfolio = useChefeStore((s) => s.deletePortfolio);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [aba, setAba] = useState<"posts" | "reels">("posts");
+  const itens = portfolio.filter((p) => (aba === "reels" ? p.mediaType === "video" : p.mediaType !== "video"));
 
   const onFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -843,83 +845,26 @@ function EditorPortfolio() {
   };
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-[2rem] border border-border bg-background p-6">
-        <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          Adicionar fotos e vídeos
-        </p>
-        <input
-          ref={input}
-          type="file"
-          accept="image/*,video/*"
-          multiple
-          onChange={onFiles}
-          className="hidden"
-        />
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          disabled={busy}
-          onClick={() => input.current?.click()}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-ig px-4 py-4 text-sm font-black text-background disabled:opacity-50"
-        >
-          <Upload className="h-5 w-5" />
-          {busy ? "Enviando..." : "Enviar da galeria"}
-        </motion.button>
-        <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          Fotos (jpg, png) ou vídeos (mp4, mov) — direto do celular
-        </p>
-      </section>
-
-      <section className="rounded-[2rem] border border-border bg-background p-6">
-        <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          Galeria ({portfolio.length})
-        </p>
-        {portfolio.length === 0 ? (
-          <p className="rounded-2xl bg-white/[0.03] px-4 py-6 text-center text-xs text-muted-foreground">
-            Nenhuma foto enviada. Enviando: as fotos aparecem no perfil público.
-          </p>
-        ) : (
-          <div className="grid grid-cols-3 gap-1.5">
-            {portfolio.map((p) => (
-              <div key={p.id} className="group relative aspect-square overflow-hidden rounded-lg">
-                {p.mediaType === "video" ? (
-                  <video
-                    src={p.url}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <img
-                    src={p.url}
-                    alt="Portfolio"
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                  />
-                )}
-                {p.mediaType === "video" && (
-                  <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white">
-                    <Film className="inline h-3 w-3" />
-                  </span>
-                )}
-                <button
-                  onClick={async () => {
-                    if (!confirm("Excluir esta mídia?")) return;
-                    await deletePortfolio(p.id, p.storagePath);
-                    toast("Mídia excluída");
-                  }}
-                  className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-rose-500/90 py-1 text-[10px] font-bold text-white opacity-0 transition-opacity group-active:opacity-100"
-                >
-                  <Trash2 className="h-3 w-3" /> Excluir
-                </button>
-              </div>
-            ))}
+    <section className="rounded-[2rem] border border-border bg-background p-6">
+      <p className="text-[10px] font-black uppercase tracking-[0.24em] text-muted-foreground">Portfólio do profissional</p>
+      <input ref={input} type="file" accept={aba === "reels" ? "video/*" : "image/*"} multiple onChange={onFiles} className="hidden" />
+      <nav className="mt-3 flex border-b border-border">
+        <button type="button" aria-label="Posts" onClick={() => setAba("posts")} className={`flex flex-1 items-center justify-center border-b-2 py-2 transition ${aba === "posts" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}><LayoutGrid className="h-[18px] w-[18px]" /></button>
+        <button type="button" aria-label="Reels" onClick={() => setAba("reels")} className={`flex flex-1 items-center justify-center border-b-2 py-2 transition ${aba === "reels" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}><Play className="h-[18px] w-[18px]" /></button>
+      </nav>
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
+        <button type="button" disabled={busy} onClick={() => input.current?.click()} className="grid aspect-[0.78] place-items-center rounded-lg border border-dashed border-border disabled:opacity-50">
+          <span className="text-center"><span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-foreground text-xl font-black text-background">+</span><span className="mt-1.5 block text-[10px] font-black">{busy ? "Enviando..." : aba === "reels" ? "Novo reel" : "Novo post"}</span></span>
+        </button>
+        {itens.map((p) => (
+          <div key={p.id} className="group relative aspect-[0.78] overflow-hidden rounded-lg">
+            {p.mediaType === "video" ? <video src={p.url} autoPlay loop muted playsInline className="h-full w-full object-cover" /> : <img src={p.url} alt="Portfolio" className="h-full w-full object-cover" loading="lazy" />}
+            {p.mediaType === "video" && <span className="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white"><Play className="inline h-3 w-3" /></span>}
+            <button onClick={async () => { if (!confirm("Excluir esta mídia?")) return; await deletePortfolio(p.id, p.storagePath); toast("Mídia excluída"); }} className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-rose-500/90 py-1 text-[10px] font-bold text-white opacity-0 transition-opacity group-active:opacity-100"><Trash2 className="h-3 w-3" /> Excluir</button>
           </div>
-        )}
-      </section>
-    </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
