@@ -62,10 +62,6 @@ function Index() {
         <WorkspaceBanner />
       </div>
 
-      <div className="relative z-10 mt-3 px-4">
-        <StatusCard />
-      </div>
-
       <div className="relative z-10 mt-4 px-4">
         <ServiceCard />
       </div>

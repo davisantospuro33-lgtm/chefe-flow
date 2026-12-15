@@ -51,8 +51,8 @@ export function StatusCard() {
   } = useSchedule();
 
   return (
-    <section className="rounded-2xl glass-strong border border-border p-4">
-      <div className="flex flex-row items-start justify-between gap-4">
+    <section className="py-2">
+      <div>
         {/* Left column: status content */}
         <div className="flex-1 min-w-0">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -68,10 +68,10 @@ export function StatusCard() {
             </span>
           </span>
 
-          <h2 className="mt-2 text-lg font-black leading-tight tracking-tight text-foreground">
+          <h2 className="mt-3 text-2xl font-black leading-tight tracking-tight text-foreground">
             {current.title}
           </h2>
-          <p className="mt-1 text-xs font-semibold leading-snug text-muted-foreground">
+          <p className="mt-2 text-sm font-semibold leading-snug text-muted-foreground">
             {current.sub}
           </p>
 
@@ -86,8 +86,8 @@ export function StatusCard() {
           )}
         </div>
 
-        {/* Right column: Fila presencial - Frameless/Camouflaged */}
-        <div className="shrink-0 text-right min-w-[120px]">
+        <div className="mt-6 flex items-end justify-between border-t border-border/60 pt-5">
+          <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
             Fila presencial
           </p>
@@ -97,7 +97,7 @@ export function StatusCard() {
               No Salão Agora
             </p>
           </div>
-          <p className="text-2xl font-black leading-none tabular-nums text-foreground mb-1">
+          <p className="text-5xl font-black leading-none tabular-nums text-foreground">
             {pessoas}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -107,6 +107,7 @@ export function StatusCard() {
                 ? "Movimento normal"
                 : "Movimentado"}
           </p>
+          </div>
         </div>
       </div>
     </section>

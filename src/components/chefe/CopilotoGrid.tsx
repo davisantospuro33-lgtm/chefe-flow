@@ -3,19 +3,29 @@ import { Zap, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
 import { useChefeStore } from "@/lib/chefe-store";
 import { QueueList } from "./QueueList";
+import { StatusCard } from "./StatusCard";
 import { AgendaBooking } from "./AgendaBooking";
 import { useSchedule } from "@/lib/use-schedule";
 
-type TabType = "encaixe" | "agenda";
+type TabType = "status" | "encaixe" | "agenda";
 
 export function CopilotoGrid() {
-  const [activeTab, setActiveTab] = useState<TabType>("encaixe");
+  const [activeTab, setActiveTab] = useState<TabType>("status");
   
   const status = useChefeStore((s) => s.status);
   const { queue, waitMinutes: eta } = useSchedule();
   const closed = status === "closed";
 
   const tabs = [
+    {
+      key: "status" as const,
+      icon: null,
+      label: "STATUS",
+      value: "",
+      hint: "",
+      disabled: false,
+      content: <StatusCard />,
+    },
     {
       key: "encaixe" as const,
       icon: Zap,
@@ -47,7 +57,7 @@ export function CopilotoGrid() {
   return (
     <div className="flex flex-col gap-4">
       {/* Tab Navigation Header */}
-      <div className="flex items-center gap-0 rounded-2xl glass-strong border border-border overflow-hidden">
+      <div className="flex items-center border-b border-border">
         {tabs.map((tab, idx) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -64,8 +74,7 @@ export function CopilotoGrid() {
                     : "text-muted-foreground hover:text-foreground/70"
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate">{tab.label}</span>
+              {Icon ? <Icon className="h-5 w-5" /> : <span className="h-2.5 w-2.5 rounded-full bg-current" />}
 
               {/* Active State Indicator Line */}
               {isActive && (
@@ -88,9 +97,10 @@ export function CopilotoGrid() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.2 }}
-        className="rounded-2xl glass-strong border border-border p-4"
+        className={activeTab === "status" ? "" : "rounded-2xl glass-strong border border-border p-4"}
       >
         {/* Dynamic Content Display */}
+        {activeTab === "status" ? activeTabData.content : (
         <div className="space-y-3">
           {/* Title Label */}
           <span className="text-xs font-bold uppercase tracking-wider text-foreground">
@@ -114,6 +124,7 @@ export function CopilotoGrid() {
             {activeTabData.content}
           </div>
         </div>
+        )}
       </motion.div>
     </div>
   );
