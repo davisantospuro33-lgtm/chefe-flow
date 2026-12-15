@@ -105,6 +105,7 @@ export interface Profile {
   apresentacao: string;
   contasVinculadas: { instagram?: string; tiktok?: string; x?: string };
   servicosLista: ServicoProfissional[];
+  mascote: string;
 }
 
 export interface MainService {
@@ -169,6 +170,7 @@ const DEFAULT_PROFILE: Profile = {
   apresentacao: "",
   contasVinculadas: {},
   servicosLista: [],
+  mascote: "lobinho",
 };
 
 interface ChefeState {
@@ -330,6 +332,7 @@ function mapProfile(row: Record<string, unknown> | null): Profile {
     apresentacao: (row.apresentacao as string) ?? (typeof localStorage !== "undefined" ? localStorage.getItem("chefe-apresentacao") ?? "" : ""),
     contasVinculadas: (row.contas_vinculadas as Profile["contasVinculadas"]) ?? {},
     servicosLista: (row.servicos_lista as ServicoProfissional[]) ?? [],
+    mascote: (row.mascote as string) || "lobinho",
   };
 }
 
@@ -362,6 +365,7 @@ function profilePatchToRow(p: Partial<Profile>): Record<string, unknown> {
   if (p.apresentacao !== undefined) out.apresentacao = p.apresentacao;
   if (p.contasVinculadas !== undefined) out.contas_vinculadas = p.contasVinculadas;
   if (p.servicosLista !== undefined) out.servicos_lista = p.servicosLista;
+  if (p.mascote !== undefined) out.mascote = p.mascote;
   return out;
 }
 
@@ -546,7 +550,7 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     const { error } = await supabase.from("chefe_profile").upsert({ id: 1, ...row });
     if (error) {
       const legacy = { ...row };
-      delete legacy.brand_name; delete legacy.brand_logo_url; delete legacy.apresentacao; delete legacy.contas_vinculadas; delete legacy.servicos_lista;
+      delete legacy.brand_name; delete legacy.brand_logo_url; delete legacy.apresentacao; delete legacy.contas_vinculadas; delete legacy.servicos_lista; delete legacy.mascote;
       if (Object.keys(legacy).length) await supabase.from("chefe_profile").upsert({ id: 1, ...legacy });
     }
   },

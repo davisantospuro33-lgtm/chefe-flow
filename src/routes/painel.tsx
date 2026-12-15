@@ -185,7 +185,7 @@ function Painel() {
       {tab === "tela1" && tela1Tab === "servicos" && <EditorPerfil secao="servicos" />}
       {tab === "tela1" && tela1Tab === "grade" && <EditorPortfolio />}
       {tab === "tela1" && tela1Tab === "elo" && <ContasVinculadas editavel />}
-      {tab === "tela2" && (<div className="space-y-4"><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
+      {tab === "tela2" && (<div className="space-y-4"><MascotePicker /><EditorPerfil secao="ambiente" /><ConfigAI /></div>)}
       {tab === "tela3" && (<div className="space-y-4"><EditorPerfil secao="contato" />
         <section className="space-y-3">
           <div className="rounded-2xl glass-strong p-4">
@@ -931,5 +931,24 @@ function BigActionButton({
       <Icon className="h-6 w-6" />
       <span className="text-sm leading-tight">{label}</span>
     </motion.button>
+  );
+}
+
+function MascotePicker() {
+  const mascote = useChefeStore((s) => s.profile.mascote) || "lobinho";
+  const updateProfile = useChefeStore((s) => s.updateProfile);
+  const nomes = ["lobinho", "ursinho", "cachorrinho", "coelhinha", "gatinha", "raposinha"];
+  return (
+    <section className="rounded-3xl border border-border bg-background p-4">
+      <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Seu mascotinho</p>
+      <div className="grid grid-cols-3 gap-2.5">
+        {nomes.map((n) => (
+          <button key={n} type="button" onClick={() => void updateProfile({ mascote: n })} className={`overflow-hidden rounded-2xl ring-2 ${mascote === n ? "ring-foreground" : "ring-border opacity-80"}`}>
+            <img src={MASCOTES[n]} alt={n} className="h-28 w-full object-cover object-top" loading="lazy" />
+            <span className="block py-1.5 text-[11px] font-bold capitalize">{n}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
