@@ -77,7 +77,6 @@ function Painel() {
           <ArrowLeft className="h-4 w-4" /> Voltar
         </Link>
         <div className="flex items-center gap-2">
-        <ThemeToggle />
         <button
           onClick={() => {
             resetDemo();
@@ -90,6 +89,11 @@ function Painel() {
         </div>
       </header>
 
+      <div className="mb-4 flex items-center gap-2">
+        <h2 className="max-w-[9rem] truncate text-xl font-black tracking-wider uppercase">{profile.brandName || "CHEFE"}</h2>
+        <ThemeToggle />
+        <ShareButton />
+      </div>
       <div className="mb-4 flex items-center gap-3">
         <button type="button" onClick={() => setSocialAberto(socialAberto === "stories" ? null : "stories")} className="relative shrink-0" aria-label="Postar story">
           <GradientAvatar size={64} animated={false} src={profile.avatarUrl} />

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Send, List, LogOut } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
-import { ShareButton } from './ShareButton';
 import { useChefeStore } from '@/lib/chefe-store';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -10,7 +9,7 @@ interface ChefeHeaderProps {
 }
 
 export const ChefeHeader: React.FC<ChefeHeaderProps> = ({ onOpenChat }) => {
-  const brand = useChefeStore((s) => s.profile.username);
+  const brand = useChefeStore((s) => s.profile.brandName);
 
   return (
     <>
@@ -32,7 +31,6 @@ export const ChefeHeader: React.FC<ChefeHeaderProps> = ({ onOpenChat }) => {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <ShareButton />
           <button
             onClick={() => supabase.auth.signOut()}
             className="rounded-full bg-muted p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
