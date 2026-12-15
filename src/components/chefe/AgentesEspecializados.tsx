@@ -4,10 +4,10 @@ import { useSchedule } from "@/lib/use-schedule";
 
 export function AgentesEspecializados() {
   const servicos = useChefeStore((s) => s.servicos);
-  const { presencial, queue, waitMinutes, nextFreeAt } = useSchedule();
+  const { presencial, queue, waitMinutes, nextFree } = useSchedule();
   const [pergunta, setPergunta] = useState("");
   const [resposta, setResposta] = useState("");
-  const hora = nextFreeAt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const hora = nextFree.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const agentes = [
     { nome: "Recepção", texto: presencial > 0 ? `Orienta: ${presencial} presencial, encaixe aguardando prioridade.` : "Orienta: movimento livre para novos clientes." },
     { nome: "Serviços", texto: servicos.length ? `${servicos.length} serviços ativos no catálogo.` : "Nenhum serviço cadastrado ainda." },
