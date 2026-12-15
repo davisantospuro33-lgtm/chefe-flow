@@ -99,6 +99,7 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
                 <div className="min-w-0 flex-1"><p className="truncate text-sm font-black">@{handle}</p><p className="text-[11px] text-muted-foreground">{rede.nome}</p></div>
                 <button type="button" aria-label="Fechar" onClick={() => setJanela(null)} className="grid h-8 w-8 place-items-center rounded-full border border-border"><X className="h-4 w-4" /></button>
               </div>
+              <iframe title={`Perfil ${rede.nome}`} src={rede.id === "instagram" ? `https://www.instagram.com/${handle}/embed` : `https://www.tiktok.com/@${handle}`} className="mt-3 h-[420px] w-full rounded-2xl border border-border bg-background" loading="lazy" />
               <div className="mt-3 grid grid-cols-3 gap-1.5">
                 {itens.length === 0 && <p className="col-span-3 py-6 text-center text-xs text-muted-foreground">Nenhuma postagem aqui ainda.</p>}
                 {itens.map((item) => (
