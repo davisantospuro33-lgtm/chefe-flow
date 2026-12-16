@@ -2,46 +2,74 @@ import { useState } from "react";
 import { useChefeStore } from "@/lib/chefe-store";
 import { useSchedule } from "@/lib/use-schedule";
 
+type Msg = { de: "voce" | "agente"; texto: string };
+
 export function AgentesEspecializados() {
   const servicos = useChefeStore((s) => s.servicos);
   const { presencial, queue, waitMinutes, nextFree } = useSchedule();
-  const [pergunta, setPergunta] = useState("");
-  const [resposta, setResposta] = useState("");
   const hora = nextFree ? new Date(nextFree).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "sem vaga";
   const agentes = [
-    { nome: "Recepção", texto: presencial > 0 ? `Orienta: ${presencial} presencial, encaixe aguardando prioridade.` : "Orienta: movimento livre para novos clientes." },
-    { nome: "Serviços", texto: servicos.length ? `${servicos.length} serviços ativos no catálogo.` : "Nenhum serviço cadastrado ainda." },
-    { nome: "Agenda", texto: `Próxima vaga estimada às ${hora}.` },
-    { nome: "Fila e encaixe", texto: `${queue.length} aguardando · previsão ~${waitMinutes} min.` },
-    { nome: "Smart Tracking", texto: "Previsão e hora de sair pela mesma fonte operacional." },
-    { nome: "Coordenador", texto: "Recomenda, explica impacto e só executa com sua aprovação." },
+    { nome: "Recepção", abertura: presencial > 0 ? `${presencial} presencial agora, encaixe aguardando prioridade.` : "Movimento livre para novos clientes.", sugestoes: ["Como está a fila?", "Qual a espera?"] },
+    { nome: "Serviços", abertura: servicos.length ? `${servicos.length} serviço(s) ativo(s) no catálogo.` : "Nenhum serviço cadastrado ainda.", sugestoes: ["Quais serviços?", "Preços e duração?"] },
+    { nome: "Agenda", abertura: `Próxima vaga estimada às ${hora} — previsão, não confirmação.`, sugestoes: ["Próxima vaga?", "Tem horário hoje?"] },
+    { nome: "Fila e encaixe", abertura: `${queue.length} aguardando · previsão ~${waitMinutes} min.`, sugestoes: ["Como está a fila?", "Por que a espera?"] },
+    { nome: "Smart Tracking", abertura: "Previsão e hora de sair pela mesma fonte operacional.", sugestoes: ["Qual a previsão?", "Quando sair?"] },
+    { nome: "Coordenador", abertura: "Recomendo, explico impacto e só executo com sua aprovação.", sugestoes: ["O que você recomenda?", "Como está a operação?"] },
   ];
-  function perguntar() {
-    const q = pergunta.toLowerCase();
-    if (q.includes("fila")) setResposta(`${presencial} presencial e ${queue.length} no encaixe. Previsão ~${waitMinutes} min.`);
-    else if (q.includes("hor") || q.includes("agenda") || q.includes("vaga")) setResposta(`Próxima vaga estimada às ${hora}.`);
-    else if (q.includes("servi")) setResposta(servicos.length ? servicos.map((s) => `${s.nome}: R$ ${s.preco}, ${s.tempoMin} min`).join(" · ") : "Nenhum serviço cadastrado.");
-    else if (q.includes("espera") || q.includes("demora")) setResposta(presencial > 0 ? `A espera vem dos ${presencial} presenciais com prioridade.` : "Sem fila presencial; espera é só da sequência virtual.");
-    else setResposta("Posso responder sobre fila, agenda, serviços e espera com os dados reais da operação.");
+  const [ativo, setAtivo] = useState(0);
+  const [historico, setHistorico] = useState<Record<number, Msg[]>>({});
+  const [pergunta, setPergunta] = useState("");
+  const agente = agentes[ativo];
+  const msgs = historico[ativo] ?? [{ de: "agente" as const, texto: agente.abertura }];
+
+  function responder(q: string) {
+    const t = q.toLowerCase();
+    if (t.includes("fila") || t.includes("opera")) return `${presencial} presencial e ${queue.length} no encaixe. Previsão ~${waitMinutes} min.`;
+    if (t.includes("hor") || t.includes("agenda") || t.includes("vaga")) return `Próxima vaga estimada às ${hora}. É previsão da fonte operacional, não horário confirmado.`;
+    if (t.includes("servi") || t.includes("preço") || t.includes("preco") || t.includes("dura")) return servicos.length ? servicos.map((s) => `${s.nome}: R$ ${s.preco}, ${s.tempoMin} min`).join(" · ") : "Nenhum serviço cadastrado — não vou inventar preço.";
+    if (t.includes("espera") || t.includes("demora")) return presencial > 0 ? `A espera vem dos ${presencial} presenciais com prioridade configurada.` : "Sem fila presencial; a espera é só da sequência virtual.";
+    if (t.includes("sair") || t.includes("previs")) return `Previsão atual ~${waitMinutes} min. Distância em linha reta e rota real são coisas diferentes; sem provedor de rotas, não invento trânsito.`;
+    if (t.includes("recomend")) return presencial > 2 ? "Recomendo prioridade presencial até zerar, com seu OK — nada muda sem aprovação." : "Operação tranquila; recomendo manter a modalidade atual.";
+    return "Posso responder sobre fila, agenda, serviços, espera e previsão com os dados reais. Fora disso, encaminho pra você decidir.";
   }
+  function enviar(texto = pergunta) {
+    const q = texto.trim();
+    if (!q) return;
+    setHistorico((h) => ({ ...h, [ativo]: [...msgs, { de: "voce", texto: q }, { de: "agente", texto: responder(q) }] }));
+    setPergunta("");
+  }
+
   return (
-    <section className="rounded-3xl border border-border bg-background p-4">
-      <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Agentes especializados</p>
-      <div className="mt-2 space-y-2">
-        {agentes.map((a) => (
-          <div key={a.nome} className="flex gap-3 rounded-2xl border border-border p-3">
-            <b className="w-28 shrink-0 text-sm">{a.nome}</b>
-            <p className="text-xs text-muted-foreground">{a.texto}</p>
+    <section className="overflow-hidden rounded-3xl border border-border bg-background">
+      <div className="border-b border-border p-4">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Agentes especializados</p>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          {agentes.map((a, i) => (
+            <button key={a.nome} type="button" onClick={() => setAtivo(i)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${ativo === i ? "bg-foreground text-background" : "border border-border"}`}>{a.nome}</button>
+          ))}
+        </div>
+      </div>
+      <div className="max-h-80 space-y-2 overflow-y-auto p-4">
+        {msgs.map((m, i) => (
+          <div key={i} className={`flex ${m.de === "voce" ? "justify-end" : "justify-start"}`}>
+            <p className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${m.de === "voce" ? "bg-foreground text-background" : "border border-border"}`}>{m.texto}</p>
           </div>
         ))}
       </div>
-      <div className="mt-3 flex gap-2">
-        <input value={pergunta} onChange={(e) => setPergunta(e.target.value)} placeholder="Pergunte: como está minha fila?"
-          className="min-w-0 flex-1 rounded-2xl border border-border bg-background px-3 py-2.5 text-sm" />
-        <button type="button" onClick={perguntar} className="rounded-2xl bg-foreground px-4 text-xs font-black uppercase text-background">Perguntar</button>
+      <div className="flex flex-wrap gap-2 px-4 pb-2">
+        {agente.sugestoes.map((s) => (
+          <button key={s} type="button" onClick={() => enviar(s)} className="rounded-full border border-border px-3 py-1 text-xs">{s}</button>
+        ))}
       </div>
-      {resposta && <p className="mt-2 rounded-2xl border border-border p-3 text-sm">{resposta}</p>}
-      <p className="mt-2 text-[11px] text-muted-foreground">Respostas por regras sobre dados reais, sem IA generativa simulada. Consulta e recomendação livres; mudança sensível só com sua aprovação. WhatsApp oficial: estrutura preparada, aguardando credenciais.</p>
+      <div className="flex gap-2 border-t border-border p-3">
+        <input value={pergunta} onChange={(e) => setPergunta(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && enviar()}
+          placeholder={`Conversar com ${agente.nome}...`}
+          className="min-w-0 flex-1 rounded-2xl border border-border bg-background px-3 py-2.5 text-sm" />
+        <button type="button" onClick={() => enviar()} className="rounded-2xl bg-foreground px-4 text-xs font-black uppercase text-background">Enviar</button>
+      </div>
+      <p className="px-4 pb-3 text-[11px] text-muted-foreground">Respostas por regras sobre dados reais, sem IA generativa simulada. Mudança sensível só com sua aprovação. WhatsApp oficial aguardando credenciais.</p>
     </section>
   );
 }
