@@ -342,3 +342,12 @@ section, article { transition: border-color .25s ease, box-shadow .25s ease; }
 button { transition: transform .15s ease, opacity .15s ease; }
 button:active { transform: scale(.98); }
 .dark section, .dark article { box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+
+/* ORDEM 31b — transformação perceptível */
+body { background: radial-gradient(120% 60% at 50% 0%, #1a2030 0%, #0b0d12 55%) fixed, #0b0d12 !important; color: #f4f6fb; }
+main, section, article { border-radius: 28px !important; }
+section, article { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03)) !important; border: 1px solid rgba(255,255,255,.12) !important; backdrop-filter: blur(14px); }
+h1, h2 { letter-spacing: -.03em !important; }
+button { border-radius: 999px !important; }
+nav { backdrop-filter: blur(18px); background: rgba(11,13,18,.72) !important; border-top: 1px solid rgba(255,255,255,.12) !important; }
+input, textarea, select { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.14) !important; color: #f4f6fb !important; border-radius: 18px !important; }
