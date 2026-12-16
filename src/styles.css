@@ -334,3 +334,11 @@
   background-size: 200% 100%;
   animation: shimmer 2.2s linear infinite;
 }
+
+/* ORDEM 31 — identidade premium CEO CHEFE */
+:root { --ceo-grafite: #0b0d12; --ceo-camada: rgba(255,255,255,.04); }
+body { letter-spacing: -.01em; }
+section, article { transition: border-color .25s ease, box-shadow .25s ease; }
+button { transition: transform .15s ease, opacity .15s ease; }
+button:active { transform: scale(.98); }
+.dark section, .dark article { box-shadow: 0 12px 40px rgba(0,0,0,.35); }
