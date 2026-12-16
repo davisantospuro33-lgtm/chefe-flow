@@ -3,13 +3,13 @@ import { Sparkles, Navigation2, Clock } from "lucide-react";
 import { useChefeStore } from "@/lib/chefe-store";
 
 export function AIAlertBox() {
-  const distanceKm = useChefeStore((s) => s.distanceKm) ?? 0;
+  const distanceKm = useChefeStore((s) => s.distanceKm);
   const extra = useChefeStore((s) => s.extraMinutes) ?? 0;
   // Tempo puro de trajeto (approx 3 min/km em cenário urbano) + atrasos globais da fila
-  const travelMin = Math.max(3, Math.round(distanceKm * 3) + extra);
+  const travelMin = distanceKm != null ? Math.max(3, Math.round(distanceKm * 3) + extra) : null;
   // Regra fixa: cliente precisa chegar 10 min ANTES da vez.
   const BUFFER_MIN = 10;
-  const leaveInMin = travelMin + BUFFER_MIN;
+  const leaveInMin = travelMin != null ? travelMin + BUFFER_MIN : null;
 
   return (
     <motion.div
@@ -45,14 +45,17 @@ export function AIAlertBox() {
         </div>
 
         <p className="text-base leading-snug" style={{ color: "#e0f2fe" }}>
-          <span className="font-bold">Sua vez é a próxima!</span> Com base na sua localização{" "}
-          <span className="font-bold" style={{ color: "#38bdf8" }}>
-            ({distanceKm.toFixed(1)} km)
-          </span>{" "}
-          e para você chegar com{" "}
-          <span className="font-bold" style={{ color: "#38bdf8" }}>10 min de antecedência</span>,
-          saia em{" "}
-          <span className="font-bold" style={{ color: "#38bdf8" }}>{leaveInMin} min</span>.
+          <span className="font-bold">Sua vez é a próxima!</span>{" "}
+          {distanceKm != null && leaveInMin != null ? (
+            <>Com base na sua localização{" "}
+            <span className="font-bold" style={{ color: "#38bdf8" }}>({distanceKm.toFixed(1)} km)</span>{" "}
+            e para você chegar com{" "}
+            <span className="font-bold" style={{ color: "#38bdf8" }}>10 min de antecedência</span>,
+            saia em{" "}
+            <span className="font-bold" style={{ color: "#38bdf8" }}>{leaveInMin} min</span>.</>
+          ) : (
+            <>Distância indisponível — ative a localização para calcularmos sua hora de sair.</>
+          )}
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -68,7 +71,7 @@ export function AIAlertBox() {
               className="text-base font-black tabular-nums"
               style={{ color: "#38bdf8" }}
             >
-              {travelMin}min
+              {travelMin != null ? `${travelMin}min` : '—'}
             </span>
           </div>
           <div
@@ -83,7 +86,7 @@ export function AIAlertBox() {
               className="text-lg font-black tabular-nums"
               style={{ color: "#38bdf8", textShadow: "0 0 12px rgba(56,189,248,0.5)" }}
             >
-              {leaveInMin}min
+              {leaveInMin != null ? `${leaveInMin}min` : '—'}
             </span>
           </div>
         </div>

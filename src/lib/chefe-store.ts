@@ -185,7 +185,7 @@ interface ChefeState {
   instrucoesDoChefe: string;
 
   // Localização
-  distanceKm: number;
+  distanceKm: number | null;
   latitude: number | null;
   longitude: number | null;
   endereco: string;
@@ -395,7 +395,7 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   pessoasNoSalao: 0,
   instrucoesDoChefe: "",
 
-  distanceKm: 0,
+  distanceKm: null,
   latitude: null,
   longitude: null,
   endereco:
