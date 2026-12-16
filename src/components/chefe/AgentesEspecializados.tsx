@@ -65,6 +65,14 @@ export function AgentesEspecializados() {
             <p className="text-xs text-muted-foreground"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />Disponível · assistente {mascote}</p>
           </div>
         </div>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {Object.entries(MASCOTES).map(([nome, img]) => (
+            <div key={nome} className="rounded-2xl border border-border p-2 text-center">
+              <img src={img} alt="" className="mx-auto h-16 object-contain" />
+              <p className="text-[11px] font-bold capitalize">{nome}</p>
+            </div>
+          ))}
+        </div>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {agentes.map((a, i) => (
             <button key={a.nome} type="button" onClick={() => setAtivo(i)}
