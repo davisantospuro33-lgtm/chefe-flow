@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { useChefeStore } from "@/lib/chefe-store";
 import { useSchedule } from "@/lib/use-schedule";
+import { MASCOTES } from "@/lib/mascotes";
 
 type Msg = { de: "voce" | "agente"; texto: string };
 
 export function AgentesEspecializados() {
   const servicos = useChefeStore((s) => s.servicos);
+  const mascote = useChefeStore((s) => s.profile.mascote) || "lobinho";
+  const marca = useChefeStore((s) => s.profile.brandName) || "CHEFE";
   const { presencial, queue, waitMinutes, nextFree } = useSchedule();
   const hora = nextFree ? new Date(nextFree).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "sem vaga";
   const agentes = [
@@ -42,7 +45,13 @@ export function AgentesEspecializados() {
   return (
     <section className="overflow-hidden rounded-3xl border border-border bg-background">
       <div className="border-b border-border p-4">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Agentes especializados</p>
+        <div className="flex items-center gap-3">
+          <img src={MASCOTES[mascote] ?? MASCOTES.lobinho} alt="" className="h-14 w-11 object-contain" />
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Agentes especializados · {marca}</p>
+            <p className="text-xs text-muted-foreground"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />Disponível · assistente {mascote}</p>
+          </div>
+        </div>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {agentes.map((a, i) => (
             <button key={a.nome} type="button" onClick={() => setAtivo(i)}
