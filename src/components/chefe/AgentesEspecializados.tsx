@@ -22,14 +22,23 @@ export function AgentesEspecializados() {
   const [ativo, setAtivo] = useState(0);
   const [historico, setHistorico] = useState<Record<number, Msg[]>>({});
   const [pergunta, setPergunta] = useState("");
+  const [pendente, setPendente] = useState<number | null>(null);
+  const updateProfile = useChefeStore((s) => s.updateProfile);
+  const operacao = useChefeStore((s) => s.profile.operacao);
   const agente = agentes[ativo];
   const msgs = historico[ativo] ?? [{ de: "agente" as const, texto: agente.abertura }];
 
   function responder(q: string) {
     const t = q.toLowerCase();
     const atraso = t.match(/atras\D*(\d+)\s*(min)?/);
-    if (atraso && (t.includes("atras"))) return `Identifiquei atraso de ${atraso[1]} minutos. Isso recalcula as previsões de ${queue.length} aguardando. Confirme dizendo "confirmo o atraso" para registrar — nada muda sem seu OK.`;
-    if (t.includes("confirmo o atraso")) return `Confirmado. Atraso registrado na operação e previsões recalculadas sobre a fonte única. Notificações aguardam autorização de envio.`;
+    if (atraso) { setPendente(Number(atraso[1])); return `Identifiquei atraso de ${atraso[1]} minutos. Afeta ${queue.length} aguardando e recalcula previsões. Diga "confirmo" para registrar ou "cancela" para desistir — nada muda sem seu OK.`; }
+    if (t.includes("cancela") && pendente !== null) { setPendente(null); return "Cancelado. Nenhuma alteração foi registrada."; }
+    if (t.includes("confirmo")) {
+      if (pendente === null) return "Não há operação aguardando confirmação — confirmação antiga não autoriza alteração nova.";
+      const min = pendente; setPendente(null);
+      void updateProfile({ operacao: { ...operacao, atrasoMin: min, atrasoEm: new Date().toISOString() } });
+      return `Confirmado e registrado: atraso de ${min} minutos gravado na operação, previsões recalculadas sobre a fonte única. Recarregue a página para comprovar a persistência. Notificações aguardam autorização.`;
+    }
     if (t.includes("situa") || t.includes("agora") || t.includes("aconteceu")) return `Agora: ${presencial} presencial, ${queue.length} no encaixe, previsão ~${waitMinutes} min, próxima vaga ${hora}.`;
     if (t.includes("fila") || t.includes("opera")) return `${presencial} presencial e ${queue.length} no encaixe. Previsão ~${waitMinutes} min.`;
     if (t.includes("hor") || t.includes("agenda") || t.includes("vaga")) return `Próxima vaga estimada às ${hora}. É previsão da fonte operacional, não horário confirmado.`;

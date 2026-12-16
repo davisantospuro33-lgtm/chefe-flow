@@ -106,7 +106,7 @@ export interface Profile {
   contasVinculadas: { instagram?: string; tiktok?: string; x?: string };
   servicosLista: ServicoProfissional[];
   mascote: string;
-  operacao: { modalidade: string; prioridadePresencial: boolean; tom: string };
+  operacao: { modalidade: string; prioridadePresencial: boolean; tom: string; atrasoMin?: number; atrasoEm?: string };
 }
 
 export interface MainService {
