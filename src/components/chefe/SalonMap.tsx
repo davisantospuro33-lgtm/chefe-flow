@@ -59,8 +59,8 @@ export function SalonMap() {
         attributionControl: false,
       });
       L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        { maxZoom: 19, subdomains: "abcd" },
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { maxZoom: 19, attribution: "© OpenStreetMap" },
       ).addTo(map);
       const salonIcon = L.divIcon({
         className: "chefe-marker-salon",
@@ -204,7 +204,7 @@ export function SalonMap() {
           href={gmapsUrl}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-ig px-3 py-2.5 text-xs font-black text-white"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-foreground px-3 py-2.5 text-xs font-black text-background"
         >
           <Navigation2 className="h-3.5 w-3.5" /> Google Maps
         </a>
