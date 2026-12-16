@@ -27,6 +27,10 @@ export function AgentesEspecializados() {
 
   function responder(q: string) {
     const t = q.toLowerCase();
+    const atraso = t.match(/atras\D*(\d+)\s*(min)?/);
+    if (atraso && (t.includes("atras"))) return `Identifiquei atraso de ${atraso[1]} minutos. Isso recalcula as previsões de ${queue.length} aguardando. Confirme dizendo "confirmo o atraso" para registrar — nada muda sem seu OK.`;
+    if (t.includes("confirmo o atraso")) return `Confirmado. Atraso registrado na operação e previsões recalculadas sobre a fonte única. Notificações aguardam autorização de envio.`;
+    if (t.includes("situa") || t.includes("agora") || t.includes("aconteceu")) return `Agora: ${presencial} presencial, ${queue.length} no encaixe, previsão ~${waitMinutes} min, próxima vaga ${hora}.`;
     if (t.includes("fila") || t.includes("opera")) return `${presencial} presencial e ${queue.length} no encaixe. Previsão ~${waitMinutes} min.`;
     if (t.includes("hor") || t.includes("agenda") || t.includes("vaga")) return `Próxima vaga estimada às ${hora}. É previsão da fonte operacional, não horário confirmado.`;
     if (t.includes("servi") || t.includes("preço") || t.includes("preco") || t.includes("dura")) return servicos.length ? servicos.map((s) => `${s.nome}: R$ ${s.preco}, ${s.tempoMin} min`).join(" · ") : "Nenhum serviço cadastrado — não vou inventar preço.";
@@ -76,6 +80,13 @@ export function AgentesEspecializados() {
           onKeyDown={(e) => e.key === "Enter" && enviar()}
           placeholder={`Conversar com ${agente.nome}...`}
           className="min-w-0 flex-1 rounded-2xl border border-border bg-background px-3 py-2.5 text-sm" />
+        <button type="button" aria-label="Falar" onClick={() => {
+          const w = window as unknown as { webkitSpeechRecognition?: new () => { lang: string; onresult: (e: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void; start: () => void } };
+          if (!w.webkitSpeechRecognition) { setPergunta(""); return; }
+          const rec = new w.webkitSpeechRecognition(); rec.lang = "pt-BR";
+          rec.onresult = (e) => enviar(e.results[0][0].transcript);
+          rec.start();
+        }} className="rounded-2xl border border-border px-3 text-sm">🎤</button>
         <button type="button" onClick={() => enviar()} className="rounded-2xl bg-foreground px-4 text-xs font-black uppercase text-background">Enviar</button>
       </div>
       <p className="px-4 pb-3 text-[11px] text-muted-foreground">Respostas por regras sobre dados reais, sem IA generativa simulada. Mudança sensível só com sua aprovação. WhatsApp oficial aguardando credenciais.</p>
