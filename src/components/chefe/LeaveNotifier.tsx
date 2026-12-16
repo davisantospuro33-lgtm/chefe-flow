@@ -45,10 +45,10 @@ export function LeaveNotifier() {
   }, []);
 
   const booking = savedId ? agenda.find((a) => a.id === savedId) : null;
-  if (!booking || !salonLat || !salonLng) return null;
+  if (!booking || !salonLat || !salonLng || distanceKm == null) return null;
 
   // Compute travel time (same rule as AIAlertBox): ~3min/km + extra fila. +10min de antecedência
-  const travelMin = distanceKm != null ? Math.max(3, Math.round(distanceKm * 3) + extra) : null;
+  const travelMin = Math.max(3, Math.round(distanceKm * 3) + extra);
   const BUFFER_MIN = 10;
   const leaveAt = booking.scheduledAt - (travelMin + BUFFER_MIN) * 60_000;
   const minutesUntilLeave = Math.round((leaveAt - now) / 60_000);
