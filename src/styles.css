@@ -351,3 +351,10 @@ h1, h2 { letter-spacing: -.03em !important; }
 button { border-radius: 999px !important; }
 nav { backdrop-filter: blur(18px); background: rgba(11,13,18,.72) !important; border-top: 1px solid rgba(255,255,255,.12) !important; }
 input, textarea, select { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.14) !important; color: #f4f6fb !important; border-radius: 18px !important; }
+
+/* ORDEM 34 — composição editorial */
+h1 { font-size: clamp(2rem, 9vw, 3.2rem) !important; line-height: .95 !important; }
+h2 { font-size: clamp(1.4rem, 6vw, 2rem) !important; }
+main { padding-bottom: 7rem !important; }
+section { margin: 1rem !important; padding: 1.4rem !important; }
+img { border-radius: 22px; }
