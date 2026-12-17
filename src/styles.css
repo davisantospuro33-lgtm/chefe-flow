@@ -358,3 +358,10 @@ h2 { font-size: clamp(1.4rem, 6vw, 2rem) !important; }
 main { padding-bottom: 7rem !important; }
 section { margin: 1rem !important; padding: 1.4rem !important; }
 img { border-radius: 22px; }
+
+/* ORDEM 40 — transições e microinterações */
+@keyframes chefeFadeUp { from { opacity:0; transform:translateY(14px);} to { opacity:1; transform:none;} }
+main > * { animation: chefeFadeUp .45s ease both; }
+button { transition: transform .15s ease, opacity .15s ease; }
+button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { main > *, button { animation:none; transition:none; } }
