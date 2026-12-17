@@ -110,25 +110,25 @@ function Index() {
             onClick={() => setTab('home')}
             aria-label="Perfil e Feed"
             aria-current={tab === 'home'}
-            className={`flex items-center justify-center py-4 transition-opacity ${tab === 'home' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
+            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'home' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
           >
-            <Home size={24} strokeWidth={tab === 'home' ? 2.6 : 2} />
+            <Home size={24} strokeWidth={tab === 'home' ? 2.6 : 2} />Vitrine
           </button>
           <button
             onClick={() => setTab('copiloto')}
             aria-label="Co-piloto, status e fila"
             aria-current={tab === 'copiloto'}
-            className={`flex items-center justify-center py-4 transition-opacity ${tab === 'copiloto' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
+            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'copiloto' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
           >
-            <UserRoundCog size={24} strokeWidth={tab === 'copiloto' ? 2.6 : 2} />
+            <UserRoundCog size={24} strokeWidth={tab === 'copiloto' ? 2.6 : 2} />Atendimento
           </button>
           <button
             onClick={() => setTab('mapa')}
             aria-label="Mapa e trajeto ao vivo"
             aria-current={tab === 'mapa'}
-            className={`flex items-center justify-center py-4 transition-opacity ${tab === 'mapa' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
+            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'mapa' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
           >
-            <MapPin size={24} strokeWidth={tab === 'mapa' ? 2.6 : 2} />
+            <MapPin size={24} strokeWidth={tab === 'mapa' ? 2.6 : 2} />Acompanhar
           </button>
         </div>
       </nav>
