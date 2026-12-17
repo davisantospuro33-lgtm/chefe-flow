@@ -9,6 +9,7 @@ import { useChefeStore } from "@/lib/chefe-store";
 interface Props {
   open: boolean;
   onClose: () => void;
+  contexto?: string;
 }
 
 type Msg = { id: string; role: "user" | "assistant"; text: string; time: string };
@@ -25,7 +26,7 @@ const EMOJIS = ["😀", "😎", "🔥", "💈", "✂️", "👍", "🙏", "❤�
 const now = () =>
   new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-export function CEOChefeChat({ open, onClose }: Props) {
+export function CEOChefeChat({ open, onClose, contexto }: Props) {
   const chat = useServerFn(atendentePublicaChat);
   const profile = useChefeStore((s) => s.profile);
   const status = useChefeStore((s) => s.status);
@@ -33,7 +34,7 @@ export function CEOChefeChat({ open, onClose }: Props) {
     {
       id: "welcome",
       role: "assistant",
-      text: "Salve! Aqui é o CEOCHEFE 🤝 Posso te colocar na fila, mostrar horários, valores e tirar qualquer dúvida sobre cortes. Como posso te ajudar?",
+      text: contexto === "mapa" ? "Vou te ajudar a acompanhar seu atendimento com os dados disponíveis." : contexto === "copiloto" ? "Posso explicar agenda, fila e encaixes e orientar seu próximo passo." : "Olá! Seja bem-vindo. Posso apresentar os serviços, consultar disponibilidade e explicar o acompanhamento.",
       time: now(),
     },
   ]);

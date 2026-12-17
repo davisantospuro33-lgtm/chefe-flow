@@ -139,7 +139,7 @@ function Index() {
         onClose={() => setStoriesOpen(false)}
       />
 
-      <CEOChefeChat open={chatOpen} onClose={() => setChatOpen(false)} />
+      <CEOChefeChat open={chatOpen} onClose={() => setChatOpen(false)} contexto={tab} />
     </main>
   )
 }
