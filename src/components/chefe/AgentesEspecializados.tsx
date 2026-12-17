@@ -39,7 +39,7 @@ export function AgentesEspecializados() {
       void updateProfile({ operacao: { ...operacao, atrasoMin: min, atrasoEm: new Date().toISOString() } });
       return `Confirmado e registrado: atraso de ${min} minutos gravado na operação, previsões recalculadas sobre a fonte única. Recarregue a página para comprovar a persistência. Notificações aguardam autorização.`;
     }
-    if (t.includes("situa") || t.includes("agora") || t.includes("aconteceu")) return `Agora: ${presencial} presencial, ${queue.length} no encaixe, previsão ~${waitMinutes} min, próxima vaga ${hora}.`;
+    if (t.includes("situa") || t.includes("agora") || t.includes("aconteceu") || t.includes("opera")) return `Agora: ${presencial} presencial, ${queue.length} no encaixe, previsão ~${waitMinutes} min, próxima vaga ${hora}.`;
     if (t.includes("fila") || t.includes("opera")) return `${presencial} presencial e ${queue.length} no encaixe. Previsão ~${waitMinutes} min.`;
     if (t.includes("hor") || t.includes("agenda") || t.includes("vaga")) return `Próxima vaga estimada às ${hora}. É previsão da fonte operacional, não horário confirmado.`;
     if (t.includes("servi") || t.includes("preço") || t.includes("preco") || t.includes("dura")) return servicos.length ? servicos.map((s) => `${s.nome}: R$ ${s.preco}, ${s.tempoMin} min`).join(" · ") : "Nenhum serviço cadastrado — não vou inventar preço.";
