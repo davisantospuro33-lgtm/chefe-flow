@@ -2,29 +2,18 @@ import { useMemo, useState } from "react";
 import { Check, ChevronRight, CircleAlert, X } from "lucide-react";
 import { useChefeStore } from "@/lib/chefe-store";
 import { MASCOTES } from "@/lib/mascotes";
+import { avaliarItensRecepcao, type DestinoPainel } from "@/lib/recepcao-itens";
 
-export type DestinoPainel = {
-  tab: "tela1" | "tela2" | "tela3";
-  tela1Tab?: "maozinha" | "servicos" | "grade" | "elo";
-};
+export type { DestinoPainel };
 
-type Estado = "configurado" | "pendente" | "indisponivel";
-
-interface ItemConfig {
-  id: string;
-  rotulo: string;
-  detalhe: string;
-  estado: Estado;
-  destino: DestinoPainel;
-}
-
-const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const ROTULO_ESTADO = { configurado: "Configurado", pendente: "Pendente", revisar: "Revisar" } as const;
 
 /**
- * Recepção do profissional (ORDEM 49): o mascote escolhido recebe quem entra
- * no painel e mostra, a partir da leitura real do perfil carregado, o que já
- * está configurado e o que falta — levando cada pendência à ferramenta que já
- * existe. Não grava nada e não sobrescreve a saudação pública da Vitrine.
+ * Recepção do profissional (ORDENS 49/50): o mascote escolhido recebe quem
+ * entra no painel e mostra, pela origem real dos valores, o que já está
+ * configurado, pendente ou a revisar — levando cada item à ferramenta que
+ * já existe. Valor padrão do sistema nunca conta como cadastro. Não grava
+ * nada e não sobrescreve a saudação pública da Vitrine.
  */
 export function RecepcaoProfissional({
   onIr,
@@ -35,112 +24,10 @@ export function RecepcaoProfissional({
   const [aberta, setAberta] = useState(true);
   const [resposta, setResposta] = useState<string | null>(null);
 
-  const itens = useMemo<ItemConfig[]>(() => {
-    const servicosValidos = (profile.servicosLista ?? []).filter(
-      (sv) => sv.nome?.trim() && sv.preco?.trim() && sv.tempoMin > 0,
-    );
-    const redes = [
-      profile.contasVinculadas?.instagram,
-      profile.contasVinculadas?.tiktok,
-      profile.contasVinculadas?.x,
-    ].filter(Boolean) as string[];
-    const dias = (profile.serviceDays ?? []).filter((d) => d >= 0 && d <= 6);
-
-    return [
-      {
-        id: "marca",
-        rotulo: "Nome da marca",
-        detalhe: profile.brandName?.trim() || "Sem nome definido",
-        estado: profile.brandName?.trim() ? "configurado" : "pendente",
-        destino: { tab: "tela1", tela1Tab: "maozinha" },
-      },
-      {
-        id: "logo",
-        rotulo: "Logotipo",
-        detalhe: profile.brandLogoUrl ? "Logo enviada" : "Nenhuma logo enviada",
-        estado: profile.brandLogoUrl ? "configurado" : "pendente",
-        destino: { tab: "tela1", tela1Tab: "maozinha" },
-      },
-      {
-        id: "avatar",
-        rotulo: "Avatar principal",
-        detalhe: profile.mascote
-          ? `Mascote escolhido: ${profile.mascote}`
-          : "Nenhum mascote escolhido",
-        estado: profile.mascote ? "configurado" : "pendente",
-        destino: { tab: "tela2" },
-      },
-      {
-        id: "apresentacao",
-        rotulo: "Apresentação",
-        detalhe:
-          profile.apresentacao?.trim() ||
-          profile.headline?.trim() ||
-          "Sem apresentação escrita",
-        estado:
-          profile.apresentacao?.trim() || profile.headline?.trim()
-            ? "configurado"
-            : "pendente",
-        destino: { tab: "tela1", tela1Tab: "maozinha" },
-      },
-      {
-        id: "contato",
-        rotulo: "Contato",
-        detalhe: profile.phoneOfficial?.trim() || "Telefone oficial não informado",
-        estado: profile.phoneOfficial?.trim() ? "configurado" : "pendente",
-        destino: { tab: "tela3" },
-      },
-      {
-        id: "localizacao",
-        rotulo: "Localização",
-        detalhe:
-          profile.latitude != null && profile.longitude != null
-            ? "Ponto no mapa definido"
-            : "Localização não definida",
-        estado:
-          profile.latitude != null && profile.longitude != null
-            ? "configurado"
-            : "pendente",
-        destino: { tab: "tela3" },
-      },
-      {
-        id: "redes",
-        rotulo: "Redes sociais",
-        detalhe: redes.length
-          ? `${redes.join(" · ")} (perfil à mostra; vínculo oficial ainda não disponível)`
-          : "Nenhuma rede cadastrada",
-        estado: redes.length ? "configurado" : "pendente",
-        destino: { tab: "tela1", tela1Tab: "elo" },
-      },
-      {
-        id: "servicos",
-        rotulo: "Serviços, preços e durações",
-        detalhe: servicosValidos.length
-          ? servicosValidos
-              .map((sv) => `${sv.nome} · R$ ${sv.preco} · ${sv.tempoMin} min`)
-              .join(" · ")
-          : "Nenhum serviço completo salvo",
-        estado: servicosValidos.length ? "configurado" : "pendente",
-        destino: { tab: "tela1", tela1Tab: "servicos" },
-      },
-      {
-        id: "expediente",
-        rotulo: "Dias e horários",
-        detalhe:
-          dias.length && profile.serviceCloseHour > profile.serviceOpenHour
-            ? `${dias.map((d) => DIAS[d]).join(" · ")} · ${profile.serviceOpenHour}h às ${profile.serviceCloseHour}h`
-            : "Expediente incompleto",
-        estado:
-          dias.length && profile.serviceCloseHour > profile.serviceOpenHour
-            ? "configurado"
-            : "pendente",
-        destino: { tab: "tela1", tela1Tab: "servicos" },
-      },
-    ];
-  }, [profile]);
+  const itens = useMemo(() => avaliarItensRecepcao(profile), [profile]);
 
   const prontos = itens.filter((i) => i.estado === "configurado");
-  const pendentes = itens.filter((i) => i.estado === "pendente");
+  const pendentes = itens.filter((i) => i.estado !== "configurado");
   const proximo = pendentes[0];
   const mascote = profile.mascote || "lobinho";
 
@@ -253,7 +140,7 @@ export function RecepcaoProfissional({
                 onIr(item.destino);
               }}
               className="flex w-full items-center gap-2.5 py-2.5 text-left"
-              aria-label={`${item.rotulo}: ${item.estado === "configurado" ? "configurado" : "pendente"}. Abrir ferramenta.`}
+              aria-label={`${item.rotulo}: ${ROTULO_ESTADO[item.estado].toLowerCase()}. Abrir ferramenta.`}
             >
               <span
                 className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${
@@ -272,7 +159,7 @@ export function RecepcaoProfissional({
                 <span className="block text-[13px] font-bold leading-tight">
                   {item.rotulo}
                   <span className="ml-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {item.estado === "configurado" ? "Configurado" : "Pendente"}
+                    {ROTULO_ESTADO[item.estado]}
                   </span>
                 </span>
                 <span className="block truncate text-[11px] text-muted-foreground">

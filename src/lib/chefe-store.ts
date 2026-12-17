@@ -79,7 +79,15 @@ export interface StoryInteraction {
   timestamp: number;
 }
 
+/** ORDEM 50: evidência de cadastro real por campo (true = salvo pelo profissional; false = valor padrão do sistema). */
+export interface OrigemSalva {
+  marca: boolean; logo: boolean; avatar: boolean; apresentacao: boolean;
+  contato: boolean; localizacao: boolean; redes: boolean; servicos: boolean; expediente: boolean;
+}
+export const ORIGEM_NENHUMA: OrigemSalva = { marca:false, logo:false, avatar:false, apresentacao:false, contato:false, localizacao:false, redes:false, servicos:false, expediente:false };
+
 export interface Profile {
+  origemSalva: OrigemSalva;
   username: string;
   bio: string;
   headline: string;
@@ -146,6 +154,7 @@ export interface Conversation {
   messages: Message[];
 }
 const DEFAULT_PROFILE: Profile = {
+  origemSalva: ORIGEM_NENHUMA,
   username: "Comando CHEFE",
   bio: "Barbearia de Alto Padrão · Atendimento Direto",
   headline: "CHEFE | Barbearia & Estilo",
@@ -305,7 +314,21 @@ function mapPortfolio(row: {
 
 function mapProfile(row: Record<string, unknown> | null): Profile {
   if (!row) return DEFAULT_PROFILE;
+  const ls = (k: string) => (typeof localStorage !== "undefined" ? localStorage.getItem(k) : null);
+  const texto = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+  const redesRow = (row.contas_vinculadas as Profile["contasVinculadas"] | null) ?? {};
   return {
+    origemSalva: {
+      marca: texto(row.brand_name) || texto(ls("chefe-brand-name")),
+      logo: texto(row.brand_logo_url) || texto(ls("chefe-brand-logo")),
+      avatar: texto(row.mascote),
+      apresentacao: texto(row.apresentacao) || texto(row.headline) || texto(ls("chefe-apresentacao")),
+      contato: texto(row.phone_official),
+      localizacao: row.latitude != null && row.longitude != null,
+      redes: Boolean(redesRow.instagram || redesRow.tiktok || redesRow.x),
+      servicos: Array.isArray(row.servicos_lista) && row.servicos_lista.length > 0,
+      expediente: Array.isArray(row.service_days) && row.service_days.length > 0 && row.service_open_hour != null && row.service_close_hour != null,
+    },
     username: (row.username as string) ?? DEFAULT_PROFILE.username,
     bio: (row.bio as string) ?? DEFAULT_PROFILE.bio,
     headline: (row.headline as string) ?? DEFAULT_PROFILE.headline,
@@ -548,7 +571,17 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   updateProfile: async (patch) => {
-    set({ profile: { ...get().profile, ...patch } });
+    const origem = { ...get().profile.origemSalva };
+    if (patch.brandName !== undefined) origem.marca = true;
+    if (patch.brandLogoUrl !== undefined) origem.logo = Boolean(patch.brandLogoUrl);
+    if (patch.mascote !== undefined) origem.avatar = true;
+    if (patch.apresentacao !== undefined || patch.headline !== undefined) origem.apresentacao = true;
+    if (patch.phoneOfficial !== undefined) origem.contato = Boolean(patch.phoneOfficial);
+    if (patch.latitude !== undefined || patch.longitude !== undefined) origem.localizacao = true;
+    if (patch.contasVinculadas !== undefined) origem.redes = Boolean(patch.contasVinculadas.instagram || patch.contasVinculadas.tiktok || patch.contasVinculadas.x);
+    if (patch.servicosLista !== undefined) origem.servicos = patch.servicosLista.length > 0;
+    if (patch.serviceDays !== undefined || patch.serviceOpenHour !== undefined || patch.serviceCloseHour !== undefined) origem.expediente = true;
+    set({ profile: { ...get().profile, ...patch, origemSalva: origem } });
     const row = profilePatchToRow(patch);
     if (Object.keys(row).length === 0) return;
     const { error } = await supabase.from("chefe_profile").upsert({ id: 1, ...row });
