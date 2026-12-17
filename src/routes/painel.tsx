@@ -7,6 +7,7 @@ import { MASCOTES } from "@/lib/mascotes";
 import { CentralOperacao } from "@/components/chefe/CentralOperacao";
 import { RelogioOperacional } from "@/components/chefe/RelogioOperacional";
 import { AgentesEspecializados } from "@/components/chefe/AgentesEspecializados";
+import { RecepcaoProfissional } from "@/components/chefe/RecepcaoProfissional";
 import { Component, type ReactNode } from "react";
 class BlocoSeguro extends Component<{ nome: string; children: ReactNode }, { erro: string }> {
   state = { erro: "" };
@@ -138,6 +139,14 @@ function Painel() {
           <StoriesManager />
         </div>
       )}
+
+      {/* Recepção profissional: fica montada entre as abas, sem repetir boas-vindas */}
+      <RecepcaoProfissional
+        onIr={(destino) => {
+          setTab(destino.tab);
+          if (destino.tela1Tab) setTela1Tab(destino.tela1Tab);
+        }}
+      />
 
       {/* Tabs */}
       <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-3 border-t border-border bg-background/90 backdrop-blur">
