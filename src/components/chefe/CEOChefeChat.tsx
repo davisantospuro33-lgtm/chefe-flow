@@ -201,12 +201,12 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
           </header>
 
           {/* Sugestões */}
-          <div className="no-scrollbar flex gap-2 overflow-x-auto border-b border-border/40 px-3 py-2">
+          <div className="flex flex-wrap gap-2 border-b border-border/40 px-3 py-2">
             {AREAS[area].sugestoes.map((s) => (
               <button
                 key={s}
                 onClick={() => send(s)}
-                className="shrink-0 rounded-full border border-border bg-muted px-3 py-1.5 text-[11px] font-semibold text-foreground transition active:scale-95"
+                className="max-w-full rounded-full border border-border bg-muted px-3 py-1.5 text-left text-[11px] font-semibold leading-snug text-foreground transition active:scale-95"
               >
                 {s}
               </button>
