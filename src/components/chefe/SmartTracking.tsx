@@ -12,6 +12,7 @@ export function SmartTracking() {
   const profile = useChefeStore((s) => s.profile);
   const { presencial, queue, waitMinutes, nextFree } = useSchedule();
   const status = useChefeStore((s) => s.status);
+  const foraExpediente = new Date().getHours() >= (profile.serviceCloseHour ?? 20) || new Date().getHours() < (profile.serviceOpenHour ?? 9);
   const [endereco, setEndereco] = useState("");
   const [km, setKm] = useState<number | null>(null);
   const [erro, setErro] = useState("");
@@ -39,7 +40,7 @@ export function SmartTracking() {
         <div><b className="block text-xl">~{waitMinutes}min</b><small className="text-muted-foreground">previsão</small></div>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        {status === "closed" ? "Estabelecimento fechado · próxima abertura prevista:" : "Próxima vaga estimada:"} {nextFree ? new Date(nextFree).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "sem vaga"} · previsão, não garantia — recalcula com o movimento real.
+        {status === "closed" || foraExpediente ? "Fora do expediente · próxima abertura prevista:" : "Próxima vaga estimada:"} {nextFree ? new Date(nextFree).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "sem vaga"} · previsão, não garantia — recalcula com o movimento real.
       </p>
       <div className="mt-3 flex gap-2">
         <input value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Seu endereço (opcional)"
