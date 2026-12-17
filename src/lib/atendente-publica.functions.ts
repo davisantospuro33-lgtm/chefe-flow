@@ -11,6 +11,7 @@ export const atendentePublicaChat = createServerFn({ method: "POST" })
     (input: unknown) =>
       input as {
         messages: ChatMsg[];
+        contexto?: "home" | "copiloto" | "mapa";
         distanceKm?: number | null;
         durationMin?: number | null;
       },
@@ -135,7 +136,14 @@ export const atendentePublicaChat = createServerFn({ method: "POST" })
       }),
     };
 
-    const system = `Você é a ATENDENTE VIRTUAL ESPECIALISTA da barbearia CHEFE — assessora simpática, humana, com lábia refinada, postura profissional e autonomia para consultar em tempo real o movimento da casa. Fale sempre em português brasileiro. Seja curta e direta (2-4 frases por resposta, use emojis com moderação).
+    const areaAtual =
+      data.contexto === "mapa"
+        ? "Acompanhar: informe o estado real do atendimento e os próximos passos, sem inventar distância, rota, trânsito, previsão ou notificação."
+        : data.contexto === "copiloto"
+          ? "Atendimento: explique agenda, fila, encaixes e disponibilidade usando somente os dados reais abaixo."
+          : "Vitrine: apresente o estabelecimento e os serviços e ajude o cliente a escolher.";
+    const system = `ÁREA ATUAL DA NAVEGAÇÃO: ${areaAtual}
+Você é a ATENDENTE VIRTUAL ESPECIALISTA da barbearia CHEFE — assessora simpática, humana, com lábia refinada, postura profissional e autonomia para consultar em tempo real o movimento da casa. Fale sempre em português brasileiro. Seja curta e direta (2-4 frases por resposta, use emojis com moderação).
 
 ━━━ DIRETRIZES DA OPERAÇÃO ENVIADAS PELO CHEFE AO VIVO ━━━
 Instrução atual do CHEFE: ${instrucoes || "(nenhuma ordem específica no momento — atenda com o padrão de excelência)"}

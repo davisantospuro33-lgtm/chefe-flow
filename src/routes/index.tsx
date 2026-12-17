@@ -53,7 +53,7 @@ function Index() {
       <InstallBanner />
 
       {/* 🏠 TELA 1 — PERFIL & FEED */}
-      {tab === 'home' && <TelaPerfilFeed mediaSlot={<PostsReelsCarousel />} />}
+      {tab === 'home' && <TelaPerfilFeed mediaSlot={<PostsReelsCarousel />} onOpenChat={() => setChatOpen(true)} />}
 
       {/* 👨‍✈️ TELA 2 — CO-PILOTO (STATUS, FILA, AGENDA, MAPA) */}
       {tab === 'copiloto' && (

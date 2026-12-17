@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Send, BadgeCheck, Smile } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { atendentePublicaChat } from "@/lib/atendente-publica.functions";
-import profileImg from "@/assets/chefe-profile.jpg";
 import { useChefeStore } from "@/lib/chefe-store";
+import { MASCOTES } from "@/lib/mascotes";
 
 interface Props {
   open: boolean;
@@ -14,14 +14,48 @@ interface Props {
 
 type Msg = { id: string; role: "user" | "assistant"; text: string; time: string };
 
-const SUGESTOES = [
-  "Como funciona a fila?",
-  "Ver horários disponíveis",
-  "Valores dos cortes",
-  "Quero entrar na fila",
-];
+type Area = "home" | "copiloto" | "mapa";
 
-const EMOJIS = ["😀", "😎", "🔥", "💈", "✂️", "👍", "🙏", "❤️", "🤝", "⏰"];
+const AREAS: Record<Area, { rotulo: string; saudacao: string; sugestoes: string[] }> = {
+  home: {
+    rotulo: "Vitrine",
+    saudacao:
+      "Olá! Seja bem-vindo. Posso apresentar os serviços, consultar disponibilidade e explicar o acompanhamento.",
+    sugestoes: [
+      "Quais serviços vocês oferecem?",
+      "Ver horários disponíveis",
+      "Como funciona o atendimento?",
+      "Quero solicitar atendimento",
+    ],
+  },
+  copiloto: {
+    rotulo: "Atendimento",
+    saudacao:
+      "Você está no Atendimento. Posso explicar agenda, fila e encaixes e orientar seu próximo passo com os dados disponíveis.",
+    sugestoes: [
+      "Como está a fila agora?",
+      "Qual é o próximo horário disponível?",
+      "Como funciona o encaixe?",
+      "Qual é a previsão de espera?",
+    ],
+  },
+  mapa: {
+    rotulo: "Acompanhar",
+    saudacao:
+      "Você está em Acompanhar. Vou te ajudar com o estado real do atendimento, sem inventar distância, rota ou previsão.",
+    sugestoes: [
+      "Qual é o estado do meu atendimento?",
+      "Quantas pessoas estão à frente?",
+      "Qual é a previsão de espera?",
+      "O que acontece quando chegar minha vez?",
+    ],
+  },
+};
+
+const areaDe = (contexto?: string): Area =>
+  contexto === "copiloto" || contexto === "mapa" ? contexto : "home";
+
+const EMOJIS = ["😀", "😎", "🔥", "👍", "🙏", "❤️", "🤝", "⏰"];
 
 const now = () =>
   new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -30,20 +64,35 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
   const chat = useServerFn(atendentePublicaChat);
   const profile = useChefeStore((s) => s.profile);
   const status = useChefeStore((s) => s.status);
+  const area = areaDe(contexto);
+  const mascote = profile.mascote || "lobinho";
   const [messages, setMessages] = useState<Msg[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      text: contexto === "mapa" ? "Vou te ajudar a acompanhar seu atendimento com os dados disponíveis." : contexto === "copiloto" ? "Posso explicar agenda, fila e encaixes e orientar seu próximo passo." : "Olá! Seja bem-vindo. Posso apresentar os serviços, consultar disponibilidade e explicar o acompanhamento.",
-      time: now(),
-    },
+    { id: "welcome", role: "assistant", text: AREAS[area].saudacao, time: now() },
   ]);
   const [input, setInput] = useState("");
+  const areaAnterior = useRef<Area>(area);
+  // Troca de área atualiza o contexto sem trocar o avatar nem apagar a conversa:
+  // conversa nova recebe a saudação da área; conversa em andamento recebe um aviso curto.
   useEffect(() => {
     if (!open) return;
-    const saudacao = contexto === "mapa" ? "Vou te ajudar a acompanhar seu atendimento com os dados disponíveis." : contexto === "copiloto" ? "Posso explicar agenda, fila e encaixes e orientar seu próximo passo." : "Olá! Seja bem-vindo. Posso apresentar os serviços, consultar disponibilidade e explicar o acompanhamento.";
-    setMessages((m) => m.length <= 1 ? [{ id: "welcome", role: "assistant", text: saudacao, time: now() }] : m);
-  }, [open, contexto]);
+    const mudou = areaAnterior.current !== area;
+    areaAnterior.current = area;
+    setMessages((m) => {
+      if (m.length <= 1) {
+        return [{ id: "welcome", role: "assistant", text: AREAS[area].saudacao, time: now() }];
+      }
+      if (!mudou) return m;
+      return [
+        ...m,
+        {
+          id: `ctx-${area}-${Date.now()}`,
+          role: "assistant",
+          text: `Agora você está em ${AREAS[area].rotulo}. ${AREAS[area].saudacao}`,
+          time: now(),
+        },
+      ];
+    });
+  }, [open, area]);
   const [typing, setTyping] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -53,15 +102,16 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
     if (open) setTimeout(() => inputRef.current?.focus(), 250);
   }, [open]);
 
-  // Mensagem de recepção definida pelo CHEFE no Painel de Controle
+  // Mensagem de recepção definida no painel vale só para a recepção da Vitrine,
+  // sem apagar a orientação contextual de Atendimento/Acompanhar.
   useEffect(() => {
-    if (!profile.aiGreeting) return;
+    if (!profile.aiGreeting || area !== "home") return;
     setMessages((prev) =>
-      prev.map((m) =>
-        m.id === "welcome" ? { ...m, text: profile.aiGreeting } : m,
-      ),
+      prev.length <= 1
+        ? prev.map((m) => (m.id === "welcome" ? { ...m, text: profile.aiGreeting } : m))
+        : prev,
     );
-  }, [profile.aiGreeting]);
+  }, [profile.aiGreeting, area]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -79,6 +129,7 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
     try {
       const res = await chat({
         data: {
+          contexto: area,
           messages: history
             .filter((m) => m.id !== "welcome")
             .map((m) => ({ role: m.role, content: m.text })),
@@ -128,11 +179,11 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
             >
               <X size={20} />
             </button>
-            <div className="h-10 w-10 shrink-0 rounded-full bg-gradient-ig p-[2px]">
+            <div className="h-11 w-10 shrink-0">
               <img
-                src={profileImg}
-                alt="CEOCHEFE"
-                className="h-full w-full rounded-full border-2 border-background object-cover"
+                src={MASCOTES[mascote] ?? MASCOTES.lobinho}
+                alt="Assistente CEO CHEFE"
+                className="h-full w-full object-contain"
               />
             </div>
             <div className="min-w-0 flex-1">
@@ -144,16 +195,14 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-foreground" />
                 {typing
                   ? "digitando..."
-                  : status === "available"
-                    ? "Online · CHEFE disponível"
-                    : "Online"}
+                  : `${AREAS[area].rotulo} · ${status === "available" ? "disponível agora" : "online"}`}
               </p>
             </div>
           </header>
 
           {/* Sugestões */}
           <div className="no-scrollbar flex gap-2 overflow-x-auto border-b border-border/40 px-3 py-2">
-            {SUGESTOES.map((s) => (
+            {AREAS[area].sugestoes.map((s) => (
               <button
                 key={s}
                 onClick={() => send(s)}

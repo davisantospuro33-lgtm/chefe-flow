@@ -11,7 +11,6 @@ import {
   Clock,
   Instagram,
 } from "lucide-react";
-import { CEOChefeChat } from './CEOChefeChat';
 import { ChefeHeader } from './ChefeHeader';
 import { Highlights } from './Highlights';
 import { ContasVinculadas } from "./ContasVinculadas";
@@ -20,12 +19,13 @@ import { useChefeStore } from '@/lib/chefe-store';
 
 interface TelaPerfilFeedProps {
   headerActions?: ReactNode;
+  /** Abre o assistente único da experiência, preservando conversa e contexto. */
+  onOpenChat?: () => void;
   /** Carrossel de Posts & Reels renderizado logo abaixo do card institucional */
   mediaSlot?: ReactNode;
 }
 
-export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => {
-  const [chatOpen, setChatOpen] = useState(false);
+export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpenChat }) => {
   const [aba, setAba] = useState<"bemvindo" | "servicos" | "portfolio" | "vinculadas">("bemvindo");
   const profile = useChefeStore((s) => s.profile);
   const servicos = useChefeStore((s) => s.servicos);
@@ -34,7 +34,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
     .join(" · ");
   const horario = `${profile.serviceOpenHour}h-${profile.serviceCloseHour}h`;
 
-  const openChat = () => setChatOpen(true);
+  const openChat = () => onOpenChat?.();
 
   return (
     <div className="relative w-full font-sans text-foreground">
@@ -183,8 +183,6 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot }) => 
           <span className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-background bg-foreground" />
         </button>
       </div>
-
-      <CEOChefeChat open={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );
 };
