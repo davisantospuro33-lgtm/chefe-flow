@@ -39,6 +39,11 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
     },
   ]);
   const [input, setInput] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    const saudacao = contexto === "mapa" ? "Vou te ajudar a acompanhar seu atendimento com os dados disponíveis." : contexto === "copiloto" ? "Posso explicar agenda, fila e encaixes e orientar seu próximo passo." : "Olá! Seja bem-vindo. Posso apresentar os serviços, consultar disponibilidade e explicar o acompanhamento.";
+    setMessages((m) => m.length <= 1 ? [{ id: "welcome", role: "assistant", text: saudacao, time: now() }] : m);
+  }, [open, contexto]);
   const [typing, setTyping] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
