@@ -9,6 +9,8 @@ import { CentralOperacao } from "@/components/chefe/CentralOperacao";
 import { RelogioOperacional } from "@/components/chefe/RelogioOperacional";
 import { AgentesEspecializados } from "@/components/chefe/AgentesEspecializados";
 import { RecepcaoProfissional } from "@/components/chefe/RecepcaoProfissional";
+import { CentralEmpresaViva } from "@/components/chefe/CentralEmpresaViva";
+import { CEOChefeChat } from "@/components/chefe/CEOChefeChat";
 import { Component, type ReactNode } from "react";
 class BlocoSeguro extends Component<{ nome: string; children: ReactNode }, { erro: string }> {
   state = { erro: "" };
@@ -62,6 +64,7 @@ function Painel() {
   const [tab, setTab] = useState<Tab>("tela1");
   const [tela1Tab, setTela1Tab] = useState<Tela1Tab>("maozinha");
   const [socialAberto, setSocialAberto] = useState<null | "stories" | "destaques">(null);
+  const [chatAberto, setChatAberto] = useState(false);
   const highlights = useChefeStore((s) => s.highlights);
   const status = useChefeStore((s) => s.status);
   const setStatus = useChefeStore((s) => s.setStatus);
@@ -100,6 +103,19 @@ function Painel() {
         </button>
         </div>
       </header>
+
+      {/* ORDEM 92: a central Empresa Viva abre o painel — primeira coisa que o
+          profissional vê, antes da identidade e das ferramentas. */}
+      <CentralEmpresaViva
+        onAbrirChat={() => setChatAberto(true)}
+        onIr={(destino) => {
+          setTab(destino.tab);
+          if (destino.tela1Tab) setTela1Tab(destino.tela1Tab);
+          requestAnimationFrame(() =>
+            document.getElementById("painel-conteudo")?.scrollIntoView({ behavior: "smooth" }),
+          );
+        }}
+      />
 
       <div className="mb-4 flex items-center gap-2">
         <h2 className="max-w-[9rem] truncate text-xl font-black tracking-wider uppercase">{profile.brandName || "CHEFE"}</h2>
@@ -141,13 +157,23 @@ function Painel() {
         </div>
       )}
 
-      {/* Recepção profissional: fica montada entre as abas, sem repetir boas-vindas */}
       <RecepcaoProfissional
         onIr={(destino) => {
           setTab(destino.tab);
           if (destino.tela1Tab) setTela1Tab(destino.tela1Tab);
         }}
       />
+
+      {/* ORDEM 92: assistente protagonista no painel, mesmo chat contextual da vitrine */}
+      <button
+        type="button"
+        onClick={() => setChatAberto(true)}
+        aria-label="Falar com seu assistente"
+        className="fixed bottom-20 right-4 z-50 h-14 w-12 transition active:scale-95"
+      >
+        <img src={MASCOTES[profile.mascote || "lobinho"] ?? MASCOTES.lobinho} alt="" className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(0,0,0,.45)]" />
+      </button>
+      <CEOChefeChat open={chatAberto} onClose={() => setChatAberto(false)} contexto="painel" />
 
       {/* Tabs */}
       <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-3 border-t border-border bg-background/90 backdrop-blur">
@@ -174,6 +200,7 @@ function Painel() {
           );
         })}
       </nav>
+      <div id="painel-conteudo" className="scroll-mt-4" />
       {tab === "tela1" && (
         <nav className="mb-4 flex border-b border-border">
           {(

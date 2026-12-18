@@ -14,7 +14,7 @@ export function CopilotoGrid() {
   
   const statusBruto = useChefeStore((s) => s.status);
   const profile = useChefeStore((s) => s.profile);
-  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays);
+  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays, profile.origemSalva.expediente);
   const { queue, waitMinutes: eta } = useSchedule();
   const closed = status === "closed";
 

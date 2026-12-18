@@ -1,7 +1,10 @@
 import { useChefeStore } from "@/lib/chefe-store";
+import { statusEfetivo } from "@/lib/status-expediente";
 
 export function StatusBadge() {
-  const status = useChefeStore((s) => s.status);
+  const statusBruto = useChefeStore((s) => s.status);
+  const profile = useChefeStore((s) => s.profile);
+  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays, profile.origemSalva.expediente);
   const queue = useChefeStore((s) => s.queue);
   const presencialCount = useChefeStore((s) => s.presencialCount);
   const total = queue.length + presencialCount;
@@ -26,14 +29,14 @@ export function StatusBadge() {
       borderColor: "border-blue-500/30",
     },
     closed: {
-      label: "SALÃO FECHADO",
+      label: "ENCERRADO AGORA",
       color: "bg-rose-500",
       textColor: "text-rose-400",
       borderColor: "border-rose-500/30",
     },
   };
 
-  const current = statusConfig[status] || statusConfig.available;
+  const current = statusConfig[status];
 
   return (
     <div className={`flex items-center gap-2 rounded-full bg-black/60 px-3.5 py-1.5 border ${current.borderColor} backdrop-blur-md`}>

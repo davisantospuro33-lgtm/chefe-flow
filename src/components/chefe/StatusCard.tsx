@@ -1,6 +1,7 @@
 import { useChefeStore } from "@/lib/chefe-store";
 import { MASCOTES } from "@/lib/mascotes";
 import { useSchedule } from "@/lib/use-schedule";
+import { statusEfetivo } from "@/lib/status-expediente";
 import { Users } from "lucide-react";
 
 export const STATUS_CONFIG = {
@@ -39,10 +40,17 @@ export const STATUS_CONFIG = {
 } as const;
 
 export function StatusCard() {
-  const status = useChefeStore((s) => s.status);
+  const statusBruto = useChefeStore((s) => s.status);
+  const profile = useChefeStore((s) => s.profile);
+  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays, profile.origemSalva.expediente);
   const pessoas = useChefeStore((s) => s.pessoasNoSalao);
-  const mascote = useChefeStore((s) => s.profile.mascote) || "lobinho";
-  const current = STATUS_CONFIG[status] ?? STATUS_CONFIG.available;
+  const mascote = profile.mascote || "lobinho";
+  const base = STATUS_CONFIG[status];
+  const current = status === "closed"
+    ? { ...base, sub: profile.origemSalva.expediente
+        ? `Retornamos às ${profile.serviceOpenHour}h nos dias cadastrados. Garanta um horário na agenda.`
+        : "Expediente ainda não configurado pelo profissional." }
+    : base;
   const {
     waitMinutes: eta,
     queue,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useChefeStore } from "@/lib/chefe-store";
 import { ocupaCapacidade } from "@/lib/jornada-operacional";
-import { statusEfetivo } from "@/lib/status-expediente";
+import { expedienteValido, statusEfetivo } from "@/lib/status-expediente";
 
 /**
  * ENGRENAGEM OPERACIONAL ÚNICA
@@ -28,11 +28,14 @@ export function useSchedule() {
 
   const durationMin = profile.serviceDurationMin;
   const bufferMin = profile.serviceBufferMin ?? 0;
-  const openHour = profile.serviceOpenHour ?? 9;
-  const closeHour = profile.serviceCloseHour ?? 20;
-  const days = profile.serviceDays?.length ? profile.serviceDays : [0, 1, 2, 3, 4, 5, 6];
+  // Sem expediente salvo não há disponibilidade presumida: nada de 9h-20h nem
+  // semana inteira como padrão silencioso (valores padrão do perfil não contam).
+  const expedienteSalvo = profile.origemSalva?.expediente ?? false;
+  const openHour = profile.serviceOpenHour;
+  const closeHour = profile.serviceCloseHour;
+  const days = expedienteSalvo && Array.isArray(profile.serviceDays) ? profile.serviceDays : [];
   const daysKey = days.join(",");
-  const status = statusEfetivo(statusBruto, new Date(), openHour, closeHour, days);
+  const status = statusEfetivo(statusBruto, new Date(), openHour, closeHour, days, expedienteSalvo);
 
   // capacidade real ocupada por atendimento
   const slotMin = durationMin + bufferMin;
@@ -86,11 +89,17 @@ export function useSchedule() {
   /** Gera os horários do dia: expediente + duração real + estado operacional */
   const slotsForDay = useMemo(
     () => (day: Date) => {
+      if (!expedienteSalvo || !expedienteValido(openHour, closeHour, days)) return [] as Date[];
       if (!isWorkingDay(day)) return [] as Date[];
+      if (!(slotMin > 0) || !(durationMin > 0)) return [] as Date[];
+      // Encerramento manual vale para hoje; agenda de dias futuros continua aberta.
+      const hoje = new Date();
+      if (statusBruto === "closed" && day.toDateString() === hoje.toDateString()) return [] as Date[];
       const start = new Date(day);
-      start.setHours(openHour, 0, 0, 0);
+      start.setHours(Math.floor(openHour), Math.round((openHour % 1) * 60), 0, 0);
       const end = new Date(day);
-      end.setHours(closeHour, 0, 0, 0);
+      end.setHours(Math.floor(closeHour), Math.round((closeHour % 1) * 60), 0, 0);
+      if (closeHour < openHour) end.setDate(end.getDate() + 1); // atravessa a meia-noite
       const arr: Date[] = [];
       for (
         let t = start.getTime();
@@ -102,7 +111,7 @@ export function useSchedule() {
       }
       return arr;
     },
-    [isWorkingDay, openHour, closeHour, durationMin, slotMin, earliestStart],
+    [isWorkingDay, openHour, closeHour, durationMin, slotMin, earliestStart, expedienteSalvo, days, daysKey, statusBruto],
   );
 
   const nextFree = useMemo(() => {
@@ -118,6 +127,9 @@ export function useSchedule() {
   }, [earliestStart, slotsForDay, isTaken]);
 
   return {
+    status,
+    statusBruto,
+    expedienteSalvo,
     now,
     durationMin,
     bufferMin,

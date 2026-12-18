@@ -7,6 +7,7 @@ import { useChefeStore } from "@/lib/chefe-store";
 import { statusEfetivo } from "@/lib/status-expediente";
 import type { Missao, EstadoMissao } from "@/lib/missoes";
 import { responderRecepcao } from "@/lib/chat-recepcao";
+import { avaliarItensRecepcao } from "@/lib/recepcao-itens";
 import { MASCOTES } from "@/lib/mascotes";
 
 interface Props {
@@ -17,7 +18,7 @@ interface Props {
 
 type Msg = { id: string; role: "user" | "assistant"; text: string; time: string };
 
-type Area = "home" | "copiloto" | "mapa";
+type Area = "home" | "copiloto" | "mapa" | "painel";
 
 const AREAS: Record<Area, { rotulo: string; saudacao: string; sugestoes: string[] }> = {
   home: {
@@ -53,10 +54,21 @@ const AREAS: Record<Area, { rotulo: string; saudacao: string; sugestoes: string[
       "O que acontece quando chegar minha vez?",
     ],
   },
+  painel: {
+    rotulo: "Painel",
+    saudacao:
+      "Você está no seu painel. Posso ler sua operação real — status, fila, solicitações e pendências — e orientar a próxima ação, sem inventar dado.",
+    sugestoes: [
+      "Como está minha operação?",
+      "Tenho solicitações pendentes?",
+      "O que falta configurar?",
+      "Como está a fila agora?",
+    ],
+  },
 };
 
 const areaDe = (contexto?: string): Area =>
-  contexto === "copiloto" || contexto === "mapa" ? contexto : "home";
+  contexto === "copiloto" || contexto === "mapa" || contexto === "painel" ? contexto : "home";
 
 const ROTULO_MISSAO: Record<EstadoMissao, string> = {
   identificada: "Missão identificada",
@@ -78,9 +90,11 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
   const chat = useServerFn(atendentePublicaChat);
   const profile = useChefeStore((s) => s.profile);
   const statusBruto = useChefeStore((s) => s.status);
-  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays);
+  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays, profile.origemSalva.expediente);
   const presencialCount = useChefeStore((s) => s.presencialCount);
   const queue = useChefeStore((s) => s.queue);
+  const pendentes = useChefeStore((s) => s.pendentes);
+  const agenda = useChefeStore((s) => s.agenda);
   const area = areaDe(contexto);
   const mascote = profile.mascote || "lobinho";
   const [messages, setMessages] = useState<Msg[]>([
@@ -164,6 +178,25 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
         expedienteSalvo: profile.origemSalva.expediente,
         presencial: presencialCount,
         encaixe: queue.length,
+        // Dados do profissional só entram na conversa do painel, nunca na do cliente.
+        ...(area === "painel"
+          ? {
+              pendentes: pendentes.length,
+              agendaHojeConfirmados: agenda.filter((a) => {
+                const d = new Date(a.scheduledAt);
+                const h = new Date();
+                return (
+                  a.status === "confirmado" &&
+                  d.getFullYear() === h.getFullYear() &&
+                  d.getMonth() === h.getMonth() &&
+                  d.getDate() === h.getDate()
+                );
+              }).length,
+              pendenciasConfig: avaliarItensRecepcao(profile)
+                .filter((i) => i.estado !== "configurado")
+                .map((i) => i.rotulo),
+            }
+          : {}),
       });
       if (local) {
         concluirMissao(local.estado, local.evidencia);

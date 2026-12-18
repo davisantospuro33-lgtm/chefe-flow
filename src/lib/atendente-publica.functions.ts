@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { statusEfetivo } from "./status-expediente";
 
 type ChatMsg = { role: "user" | "assistant" | "system"; content: string };
 export type AtendenteMessage = ChatMsg;
@@ -36,7 +37,25 @@ export const atendentePublicaChat = createServerFn({ method: "POST" })
     const instrucoes =
       ((state as unknown as { instrucoes_do_chefe?: string })?.instrucoes_do_chefe) ??
       "";
-    const status = (state?.status as string) ?? "available";
+    // Status efetivo pela mesma regra central: sem expediente salvo ou fora
+    // dele, nunca "available". Relógio do servidor convertido para o fuso do
+    // profissional atual (America/Sao_Paulo); fuso por profissional é etapa futura.
+    const partesSP = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Sao_Paulo", weekday: "short", hour: "numeric", minute: "numeric", hour12: false,
+    }).formatToParts(new Date());
+    const parte = (t: string) => partesSP.find((x) => x.type === t)?.value ?? "";
+    const diaSP = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parte("weekday"));
+    const agoraSP = new Date(2024, 0, 7 + Math.max(diaSP, 0), Number(parte("hour")) % 24, Number(parte("minute")));
+    const expedienteSalvo = Array.isArray(profile?.service_days) && profile.service_days.length > 0
+      && profile?.service_open_hour != null && profile?.service_close_hour != null;
+    const status = statusEfetivo(
+      (state?.status as string) ?? "",
+      agoraSP,
+      Number(profile?.service_open_hour),
+      Number(profile?.service_close_hour),
+      Array.isArray(profile?.service_days) ? profile.service_days : [],
+      expedienteSalvo,
+    );
     const presencial = state?.presencial_count ?? 0;
     const filaTotal = (queue?.length ?? 0) + presencial;
     const pessoasNoSalao =

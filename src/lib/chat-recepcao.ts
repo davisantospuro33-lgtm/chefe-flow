@@ -17,6 +17,10 @@ export interface DadosRecepcao {
   expedienteSalvo: boolean;
   presencial: number;
   encaixe: number;
+  /** Contexto do profissional (painel); ausente na conversa com o cliente. */
+  pendentes?: number;
+  agendaHojeConfirmados?: number;
+  pendenciasConfig?: string[];
 }
 
 export interface RespostaRecepcao {
@@ -34,6 +38,46 @@ const preco = (p: string) => (/^R\$/i.test(p.trim()) ? p.trim() : `R$ ${p.trim()
 
 export function responderRecepcao(pergunta: string, d: DadosRecepcao): RespostaRecepcao | null {
   const q = normalizar(pergunta);
+
+  // Painel do profissional: operação, solicitações e configuração pendente,
+  // sempre dos dados reais passados pelo chat — sem dado, sem resposta inventada.
+  if (d.pendentes !== undefined && /(operacao|solicitac|pendente|aguardando|decisao)/.test(q)) {
+    const statusTxt =
+      d.status === "available"
+        ? "disponível agora"
+        : d.status === "busy"
+          ? "em atendimento"
+          : d.status === "break"
+            ? "em pausa"
+            : "encerrado no momento";
+    return {
+      texto:
+        `Sua operação agora: ${statusTxt}. ` +
+        (d.pendentes > 0
+          ? `${d.pendentes} solicitação(ões) aguardando sua decisão no painel. `
+          : "Nenhuma solicitação aguardando decisão. ") +
+        `Fila presencial: ${d.presencial} no local, ${d.encaixe} no encaixe. ` +
+        ((d.agendaHojeConfirmados ?? 0) > 0
+          ? `Agenda de hoje: ${d.agendaHojeConfirmados} confirmado(s).`
+          : "Nenhum atendimento confirmado na agenda de hoje."),
+      estado: "concluida-com-evidencia",
+      evidencia: `status ${d.status} · pendentes ${d.pendentes} · presencial ${d.presencial} · encaixe ${d.encaixe} · agenda hoje ${d.agendaHojeConfirmados ?? 0}`,
+    };
+  }
+
+  if (d.pendenciasConfig !== undefined && /(configur|pendencia|cadastro|falta|completar)/.test(q)) {
+    return d.pendenciasConfig.length
+      ? {
+          texto: `Faltam ${d.pendenciasConfig.length} item(ns) para seu espaço ficar completo: ${d.pendenciasConfig.join(", ")}. A recepção do painel mostra cada um e leva direto à ferramenta — valor padrão não conta como configurado.`,
+          estado: "intervencao",
+          evidencia: `pendências reais: ${d.pendenciasConfig.join(", ")}`,
+        }
+      : {
+          texto: "Seu espaço está com a configuração completa — nenhum item pendente na recepção.",
+          estado: "concluida-com-evidencia",
+          evidencia: "recepção sem itens pendentes",
+        };
+  }
 
   if (/(servico|oferecem|preco|valor|quanto custa|catalogo)/.test(q)) {
     const validos = d.servicosSalvos ? d.servicos.filter(servicoCompleto) : [];
