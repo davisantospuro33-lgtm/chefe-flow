@@ -524,8 +524,10 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
   const onSaveProfile = async () => {
     localStorage.setItem("chefe-brand-name", form.brandName || "CHEFE");
     if (form.brandLogoUrl && !form.brandLogoUrl.startsWith("blob:")) localStorage.setItem("chefe-brand-logo", form.brandLogoUrl);
-    await updateProfile({ ...form, servicosLista: servicos });
-    toast.success("Perfil atualizado");
+    const ok = await updateProfile({ ...form, servicosLista: servicos });
+    // ORDEM 76: sucesso só com persistência confirmada pelo retorno.
+    if (ok) toast.success("Perfil atualizado");
+    else toast.error("Não consegui salvar no banco. Nada foi confirmado — tenta de novo.");
   };
 
   const onAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -672,6 +674,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
         <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Serviços do profissional</p>
         <div className="mb-4 rounded-3xl bg-background p-4 ring-1 ring-border">
           <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Prévia na vitrine</p>
+          {servicos.length === 0 && <p className="py-1 text-sm text-muted-foreground">Nenhum serviço cadastrado ainda. Adicione o primeiro abaixo — só o que você salvar aparece na vitrine.</p>}
           {servicos.map((sv)=>(
             <div key={sv.id} className="flex items-center justify-between py-1">
               <div><p className="text-sm font-black">{sv.nome}</p><p className="text-[11px] text-muted-foreground">{sv.tempoMin} min de atendimento</p></div>
@@ -713,7 +716,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
             onClick={() => addServico({ nome: "", preco: "", tempoMin: 30 })}
             className="w-full rounded-2xl border border-dashed border-border px-4 py-3 text-sm font-black"
           >
-            + Adicionar outro serviço
+            {servicos.length === 0 ? "+ Adicionar meu primeiro serviço" : "+ Adicionar outro serviço"}
           </button>
         </div>
         <motion.button whileTap={{ scale: 0.97 }} onClick={onSaveProfile} className="w-full rounded-2xl bg-gradient-ig px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background shadow-lg">Salvar serviços</motion.button>

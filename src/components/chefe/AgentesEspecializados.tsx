@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useChefeStore } from "@/lib/chefe-store";
 import { useSchedule } from "@/lib/use-schedule";
 import { MASCOTES } from "@/lib/mascotes";
+import { servicoCompleto } from "@/lib/servicos-validacao";
 
 type Msg = { de: "voce" | "agente"; texto: string };
 
 export function AgentesEspecializados() {
-  const servicos = useChefeStore((s) => s.servicos);
+  const servicos = useChefeStore((s) => s.servicos).filter(servicoCompleto);
   const mascote = useChefeStore((s) => s.profile.mascote) || "lobinho";
   const marca = useChefeStore((s) => s.profile.brandName) || "CHEFE";
   const { presencial, queue, waitMinutes, nextFree } = useSchedule();

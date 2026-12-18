@@ -20,6 +20,17 @@ export function precoValido(preco: string | null | undefined): boolean {
   return Number.isFinite(valor) && valor >= 0;
 }
 
+/** Preço pt-BR como número para totais; inválido = 0 (nunca NaN nem concatenação). */
+export function precoNumero(preco: string | null | undefined): number {
+  if (!precoValido(preco)) return 0;
+  const texto = (preco ?? "").trim().replace(/^R\$\s*/i, "");
+  const normalizado = texto.includes(",")
+    ? texto.replace(/\./g, "").replace(",", ".")
+    : texto;
+  const valor = Number(normalizado);
+  return Number.isFinite(valor) ? valor : 0;
+}
+
 export function pendenciasServico(sv: ServicoValidavel): PendenciaServico[] {
   const pendencias: PendenciaServico[] = [];
   if (!sv.nome?.trim()) pendencias.push("nome");

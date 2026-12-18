@@ -256,7 +256,7 @@ interface ChefeState {
   confirmAgenda: (id: string) => Promise<boolean>;
   markAgendaNotified: (id: string) => Promise<void>;
 
-  updateProfile: (patch: Partial<Profile>) => Promise<void>;
+  updateProfile: (patch: Partial<Profile>) => Promise<boolean>;
   updateMainService: (patch: Partial<MainService>) => void;
 
   saveReview: (r: Omit<Review, "id"> & { id?: string }) => Promise<void>;
@@ -416,7 +416,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
   updateMainService: (patch) =>
     set({ mainService: { ...get().mainService, ...patch } }),
-  servicos: [{ id: "principal", nome: "Serviço principal", preco: "25,00", tempoMin: 40 }],
+  // ORDEM 76: nenhum serviço padrão. Sem cadastro salvo, a lista é vazia —
+  // valor de exemplo nunca pode aparecer como serviço real (ORDEM 50).
+  servicos: [],
   addServico: (novo) =>
     set({ servicos: [...get().servicos, { ...novo, id: crypto.randomUUID() }] }),
   updateServico: (id, patch) =>
@@ -638,13 +640,23 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     if (patch.serviceDays !== undefined || patch.serviceOpenHour !== undefined || patch.serviceCloseHour !== undefined) origem.expediente = true;
     set({ profile: { ...get().profile, ...patch, origemSalva: origem } });
     const row = profilePatchToRow(patch);
-    if (Object.keys(row).length === 0) return;
+    if (Object.keys(row).length === 0) return true;
     const { error } = await supabase.from("chefe_profile").upsert({ id: 1, ...row });
-    if (error) {
-      const legacy = { ...row };
-      delete legacy.brand_name; delete legacy.brand_logo_url; delete legacy.apresentacao; delete legacy.contas_vinculadas; delete legacy.servicos_lista; delete legacy.mascote; delete legacy.operacao;
-      if (Object.keys(legacy).length) await supabase.from("chefe_profile").upsert({ id: 1, ...legacy });
+    if (!error) return true;
+    // ORDEM 76: o fallback legado NÃO grava servicos_lista (nem marca, logo,
+    // apresentação, contas, mascote, operação). Se o patch pedia um desses
+    // campos, o salvamento falhou de verdade — retornar false em vez de
+    // deixar a interface anunciar sucesso sem persistência.
+    const camposNovos = ["brand_name", "brand_logo_url", "apresentacao", "contas_vinculadas", "servicos_lista", "mascote", "operacao"];
+    const pediuCampoNovo = camposNovos.some((c) => c in row);
+    const legacy = { ...row };
+    for (const c of camposNovos) delete legacy[c];
+    let legadoOk = true;
+    if (Object.keys(legacy).length) {
+      const { error: erroLegado } = await supabase.from("chefe_profile").upsert({ id: 1, ...legacy });
+      legadoOk = !erroLegado;
     }
+    return legadoOk && !pediuCampoNovo;
   },
 
   saveReview: async (r) => {
@@ -874,7 +886,8 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
       instrucoesDoChefe: s?.instrucoes_do_chefe ?? "",
       pessoasNoSalao: salao.data?.pessoas_no_salao ?? 0,
       profile: mapProfile(profile.data as Record<string, unknown> | null),
-      servicos: (() => { const lista = mapProfile(profile.data as Record<string, unknown> | null).servicosLista; return lista.length ? lista : get().servicos; })(),
+      // ORDEM 76: servicos_lista é a única fonte; vazia continua vazia.
+      servicos: mapProfile(profile.data as Record<string, unknown> | null).servicosLista,
       queue: (queue.data ?? []).map(mapQueue),
       agenda: (agenda.data ?? []).map(mapAgenda),
       pendentes: (pendentes.data ?? []) as Pendente[],

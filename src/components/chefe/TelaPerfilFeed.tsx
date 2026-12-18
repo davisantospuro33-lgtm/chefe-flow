@@ -16,6 +16,7 @@ import { Highlights } from './Highlights';
 import { ContasVinculadas } from "./ContasVinculadas";
 import { Reviews } from "./Reviews";
 import { useChefeStore } from '@/lib/chefe-store';
+import { servicoCompleto } from '@/lib/servicos-validacao';
 
 interface TelaPerfilFeedProps {
   headerActions?: ReactNode;
@@ -28,7 +29,9 @@ interface TelaPerfilFeedProps {
 export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpenChat }) => {
   const [aba, setAba] = useState<"bemvindo" | "servicos" | "portfolio" | "vinculadas">("bemvindo");
   const profile = useChefeStore((s) => s.profile);
-  const servicos = useChefeStore((s) => s.servicos);
+  // ORDEM 76: vitrine só mostra serviço completo salvo; rascunho incompleto
+  // e valor padrão não aparecem como oferta real.
+  const servicos = useChefeStore((s) => s.servicos).filter(servicoCompleto);
   const dias = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
     .filter((_, i) => (profile.serviceDays ?? []).includes(i))
     .join(" · ");
@@ -148,6 +151,11 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
               {horario}
             </span>
           </div>
+          {servicos.length === 0 && (
+            <div className="glass-strong rounded-2xl border border-border p-5 text-sm text-muted-foreground shadow-xl">
+              Serviços em cadastro. Assim que o profissional publicar no painel, eles aparecem aqui com preço e duração.
+            </div>
+          )}
           {servicos.map((sv) => (
             <div key={sv.id} className="glass-strong rounded-2xl border border-border p-5 shadow-xl">
               <h3 className="mb-3 text-lg font-extrabold">{sv.nome}</h3>
