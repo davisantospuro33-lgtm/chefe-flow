@@ -112,7 +112,7 @@ export function AgendaBooking() {
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(rec));
       setSaved(rec);
-      toast.success("✅ Horário reservado!");
+      toast.success("Solicitação enviada — aguardando confirmação.");
       subscribeToPush(created.name).catch(() => {});
       setSelectedSlot(null);
     } finally {
@@ -123,14 +123,34 @@ export function AgendaBooking() {
   const cancel = async () => {
     if (!saved) return;
     if (!confirm("Cancelar sua reserva?")) return;
-    await cancelAgenda(saved.id);
-    localStorage.removeItem(STORAGE_KEY);
-    setSaved(null);
+    const ok = await cancelAgenda(saved.id);
+    if (!ok) {
+      toast.error("Não foi possível cancelar agora. Tente de novo.");
+      return;
+    }
     toast("Reserva cancelada");
   };
 
   // Se o cliente já tem reserva ativa, mostra o card de confirmação em vez do calendário
   const mine = saved ? agenda.find((a) => a.id === saved.id) : undefined;
+  if (saved && mine && (mine.status === "cancelado" || mine.status === "recusado")) {
+    return (
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass-strong rounded-3xl p-5">
+        <p className="text-[11px] font-black uppercase tracking-widest text-rose-300">
+          {mine.status === "cancelado" ? "Solicitação cancelada" : "Solicitação recusada"}
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {fmtDateTime(saved.scheduledAt)} — esse horário não está mais reservado para você.
+        </p>
+        <button
+          onClick={() => { localStorage.removeItem(STORAGE_KEY); setSaved(null); }}
+          className="mt-4 rounded-full bg-white/[0.06] px-3 py-1.5 text-[11px] font-bold ring-1 ring-white/15"
+        >
+          Fazer nova solicitação
+        </button>
+      </motion.div>
+    );
+  }
   if (saved && mine) {
     const confirmed = mine.status === "confirmado";
     return (

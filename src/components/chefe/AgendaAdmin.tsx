@@ -48,18 +48,27 @@ export function AgendaAdmin() {
                     className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
                       a.status === "confirmado"
                         ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30"
-                        : "bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30"
+                        : a.status === "pendente"
+                          ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30"
+                          : "bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/30"
                     }`}
                   >
-                    {a.status === "confirmado" ? "Confirmado" : "Pendente"}
+                    {a.status === "confirmado"
+                      ? "Confirmado"
+                      : a.status === "pendente"
+                        ? "Pendente"
+                        : a.status === "cancelado"
+                          ? "Cancelado"
+                          : "Recusado"}
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                {a.status !== "confirmado" && (
+                {a.status === "pendente" && (
                   <button
                     onClick={async () => {
-                      await confirmAgenda(a.id);
-                      toast.success(`Horário de ${a.name} confirmado`);
+                      const ok = await confirmAgenda(a.id);
+                      if (ok) toast.success(`Horário de ${a.name} confirmado`);
+                      else toast.error("Não foi possível confirmar (conflito ou estado alterado).");
                     }}
                     className="rounded-xl bg-emerald-500/15 px-2 py-1.5 text-emerald-300 ring-1 ring-emerald-400/30"
                   >
@@ -83,16 +92,19 @@ export function AgendaAdmin() {
                     <MessageCircle className="h-3.5 w-3.5" />
                   </button>
                 )}
+                {(a.status === "pendente" || a.status === "confirmado") && (
                 <button
                   onClick={async () => {
                     if (!confirm(`Cancelar reserva de ${a.name}?`)) return;
-                    await cancelAgenda(a.id);
-                    toast("Reserva cancelada");
+                    const ok = await cancelAgenda(a.id);
+                    if (ok) toast("Reserva cancelada");
+                    else toast.error("Não foi possível cancelar agora.");
                   }}
                   className="rounded-xl bg-rose-500/15 px-2 py-1.5 text-rose-300 ring-1 ring-rose-400/30"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
+                )}
                 </div>
               </li>
             );

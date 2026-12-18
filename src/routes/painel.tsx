@@ -298,10 +298,11 @@ function Painel() {
                 <div className="grid grid-cols-3 gap-2">
                   <motion.button
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => {
+                    onClick={async () => {
                       const senha = (queue.at(-1)?.position ?? 0) + 1;
-                      aceitarPendente(p.id);
-                      toast.success(`${p.name} na fila · senha nº ${senha}`);
+                      const ok = await aceitarPendente(p.id);
+                      if (ok) toast.success(`${p.name} na fila · senha nº ${senha}`);
+                      else toast.error("Não foi possível aceitar agora — solicitação mantida.");
                     }}
                     className="flex items-center justify-center gap-1 rounded-xl bg-emerald-500/15 px-2 py-2 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/30"
                   >
@@ -325,9 +326,10 @@ function Painel() {
                   </motion.button>
                   <motion.button
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => {
-                      recusarPendente(p.id);
-                      toast(`${p.name} recusado`);
+                    onClick={async () => {
+                      const ok = await recusarPendente(p.id);
+                      if (ok) toast(`${p.name} recusado`);
+                      else toast.error("Não foi possível recusar agora.");
                     }}
                     className="flex items-center justify-center gap-1 rounded-xl bg-rose-500/15 px-2 py-2 text-[11px] font-bold text-rose-300 ring-1 ring-rose-400/30"
                   >

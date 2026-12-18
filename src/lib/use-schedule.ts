@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useChefeStore } from "@/lib/chefe-store";
+import { ocupaCapacidade } from "@/lib/jornada-operacional";
 
 /**
  * ENGRENAGEM OPERACIONAL ÚNICA
@@ -75,7 +76,9 @@ export function useSchedule() {
   const isTaken = useMemo(() => {
     const block = slotMin * 60_000;
     return (start: number) =>
-      agenda.some((a) => start < a.scheduledAt + block && a.scheduledAt < start + block);
+      agenda.some(
+        (a) => ocupaCapacidade(a.status) && start < a.scheduledAt + block && a.scheduledAt < start + block,
+      );
   }, [agenda, slotMin]);
 
   /** Gera os horários do dia: expediente + duração real + estado operacional */

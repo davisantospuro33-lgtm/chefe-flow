@@ -5,6 +5,7 @@ import {
   solicitacaoDuplicada,
   podeConfirmar,
   encaixeDuplicado,
+  transicaoValida,
 } from "@/lib/jornada-operacional";
 
 // ORDEM 61: trava de reentrada — aceitar o mesmo pendente duas vezes
@@ -242,8 +243,8 @@ interface ChefeState {
   removeClient: (id: string) => Promise<void>;
   reorderQueue: (ids: string[]) => Promise<void>;
 
-  aceitarPendente: (id: string) => Promise<void>;
-  recusarPendente: (id: string) => Promise<void>;
+  aceitarPendente: (id: string) => Promise<boolean>;
+  recusarPendente: (id: string) => Promise<boolean>;
   pedirEncaixe: (input: { name: string; referencia: string }) => Promise<Pendente | null>;
 
   bookAgenda: (input: {
@@ -251,8 +252,8 @@ interface ChefeState {
     phone: string;
     scheduledAt: Date;
   }) => Promise<AgendaItem | null>;
-  cancelAgenda: (id: string) => Promise<void>;
-  confirmAgenda: (id: string) => Promise<void>;
+  cancelAgenda: (id: string) => Promise<boolean>;
+  confirmAgenda: (id: string) => Promise<boolean>;
   markAgendaNotified: (id: string) => Promise<void>;
 
   updateProfile: (patch: Partial<Profile>) => Promise<void>;
@@ -533,9 +534,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   aceitarPendente: async (id) => {
-    if (aceitesEmCurso.has(id)) return;
+    if (aceitesEmCurso.has(id)) return false;
     const p = get().pendentes.find((x) => x.id === id);
-    if (!p) return;
+    if (!p) return false;
     aceitesEmCurso.add(id);
     try {
       const position = (get().queue.at(-1)?.position ?? 0) + 1;
@@ -549,14 +550,23 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
       });
       // Só remove o pendente se a entrada na fila foi aceita de verdade;
       // erro aqui mantém a solicitação visível no painel, sem sumir.
-      if (error) return;
-      await supabase.from("chefe_pendentes").delete().eq("id", id);
+      if (error) return false;
+      const { data: removido, error: erroRemocao } = await supabase
+        .from("chefe_pendentes").delete().eq("id", id).select("id");
+      // Entrou na fila mas o pendente não saiu: declarar falha parcial,
+      // nunca sucesso limpo (risco de aceite duplicado fica visível).
+      return !erroRemocao && (removido?.length ?? 0) > 0;
     } finally {
       aceitesEmCurso.delete(id);
     }
   },
   recusarPendente: async (id) => {
-    await supabase.from("chefe_pendentes").delete().eq("id", id);
+    // chefe_pendentes não tem coluna de estado: recusar ainda apaga o
+    // registro. Estado "recusado" visível exige migração no ambiente
+    // isolado — não inventar aqui. Só declarar sucesso com linha removida.
+    const { data, error } = await supabase
+      .from("chefe_pendentes").delete().eq("id", id).select("id");
+    return !error && (data?.length ?? 0) > 0;
   },
 
   pedirEncaixe: async ({ name, referencia }) => {
@@ -587,16 +597,29 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     return mapAgenda(data);
   },
   cancelAgenda: async (id) => {
-    await supabase.from("chefe_agenda").delete().eq("id", id);
+    // ORDEM 66: cancelar não apaga mais o registro — vira estado
+    // "cancelado" (pendente/confirmado -> cancelado), libera a
+    // capacidade e continua visível para cliente e painel.
+    const item = get().agenda.find((a) => a.id === id);
+    if (item && !transicaoValida(item.status, "cancelado")) return false;
+    const { data, error } = await supabase
+      .from("chefe_agenda")
+      .update({ status: "cancelado" })
+      .eq("id", id)
+      .in("status", ["pendente", "confirmado"])
+      .select("id");
+    return !error && (data?.length ?? 0) > 0;
   },
   confirmAgenda: async (id) => {
     const dur = get().profile.serviceDurationMin || 40;
-    if (!podeConfirmar(get().agenda, id, dur).ok) return;
-    await supabase
+    if (!podeConfirmar(get().agenda, id, dur).ok) return false;
+    const { data, error } = await supabase
       .from("chefe_agenda")
       .update({ status: "confirmado" })
       .eq("id", id)
-      .eq("status", "pendente");
+      .eq("status", "pendente")
+      .select("id");
+    return !error && (data?.length ?? 0) > 0;
   },
   markAgendaNotified: async (id) => {
     await supabase.from("chefe_agenda").update({ notified_leave: true }).eq("id", id);
