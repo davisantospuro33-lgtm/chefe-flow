@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useChefeStore } from "@/lib/chefe-store";
 import { ocupaCapacidade } from "@/lib/jornada-operacional";
+import { statusEfetivo } from "@/lib/status-expediente";
 
 /**
  * ENGRENAGEM OPERACIONAL ÚNICA
@@ -17,7 +18,7 @@ import { ocupaCapacidade } from "@/lib/jornada-operacional";
  */
 export function useSchedule() {
   const profile = useChefeStore((s) => s.profile);
-  const status = useChefeStore((s) => s.status);
+  const statusBruto = useChefeStore((s) => s.status);
   const stage = useChefeStore((s) => s.stage);
   const agenda = useChefeStore((s) => s.agenda);
   const queue = useChefeStore((s) => s.queue);
@@ -31,6 +32,7 @@ export function useSchedule() {
   const closeHour = profile.serviceCloseHour ?? 20;
   const days = profile.serviceDays?.length ? profile.serviceDays : [0, 1, 2, 3, 4, 5, 6];
   const daysKey = days.join(",");
+  const status = statusEfetivo(statusBruto, new Date(), openHour, closeHour, days);
 
   // capacidade real ocupada por atendimento
   const slotMin = durationMin + bufferMin;
