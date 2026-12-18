@@ -4,6 +4,7 @@ import { X, Send, BadgeCheck, Smile } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { atendentePublicaChat } from "@/lib/atendente-publica.functions";
 import { useChefeStore } from "@/lib/chefe-store";
+import type { Missao } from "@/lib/missoes";
 import { MASCOTES } from "@/lib/mascotes";
 
 interface Props {
@@ -70,6 +71,7 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
     { id: "welcome", role: "assistant", text: AREAS[area].saudacao, time: now() },
   ]);
   const [input, setInput] = useState("");
+  const [missoes, setMissoes] = useState<Missao[]>([]);
   const areaAnterior = useRef<Area>(area);
   // Troca de área atualiza o contexto sem trocar o avatar nem apagar a conversa:
   // conversa nova recebe a saudação da área; conversa em andamento recebe um aviso curto.
