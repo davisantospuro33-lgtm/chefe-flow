@@ -1,4 +1,5 @@
 import type { Profile } from "@/lib/chefe-store";
+import { servicoCompleto } from "@/lib/servicos-validacao";
 
 export type DestinoPainel = {
   tab: "tela1" | "tela2" | "tela3";
@@ -20,9 +21,7 @@ const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export function avaliarItensRecepcao(profile: Profile): ItemConfig[] {
   const origem = profile.origemSalva;
-  const servicosValidos = (profile.servicosLista ?? []).filter(
-    (sv) => sv.nome?.trim() && sv.preco?.trim() && sv.tempoMin > 0,
-  );
+  const servicosValidos = (profile.servicosLista ?? []).filter(servicoCompleto);
   const redes = [
     profile.contasVinculadas?.instagram,
     profile.contasVinculadas?.tiktok,

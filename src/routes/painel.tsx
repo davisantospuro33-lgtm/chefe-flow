@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Play, Scissors, Plus, Minus, Clock, RotateCcw, Users, Inbox, Check, X, MessageCircle, User, ImagePlus, Trash2, Upload, Cpu, Film, Radar, Sparkles, Home, UserCog, MapPin, Hand, Layers, LayoutGrid, Link2 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useChefeStore, type ChefeStatus } from "@/lib/chefe-store";
+import { orientacaoServico } from "@/lib/servicos-validacao";
 import { MASCOTES } from "@/lib/mascotes";
 import { CentralOperacao } from "@/components/chefe/CentralOperacao";
 import { RelogioOperacional } from "@/components/chefe/RelogioOperacional";
@@ -682,7 +683,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
           {servicos.map((sv) => (
             <div key={sv.id}>
               <button type="button" onClick={() => setServicoAberto(servicoAberto === sv.id ? null : sv.id)} className="flex w-full items-center justify-between py-3 text-left">
-                <span><span className="block text-sm font-black">{sv.nome || "Novo serviço"}</span><span className="block text-[11px] text-muted-foreground">{sv.tempoMin} min · R$ {sv.preco || "0,00"}</span></span>
+                <span><span className="block text-sm font-black">{sv.nome || "Novo serviço"}</span><span className="block text-[11px] text-muted-foreground">{sv.tempoMin} min · R$ {sv.preco || "0,00"}</span>{orientacaoServico(sv) && <span className="mt-0.5 block text-[11px] font-semibold text-amber-300/90">{orientacaoServico(sv)}</span>}</span>
                 <span className="text-muted-foreground">{servicoAberto === sv.id ? "⌄" : "›"}</span>
               </button>
               {servicoAberto === sv.id && (
@@ -695,7 +696,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
                       <input value={sv.preco} onChange={(e) => updateServico(sv.id, { preco: e.target.value })} className={inputCls} />
                     </Field>
                     <Field label="Tempo (min)">
-                      <input type="number" value={sv.tempoMin} onChange={(e) => updateServico(sv.id, { tempoMin: Number(e.target.value) || 0 })} className={inputCls} />
+                      <input type="number" min={1} value={sv.tempoMin} onChange={(e) => updateServico(sv.id, { tempoMin: Number(e.target.value) || 0 })} className={inputCls} />
                     </Field>
                   </div>
                   <button type="button" onClick={() => removeServico(sv.id)} className="mt-1 text-[11px] font-bold text-red-400">Remover serviço</button>
