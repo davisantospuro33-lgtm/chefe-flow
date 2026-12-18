@@ -4,6 +4,7 @@ import { X, Send, BadgeCheck, Smile } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { atendentePublicaChat } from "@/lib/atendente-publica.functions";
 import { useChefeStore } from "@/lib/chefe-store";
+import { statusEfetivo } from "@/lib/status-expediente";
 import type { Missao, EstadoMissao } from "@/lib/missoes";
 import { responderRecepcao } from "@/lib/chat-recepcao";
 import { MASCOTES } from "@/lib/mascotes";
@@ -76,7 +77,9 @@ const now = () =>
 export function CEOChefeChat({ open, onClose, contexto }: Props) {
   const chat = useServerFn(atendentePublicaChat);
   const profile = useChefeStore((s) => s.profile);
-  const status = useChefeStore((s) => s.status);
+  const statusBruto = useChefeStore((s) => s.status);
+  const profile = useChefeStore((s) => s.profile);
+  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays);
   const presencialCount = useChefeStore((s) => s.presencialCount);
   const queue = useChefeStore((s) => s.queue);
   const area = areaDe(contexto);
