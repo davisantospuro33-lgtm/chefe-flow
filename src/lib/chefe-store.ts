@@ -1,5 +1,15 @@
 import { create } from "zustand";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  conflitoAgenda,
+  solicitacaoDuplicada,
+  podeConfirmar,
+  encaixeDuplicado,
+} from "@/lib/jornada-operacional";
+
+// ORDEM 61: trava de reentrada — aceitar o mesmo pendente duas vezes
+// (clique duplo / duas abas) não pode duplicar o cliente na fila.
+const aceitesEmCurso = new Set<string>();
 
 export type ChefeStatus = "available" | "busy" | "break" | "closed";
 
@@ -523,24 +533,34 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   aceitarPendente: async (id) => {
+    if (aceitesEmCurso.has(id)) return;
     const p = get().pendentes.find((x) => x.id === id);
     if (!p) return;
-    const position = (get().queue.at(-1)?.position ?? 0) + 1;
-    await supabase.from("chefe_queue").insert({
-      name: p.name,
-      phone: p.phone || null,
-      referencia: p.referencia,
-      perfil: p.perfil,
-      qtd: p.qtd,
-      position,
-    });
-    await supabase.from("chefe_pendentes").delete().eq("id", id);
+    aceitesEmCurso.add(id);
+    try {
+      const position = (get().queue.at(-1)?.position ?? 0) + 1;
+      const { error } = await supabase.from("chefe_queue").insert({
+        name: p.name,
+        phone: p.phone || null,
+        referencia: p.referencia,
+        perfil: p.perfil,
+        qtd: p.qtd,
+        position,
+      });
+      // Só remove o pendente se a entrada na fila foi aceita de verdade;
+      // erro aqui mantém a solicitação visível no painel, sem sumir.
+      if (error) return;
+      await supabase.from("chefe_pendentes").delete().eq("id", id);
+    } finally {
+      aceitesEmCurso.delete(id);
+    }
   },
   recusarPendente: async (id) => {
     await supabase.from("chefe_pendentes").delete().eq("id", id);
   },
 
   pedirEncaixe: async ({ name, referencia }) => {
+    if (encaixeDuplicado(get().pendentes, name, referencia)) return null;
     const { data, error } = await supabase
       .from("chefe_pendentes")
       .insert({ name, phone: "", referencia, perfil: "encaixe", qtd: 1 })
@@ -551,6 +571,12 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   },
 
   bookAgenda: async ({ name, phone, scheduledAt }) => {
+    // ORDEM 61: a guarda vive no motor (store), não só na tela — qualquer
+    // entrada (vitrine, assistente) passa pela mesma checagem de conflito
+    // e duplicidade contra a agenda real já carregada.
+    const dur = get().profile.serviceDurationMin || 40;
+    if (solicitacaoDuplicada(get().agenda, phone, scheduledAt.getTime())) return null;
+    if (conflitoAgenda(get().agenda, scheduledAt.getTime(), dur)) return null;
     const iso = scheduledAt.toISOString();
     const { data, error } = await supabase
       .from("chefe_agenda")
@@ -564,7 +590,13 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     await supabase.from("chefe_agenda").delete().eq("id", id);
   },
   confirmAgenda: async (id) => {
-    await supabase.from("chefe_agenda").update({ status: "confirmado" }).eq("id", id);
+    const dur = get().profile.serviceDurationMin || 40;
+    if (!podeConfirmar(get().agenda, id, dur).ok) return;
+    await supabase
+      .from("chefe_agenda")
+      .update({ status: "confirmado" })
+      .eq("id", id)
+      .eq("status", "pendente");
   },
   markAgendaNotified: async (id) => {
     await supabase.from("chefe_agenda").update({ notified_leave: true }).eq("id", id);
