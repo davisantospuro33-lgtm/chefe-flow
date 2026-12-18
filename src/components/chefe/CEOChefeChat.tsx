@@ -4,7 +4,8 @@ import { X, Send, BadgeCheck, Smile } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { atendentePublicaChat } from "@/lib/atendente-publica.functions";
 import { useChefeStore } from "@/lib/chefe-store";
-import type { Missao } from "@/lib/missoes";
+import type { Missao, EstadoMissao } from "@/lib/missoes";
+import { responderRecepcao } from "@/lib/chat-recepcao";
 import { MASCOTES } from "@/lib/mascotes";
 
 interface Props {
@@ -56,6 +57,17 @@ const AREAS: Record<Area, { rotulo: string; saudacao: string; sugestoes: string[
 const areaDe = (contexto?: string): Area =>
   contexto === "copiloto" || contexto === "mapa" ? contexto : "home";
 
+const ROTULO_MISSAO: Record<EstadoMissao, string> = {
+  identificada: "Missão identificada",
+  analisando: "Analisando",
+  "aguardando-informacao": "Aguardando sua informação",
+  "aguardando-confirmacao": "Aguardando confirmação",
+  executando: "Executando",
+  "concluida-com-evidencia": "Concluída com evidência",
+  falhou: "Falhou — sem sucesso falso",
+  intervencao: "Precisa de intervenção",
+};
+
 const EMOJIS = ["😀", "😎", "🔥", "👍", "🙏", "❤️", "🤝", "⏰"];
 
 const now = () =>
@@ -65,6 +77,8 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
   const chat = useServerFn(atendentePublicaChat);
   const profile = useChefeStore((s) => s.profile);
   const status = useChefeStore((s) => s.status);
+  const presencialCount = useChefeStore((s) => s.presencialCount);
+  const queue = useChefeStore((s) => s.queue);
   const area = areaDe(contexto);
   const mascote = profile.mascote || "lobinho";
   const [messages, setMessages] = useState<Msg[]>([
@@ -130,7 +144,33 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
     const missaoId = `m-${Date.now()}`;
     setMissoes((prev) => [...prev, { id: missaoId, objetivo: text, estado: "executando" }]);
     setTyping(true);
+    const concluirMissao = (estado: EstadoMissao, evidencia?: string) =>
+      setMissoes((prev) =>
+        prev.map((m) => (m.id === missaoId ? { ...m, estado, evidencia } : m)),
+      );
     try {
+      // Intenções conhecidas respondem dos dados reais já carregados, sem
+      // depender do provedor generativo (ausente no Preview = missão falhava).
+      const local = responderRecepcao(text, {
+        marca: profile.brandName || "profissional",
+        status,
+        servicos: profile.servicosLista,
+        servicosSalvos: profile.origemSalva.servicos,
+        abre: profile.serviceOpenHour,
+        fecha: profile.serviceCloseHour,
+        dias: profile.serviceDays,
+        expedienteSalvo: profile.origemSalva.expediente,
+        presencial: presencialCount,
+        encaixe: queue.length,
+      });
+      if (local) {
+        concluirMissao(local.estado, local.evidencia);
+        setMessages((prev) => [
+          ...prev,
+          { id: `a-${Date.now()}`, role: "assistant", text: local.texto, time: now() },
+        ]);
+        return;
+      }
       const res = await chat({
         data: {
           contexto: area,
@@ -139,14 +179,12 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
             .map((m) => ({ role: m.role, content: m.text })),
         },
       });
+      const textoResposta = res?.text?.trim();
+      if (!textoResposta) throw new Error("resposta vazia");
+      concluirMissao("concluida-com-evidencia", "resposta recebida do servidor");
       setMessages((prev) => [
         ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          text: res?.text?.trim() || "Recebi sua mensagem! Já te retorno com os detalhes.",
-          time: now(),
-        },
+        { id: `a-${Date.now()}`, role: "assistant", text: textoResposta, time: now() },
       ]);
     } catch {
       setMissoes((prev) => prev.map((m) => m.id === missaoId ? { ...m, estado: "falhou" } : m));
@@ -222,7 +260,7 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
             <div className="space-y-1.5 border-b border-border/40 px-3 py-2">
               {missoes.slice(-3).map((m) => (
                 <div key={m.id} className="rounded-xl border border-border bg-muted/60 px-3 py-2 text-[11px]">
-                  <span className="font-bold uppercase tracking-wide">{m.estado}</span>
+                  <span className="font-bold uppercase tracking-wide">{ROTULO_MISSAO[m.estado]}</span>
                   <span className="block truncate text-muted-foreground">{m.objetivo}</span>
                   {m.evidencia && <span className="block text-muted-foreground">{m.evidencia}</span>}
                 </div>
