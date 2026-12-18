@@ -127,6 +127,8 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
     const userMsg: Msg = { id: `u-${Date.now()}`, role: "user", text, time: now() };
     const history = [...messages, userMsg];
     setMessages(history);
+    const missaoId = `m-${Date.now()}`;
+    setMissoes((prev) => [...prev, { id: missaoId, objetivo: text, estado: "executando" }]);
     setTyping(true);
     try {
       const res = await chat({
@@ -147,6 +149,7 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
         },
       ]);
     } catch {
+      setMissoes((prev) => prev.map((m) => m.id === missaoId ? { ...m, estado: "falhou" } : m));
       setMessages((prev) => [
         ...prev,
         {
@@ -215,6 +218,17 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
             ))}
           </div>
 
+          {missoes.length > 0 && (
+            <div className="space-y-1.5 border-b border-border/40 px-3 py-2">
+              {missoes.slice(-3).map((m) => (
+                <div key={m.id} className="rounded-xl border border-border bg-muted/60 px-3 py-2 text-[11px]">
+                  <span className="font-bold uppercase tracking-wide">{m.estado}</span>
+                  <span className="block truncate text-muted-foreground">{m.objetivo}</span>
+                  {m.evidencia && <span className="block text-muted-foreground">{m.evidencia}</span>}
+                </div>
+              ))}
+            </div>
+          )}
           {/* Mensagens */}
           <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-4">
             {messages.map((m) => (
