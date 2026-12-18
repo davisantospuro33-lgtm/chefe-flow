@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Zap, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
 import { useChefeStore } from "@/lib/chefe-store";
+import { statusEfetivo } from "@/lib/status-expediente";
 import { EncaixeAgenda } from "./EncaixeAgenda";
 import { StatusCard } from "./StatusCard";
 import { useSchedule } from "@/lib/use-schedule";
@@ -11,7 +12,9 @@ type TabType = "status" | "encaixe" | "agenda";
 export function CopilotoGrid() {
   const [activeTab, setActiveTab] = useState<TabType>("status");
   
-  const status = useChefeStore((s) => s.status);
+  const statusBruto = useChefeStore((s) => s.status);
+  const profile = useChefeStore((s) => s.profile);
+  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays);
   const { queue, waitMinutes: eta } = useSchedule();
   const closed = status === "closed";
 
