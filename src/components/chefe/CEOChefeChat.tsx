@@ -78,7 +78,6 @@ export function CEOChefeChat({ open, onClose, contexto }: Props) {
   const chat = useServerFn(atendentePublicaChat);
   const profile = useChefeStore((s) => s.profile);
   const statusBruto = useChefeStore((s) => s.status);
-  const profile = useChefeStore((s) => s.profile);
   const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays);
   const presencialCount = useChefeStore((s) => s.presencialCount);
   const queue = useChefeStore((s) => s.queue);
