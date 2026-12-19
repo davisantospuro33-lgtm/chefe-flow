@@ -35,6 +35,7 @@ function EmpresaViva() {
   const [historico, setHistorico] = useState<Operacao[]>([]);
   const [falarResposta, setFalarResposta] = useState(false);
   const stage = useChefeStore((s) => s.stage);
+  const syncConectado = useChefeStore((s) => s.syncConectado);
   const confirmAgenda = useChefeStore((s) => s.confirmAgenda);
   const aceitarPendente = useChefeStore((s) => s.aceitarPendente);
   const completeAndNext = useChefeStore((s) => s.completeAndNext);
@@ -130,10 +131,14 @@ function EmpresaViva() {
       {
         confirmarAgenda: confirmAgenda,
         aceitarEncaixe: aceitarPendente,
-        concluirEChamar: completeAndNext,
+        concluirEChamar: async () => {
+          await completeAndNext();
+          return useChefeStore.getState().stage === 0;
+        },
         iniciarAtendimento: async () => {
           await startCut();
           await setStatusStore("busy");
+          return useChefeStore.getState().stage > 0;
         },
         definirStatus: setStatusStore,
       },
@@ -206,6 +211,11 @@ function EmpresaViva() {
           <p className="mt-2 text-sm font-semibold text-white/85">
             {profile.brandName || "Seu negócio"} · {ROTULO_STATUS[status]}
           </p>
+          {!syncConectado && (
+            <p className="mt-1 inline-block rounded-full bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-200 ring-1 ring-amber-400/40">
+              Sincronização ao vivo reconectando — dados podem estar desatualizados
+            </p>
+          )}
           <p className="text-xs text-white/60">
             Expediente {profile.serviceOpenHour}h–{profile.serviceCloseHour}h · espaço{" "}
             {configurados}/{itens.length} configurado

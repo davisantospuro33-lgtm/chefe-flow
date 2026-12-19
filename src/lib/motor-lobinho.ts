@@ -27,8 +27,8 @@ export interface Operacao {
 export interface AcoesMotor {
   confirmarAgenda: (id: string) => Promise<boolean>;
   aceitarEncaixe: (id: string) => Promise<boolean>;
-  concluirEChamar: () => Promise<void>;
-  iniciarAtendimento: () => Promise<void>;
+  concluirEChamar: () => Promise<boolean>;
+  iniciarAtendimento: () => Promise<boolean>;
   definirStatus: (s: "available" | "busy" | "break" | "closed") => Promise<void>;
 }
 
@@ -177,6 +177,15 @@ async function executarInterno(
     });
   }
 
+  if (tem("avise o cliente", "avisa o cliente", "estou atrasado", "to atrasado")) {
+    return {
+      ...base,
+      especialidade: "Recepção",
+      estado: "preparada",
+      resposta:
+        "Não tenho integração de notificação ativa para enviar essa mensagem — não vou fingir envio. Posso registrar o atraso no painel para o cliente ver no acompanhamento.",
+    };
+  }
   if (tem("terminei", "conclui esse", "finalizei")) {
     if (!ctx.atendimentoAtivo)
       return {
@@ -190,7 +199,32 @@ async function executarInterno(
     if (dup) return dup;
     travar(chave);
     const proximo = ctx.fila[1] ?? null;
-    await acoes.concluirEChamar();
+    const concluiu = await acoes.concluirEChamar();
+    if (!concluiu)
+      return registrar(chave, {
+        ...base,
+        especialidade: "Coordenador",
+        estado: "falhou",
+        resposta:
+          "Não consegui persistir a conclusão — atendimento continua ativo, nada foi chamado. Tente de novo.",
+      });
+    const querChamar = tem("chama", "proximo");
+    if (querChamar && proximo) {
+      const chamou = await acoes.iniciarAtendimento();
+      if (!chamou)
+        return registrar(chave, {
+          ...base,
+          especialidade: "Coordenador",
+          estado: "conflito",
+          resposta: `Conclusão persistida, mas a chamada de ${proximo.nome} falhou (estado parcial). Diga "chama o próximo" para recuperar sem repetir a conclusão.`,
+        });
+      return registrar(chave, {
+        ...base,
+        especialidade: "Coordenador",
+        estado: "executada",
+        resposta: `Atendimento concluído e ${proximo.nome} chamado(a) — acompanhamento atualizado.`,
+      });
+    }
     return registrar(chave, {
       ...base,
       especialidade: "Coordenador",
@@ -201,7 +235,7 @@ async function executarInterno(
     });
   }
 
-  if (tem("chama o proximo", "chamar o proximo", "proximo cliente")) {
+  if (tem("chama o proximo", "chamar o proximo", "proximo cliente", "pode chamar")) {
     if (ctx.fila.length === 0)
       return {
         ...base,
@@ -213,12 +247,14 @@ async function executarInterno(
     const dup = duplicada(chave);
     if (dup) return dup;
     travar(chave);
-    await acoes.iniciarAtendimento();
+    const chamou = await acoes.iniciarAtendimento();
     return registrar(chave, {
       ...base,
       especialidade: "Fila e Encaixe",
-      estado: "executada",
-      resposta: `${ctx.fila[0].nome} chamado(a) — é a vez dele(a). Acompanhamento atualizado.`,
+      estado: chamou ? "executada" : "falhou",
+      resposta: chamou
+        ? `${ctx.fila[0].nome} chamado(a) — é a vez dele(a). Acompanhamento atualizado.`
+        : `Não consegui persistir a chamada de ${ctx.fila[0].nome}. Fila mantida na mesma ordem.`,
     });
   }
 
@@ -294,7 +330,7 @@ async function executarInterno(
           : "Nenhum atendimento confirmado na agenda de hoje.",
     };
   }
-  if (tem("fila", "encaixe", "quem esta", "clientes aguardando")) {
+  if (tem("fila", "quem esta", "clientes aguardando", "alguem esperando", "tem alguem")) {
     return {
       ...base,
       especialidade: "Fila e Encaixe",
@@ -310,6 +346,24 @@ async function executarInterno(
       especialidade: "Smart Tracking",
       estado: "consulta",
       resposta: `Estado real: ${ctx.statusRotulo} · fila ${ctx.fila.length + ctx.presenciais}. Distância/rota só com localização voluntária do cliente.`,
+    };
+  }
+  if (tem("encaixar mais um", "quero encaixar")) {
+    return {
+      ...base,
+      especialidade: "Fila e Encaixe",
+      estado: "preparada",
+      resposta: ctx.encaixes.length
+        ? `Há ${ctx.encaixes.length} encaixe(s) aguardando (${ctx.encaixes.map((e) => e.nome).join(", ")}). Diga "organiza um encaixe" que eu executo.`
+        : "Nenhum encaixe aguardando agora. Quando um cliente pedir, ele aparece aqui para você aprovar.",
+    };
+  }
+  if (tem("expediente")) {
+    return {
+      ...base,
+      especialidade: "Agenda",
+      estado: "consulta",
+      resposta: `Expediente ${ctx.expediente} · agora: ${ctx.statusRotulo}.`,
     };
   }
   if (tem("operacao", "como esta", "resumo")) {

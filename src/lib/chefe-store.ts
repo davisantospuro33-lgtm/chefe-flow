@@ -10,6 +10,7 @@ import {
 
 // ORDEM 61: trava de reentrada — aceitar o mesmo pendente duas vezes
 // (clique duplo / duas abas) não pode duplicar o cliente na fila.
+let hydrateSeq = 0;
 const aceitesEmCurso = new Set<string>();
 
 export type ChefeStatus = "available" | "busy" | "break" | "closed";
@@ -276,6 +277,8 @@ interface ChefeState {
 
   recordStoryInteraction: (storyId: string, type: "like" | "rating" | "comment", value: string | number | boolean) => void;
 
+  syncConectado: boolean;
+  ultimaSync: number | null;
   hydrate: () => Promise<void>;
   subscribe: () => () => void;
 }
@@ -834,7 +837,11 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     void supabase.from("chefe_story_interactions").insert({ story_id: storyId, cliente, tipo: type, valor: String(value) });
   },
 
+  syncConectado: false,
+  ultimaSync: null,
   hydrate: async () => {
+    // ORDEM 121: eventos fora de ordem não sobrescrevem estado mais novo.
+    const seq = ++hydrateSeq;
     const [state, profile, queue, agenda, pendentes, portfolio, reviews, salao, stories, highlights] =
       await Promise.all([
         supabase.from("chefe_state").select("*").eq("id", 1).maybeSingle(),
@@ -878,6 +885,7 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
       .order("position");
 
     const s = state.data;
+    if (seq !== hydrateSeq) return;
     set({
       status: ((s?.status as ChefeStatus) ?? "available") as ChefeStatus,
       stage: s?.stage ?? 0,
@@ -978,7 +986,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
         { event: "*", schema: "public", table: "chefe_highlight_media" },
         () => get().hydrate(),
       )
-      .subscribe();
+      .subscribe((status) => {
+        set({ syncConectado: status === "SUBSCRIBED", ultimaSync: Date.now() });
+      });
     return () => {
       supabase.removeChannel(ch);
     };
