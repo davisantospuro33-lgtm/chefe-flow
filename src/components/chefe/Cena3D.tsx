@@ -1,46 +1,382 @@
-import { useEffect, useRef } from "react";
-// Geometria 3D real via WebGL puro: piso, estação com volume, câmera perspectiva e luz.
-export function Cena3D(){
-  const ref=useRef<HTMLCanvasElement>(null);
-  useEffect(()=>{
-    const c=ref.current; if(!c) return;
-    const gl=c.getContext("webgl"); if(!gl) return;
-    const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 m;varying vec3 vn;void main(){vn=n;gl_Position=m*vec4(p,1.);}`;
-    const fs=`precision mediump float;varying vec3 vn;void main(){vec3 L=normalize(vec3(.4,.8,.5));float d=max(dot(normalize(vn),L),0.);gl_FragColor=vec4(vec3(.12,.12,.14)+d*vec3(.75,.78,.85),1.);}`;
-    const sh=(t:number,s:string)=>{const x=gl.createShader(t)!;gl.shaderSource(x,s);gl.compileShader(x);return x;};
-    const pr=gl.createProgram()!;gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
-    // caixa da estação + piso: vértices com normais
-    const box=(x:number,y:number,z:number,w:number,h:number,d:number)=>{
-      const f:[number[],number[]][]=[
-        [[x,y,z+d],[0,0,1]],[[x+w,y,z+d],[0,0,1]],[[x+w,y+h,z+d],[0,0,1]],[[x,y+h,z+d],[0,0,1]],
-        [[x,y+h,z],[0,1,0]],[[x+w,y+h,z],[0,1,0]],[[x+w,y+h,z+d],[0,1,0]],[[x,y+h,z+d],[0,1,0]],
-        [[x+w,y,z],[1,0,0]],[[x+w,y,z+d],[1,0,0]],[[x+w,y+h,z+d],[1,0,0]],[[x+w,y+h,z],[1,0,0]],
+import { useEffect, useRef, useState } from "react";
+
+// ORDEM 115 — Empresa Viva: geometria 3D real (WebGL puro, sem dependência
+// paga). Ambiente original CEO CHEFE: salão de comando grafite com madeira,
+// vidro iluminado, seis estações com telas, plataforma central e protagonista
+// procedural animado (corpo/cabeça/orelhas/focinho/cauda em volume 3D —
+// solução procedural honesta, não modelo externo nem imagem 2D fingindo 3D).
+// Iluminação difusa + especular simples, sombras projetadas falsas no piso,
+// câmera orbital suave, DPR limitado p/ Android e fallback sem WebGL.
+
+type RGB = [number, number, number];
+
+export function Cena3D({ altura = 460 }: { altura?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [semWebgl, setSemWebgl] = useState(false);
+
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const gl = c.getContext("webgl", { antialias: true, alpha: false });
+    if (!gl) {
+      setSemWebgl(true);
+      return;
+    }
+    const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const vs = `attribute vec3 p;attribute vec3 n;attribute vec3 col;uniform mat4 m;varying vec3 vn;varying vec3 vc;varying vec3 vp;
+      void main(){vn=n;vc=col;vp=p;gl_Position=m*vec4(p,1.);}`;
+    const fs = `precision mediump float;varying vec3 vn;varying vec3 vc;varying vec3 vp;
+      void main(){
+        vec3 N=normalize(vn);
+        vec3 L=normalize(vec3(.45,.85,.55));
+        vec3 L2=normalize(vec3(-.6,.35,.4));
+        float dif=max(dot(N,L),0.);
+        float dif2=max(dot(N,L2),0.)*.35;
+        vec3 V=normalize(vec3(0.,.25,1.));
+        float spec=pow(max(dot(reflect(-L,N),V),0.),28.)*.35;
+        float fog=clamp(1.-(-vp.z-1.)*.045,.72,1.);
+        vec3 cor=(vc*(.30+dif*.85+dif2)+spec)*fog;
+        gl_FragColor=vec4(cor,1.);
+      }`;
+    const sh = (t: number, s: string) => {
+      const x = gl.createShader(t)!;
+      gl.shaderSource(x, s);
+      gl.compileShader(x);
+      return x;
+    };
+    const pr = gl.createProgram()!;
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(pr);
+    gl.useProgram(pr);
+
+    // Caixa com 6 faces, normais e cor por vértice.
+    const box = (
+      out: number[],
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+      cor: RGB,
+    ) => {
+      const x2 = x + w,
+        y2 = y + h,
+        z2 = z + d;
+      const faces: [number[][], number[]][] = [
+        [
+          [
+            [x, y, z2],
+            [x2, y, z2],
+            [x2, y2, z2],
+            [x, y2, z2],
+          ],
+          [0, 0, 1],
+        ],
+        [
+          [
+            [x2, y, z],
+            [x, y, z],
+            [x, y2, z],
+            [x2, y2, z],
+          ],
+          [0, 0, -1],
+        ],
+        [
+          [
+            [x, y2, z2],
+            [x2, y2, z2],
+            [x2, y2, z],
+            [x, y2, z],
+          ],
+          [0, 1, 0],
+        ],
+        [
+          [
+            [x, y, z],
+            [x2, y, z],
+            [x2, y, z2],
+            [x, y, z2],
+          ],
+          [0, -1, 0],
+        ],
+        [
+          [
+            [x2, y, z2],
+            [x2, y, z],
+            [x2, y2, z],
+            [x2, y2, z2],
+          ],
+          [1, 0, 0],
+        ],
+        [
+          [
+            [x, y, z],
+            [x, y, z2],
+            [x, y2, z2],
+            [x, y2, z],
+          ],
+          [-1, 0, 0],
+        ],
       ];
-      const idx=[0,1,2,0,2,3,4,5,6,4,6,7,8,9,10,8,10,11];
-      return idx.flatMap(i=>[...f[i][0],...f[i][1]]);
+      const idx = [0, 1, 2, 0, 2, 3];
+      for (const [quad, normal] of faces)
+        for (const i of idx) out.push(...quad[i], ...normal, ...cor);
     };
-    const verts=new Float32Array([...box(-3,-1.2,-2,6,.1,4),...box(-1.4,-1.1,-.6,2.8,.9,1.1),...box(-3,-1.2,-2.1,6,3,.1)]);
-    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
-    const pl=gl.getAttribLocation(pr,"p"),nl=gl.getAttribLocation(pr,"n");
-    gl.enableVertexAttribArray(pl);gl.vertexAttribPointer(pl,3,gl.FLOAT,false,24,0);
-    gl.enableVertexAttribArray(nl);gl.vertexAttribPointer(nl,3,gl.FLOAT,false,24,12);
+
+    const GRAFITE: RGB = [0.1, 0.11, 0.14];
+    const GRAFITE2: RGB = [0.16, 0.18, 0.23];
+    const MADEIRA: RGB = [0.42, 0.28, 0.16];
+    const MADEIRA2: RGB = [0.55, 0.37, 0.21];
+    const VIDRO: RGB = [0.2, 0.42, 0.52];
+    const LUZ: RGB = [1.0, 0.82, 0.45];
+    const LUZ_FRIA: RGB = [0.55, 0.85, 1.0];
+    const VERDE: RGB = [0.15, 0.85, 0.45];
+    const PELO: RGB = [0.62, 0.66, 0.74];
+    const PELO_ESCURO: RGB = [0.3, 0.33, 0.42];
+    const CREME: RGB = [0.95, 0.9, 0.8];
+    const ROUPA: RGB = [0.08, 0.1, 0.16];
+    const DETALHE: RGB = [0.95, 0.65, 0.15];
+
+    const cenaEstatica = (): number[] => {
+      const v: number[] = [];
+      // Piso em tábuas alternadas (profundidade perceptível)
+      for (let i = 0; i < 9; i++)
+        box(v, -4.5 + i, -1.62, -3.4, 0.98, 0.12, 6.4, i % 2 ? MADEIRA : MADEIRA2);
+      // Parede de fundo com painéis e faixa de luz
+      box(v, -4.5, -1.5, -3.55, 9, 4.6, 0.18, GRAFITE);
+      for (let i = 0; i < 5; i++)
+        box(v, -4.1 + i * 1.7, -1.1, -3.34, 1.35, 3.1, 0.06, i % 2 ? GRAFITE2 : [0.13, 0.16, 0.22]);
+      box(v, -4.5, 2.55, -3.3, 9, 0.1, 0.08, LUZ);
+      box(v, -4.5, -1.48, -3.3, 9, 0.07, 0.08, LUZ_FRIA);
+      // Pilares laterais com filete luminoso
+      for (const px of [-4.35, 4.05]) {
+        box(v, px, -1.5, -1.6, 0.32, 4.4, 0.32, GRAFITE2);
+        box(v, px + 0.12, -1.5, -1.26, 0.08, 4.4, 0.04, LUZ);
+      }
+      // Teto parcial + luminárias suspensas
+      box(v, -4.5, 3.05, -3.5, 9, 0.14, 3.2, GRAFITE);
+      for (const lx of [-2.6, 0, 2.6]) {
+        box(v, lx - 0.04, 2.55, -1.15, 0.08, 0.5, 0.08, GRAFITE2);
+        box(v, lx - 0.55, 2.42, -1.35, 1.1, 0.09, 0.5, LUZ);
+      }
+      // Seis estações: bancada, tela iluminada, base e ponto de status
+      const coresTela: RGB[] = [LUZ_FRIA, VERDE, LUZ, [0.75, 0.55, 1.0], [0.3, 0.8, 0.95], DETALHE];
+      for (let i = 0; i < 6; i++) {
+        const lado = i < 3 ? -1 : 1;
+        const fila = i % 3;
+        const x = lado * (2.55 + fila * 0.12) - 0.62;
+        const z = -2.55 + fila * 1.28;
+        box(v, x, -1.5, z, 1.24, 0.78, 0.62, GRAFITE2); // bancada
+        box(v, x - 0.04, -0.78, z - 0.04, 1.32, 0.08, 0.7, MADEIRA2); // tampo
+        box(v, x + 0.14, -0.7, z + 0.08, 0.96, 0.66, 0.07, [0.05, 0.06, 0.08]); // moldura tela
+        box(v, x + 0.2, -0.64, z + 0.16, 0.84, 0.54, 0.03, coresTela[i]); // tela acesa
+        box(v, x + 0.52, -0.86, z + 0.3, 0.2, 0.16, 0.1, GRAFITE); // suporte
+        box(v, x + 1.02, -0.66, z + 0.55, 0.12, 0.12, 0.12, VERDE); // status
+        // sombra projetada da bancada
+        box(v, x - 0.08, -1.495, z + 0.55, 1.4, 0.012, 0.5, [0.16, 0.1, 0.06]);
+      }
+      // Plataforma central do protagonista + anel de luz
+      box(v, -1.05, -1.52, -0.55, 2.1, 0.16, 1.9, GRAFITE2);
+      box(v, -1.12, -1.4, -0.62, 2.24, 0.05, 0.08, LUZ);
+      box(v, -1.12, -1.4, 1.3, 2.24, 0.05, 0.08, LUZ);
+      box(v, -1.12, -1.4, -0.62, 0.08, 0.05, 2.0, LUZ);
+      box(v, 1.04, -1.4, -0.62, 0.08, 0.05, 2.0, LUZ);
+      // Painel-vidro atrás do protagonista (identidade do universo)
+      box(v, -0.95, -0.2, -1.55, 1.9, 2.5, 0.08, VIDRO);
+      box(v, -0.95, 2.22, -1.5, 1.9, 0.09, 0.06, LUZ);
+      box(v, -0.3, 1.55, -1.44, 0.6, 0.12, 0.05, LUZ); // coroa de luz abstrata
+      box(v, -0.3, 1.55, -1.44, 0.12, 0.34, 0.05, LUZ);
+      box(v, 0.18, 1.55, -1.44, 0.12, 0.34, 0.05, LUZ);
+      return v;
+    };
+
+    // Protagonista procedural: lobinho em volume, animado por deslocamento.
+    const protagonista = (t: number): number[] => {
+      const v: number[] = [];
+      const bob = reduzido ? 0 : Math.sin(t / 620) * 0.045;
+      const balanco = reduzido ? 0 : Math.sin(t / 900) * 0.03;
+      const y = -1.36 + bob;
+      // sombra
+      box(v, -0.52, -1.355, 0.02, 1.04, 0.015, 0.72, [0.05, 0.05, 0.07]);
+      // pernas + sapatos
+      box(v, -0.3, y, 0.18, 0.22, 0.52, 0.26, ROUPA);
+      box(v, 0.1, y, 0.18, 0.22, 0.52, 0.26, ROUPA);
+      box(v, -0.34, y, 0.34, 0.28, 0.13, 0.34, CREME);
+      box(v, 0.08, y, 0.34, 0.28, 0.13, 0.34, CREME);
+      // tronco (jaqueta) + faixa dourada
+      box(v, -0.44, y + 0.5, 0.1, 0.88, 0.78, 0.46, ROUPA);
+      box(v, -0.44, y + 0.86, 0.57, 0.88, 0.1, 0.03, DETALHE);
+      box(v, -0.1, y + 0.5, 0.57, 0.2, 0.78, 0.03, CREME);
+      // braços (um acenando levemente)
+      box(v, -0.7, y + 0.62, 0.14, 0.24, 0.62, 0.28, ROUPA);
+      box(v, -0.68, y + 0.44, 0.16, 0.22, 0.22, 0.26, PELO);
+      const aceno = reduzido ? 0 : Math.sin(t / 480) * 0.1;
+      box(v, 0.48, y + 0.98 + aceno, 0.14, 0.24, 0.58, 0.28, ROUPA);
+      box(v, 0.5, y + 1.52 + aceno, 0.16, 0.22, 0.24, 0.26, PELO);
+      // cauda
+      box(v, -0.16 + balanco, y + 0.42, -0.38, 0.3, 0.3, 0.48, PELO_ESCURO);
+      box(v, -0.12 + balanco * 1.6, y + 0.62, -0.72, 0.24, 0.26, 0.36, CREME);
+      // cabeça
+      const hy = y + 1.3;
+      box(v, -0.42, hy, 0.02, 0.84, 0.74, 0.68, PELO);
+      box(v, -0.42, hy + 0.52, 0.02, 0.84, 0.22, 0.68, PELO_ESCURO); // topo
+      // orelhas com interior
+      box(v, -0.44, hy + 0.72, 0.06, 0.24, 0.42, 0.16, PELO_ESCURO);
+      box(v, 0.2, hy + 0.72, 0.06, 0.24, 0.42, 0.16, PELO_ESCURO);
+      box(v, -0.38, hy + 0.8, 0.22, 0.12, 0.26, 0.03, [0.95, 0.55, 0.6]);
+      box(v, 0.26, hy + 0.8, 0.22, 0.12, 0.26, 0.03, [0.95, 0.55, 0.6]);
+      // focinho + nariz + olhos
+      box(v, -0.24, hy + 0.08, 0.62, 0.48, 0.34, 0.34, CREME);
+      box(v, -0.11, hy + 0.3, 0.92, 0.22, 0.14, 0.1, [0.05, 0.05, 0.08]);
+      box(v, -0.3, hy + 0.46, 0.68, 0.13, 0.17, 0.04, [0.04, 0.04, 0.07]);
+      box(v, 0.17, hy + 0.46, 0.68, 0.13, 0.17, 0.04, [0.04, 0.04, 0.07]);
+      box(v, -0.26, hy + 0.56, 0.71, 0.05, 0.05, 0.02, [1, 1, 1]);
+      box(v, 0.21, hy + 0.56, 0.71, 0.05, 0.05, 0.02, [1, 1, 1]);
+      // bochechas
+      box(v, -0.44, hy + 0.02, 0.3, 0.16, 0.3, 0.34, CREME);
+      box(v, 0.28, hy + 0.02, 0.3, 0.16, 0.3, 0.34, CREME);
+      return v;
+    };
+
+    const estatica = cenaEstatica();
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    const pl = gl.getAttribLocation(pr, "p");
+    const nl = gl.getAttribLocation(pr, "n");
+    const cl = gl.getAttribLocation(pr, "col");
+    gl.enableVertexAttribArray(pl);
+    gl.vertexAttribPointer(pl, 3, gl.FLOAT, false, 36, 0);
+    gl.enableVertexAttribArray(nl);
+    gl.vertexAttribPointer(nl, 3, gl.FLOAT, false, 36, 12);
+    gl.enableVertexAttribArray(cl);
+    gl.vertexAttribPointer(cl, 3, gl.FLOAT, false, 36, 24);
     gl.enable(gl.DEPTH_TEST);
-    const ml=gl.getUniformLocation(pr,"m");
-    let raf=0;
-    const draw=(t:number)=>{
-      c.width=c.clientWidth*2;c.height=c.clientHeight*2;gl.viewport(0,0,c.width,c.height);
-      gl.clearColor(.02,.02,.03,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      const a=Math.sin(t/2400)*.25, f=1/Math.tan(.55), asp=c.width/c.height, near=.1, far=20;
-      const m=new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
-      const ry=new Float32Array([Math.cos(a),0,-Math.sin(a),0, 0,1,0,0, Math.sin(a),0,Math.cos(a),0, 0,-.2,-6,1]);
-      const out=new Float32Array(16);
-      for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=m[k*4+i]*ry[j*4+k];out[j*4+i]=s;}
-      gl.uniformMatrix4fv(ml,false,out);
-      gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
-      raf=requestAnimationFrame(draw);
+    const ml = gl.getUniformLocation(pr, "m");
+
+    const mul = (a: Float32Array, b: Float32Array) => {
+      const out = new Float32Array(16);
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++) {
+          let s = 0;
+          for (let k = 0; k < 4; k++) s += a[k * 4 + i] * b[j * 4 + k];
+          out[j * 4 + i] = s;
+        }
+      return out;
     };
-    raf=requestAnimationFrame(draw);
-    return ()=>cancelAnimationFrame(raf);
-  },[]);
-  return <canvas ref={ref} className="h-[420px] w-full rounded-[2rem]" aria-label="Ambiente 3D Empresa Viva" />;
+
+    let raf = 0;
+    let vivo = true;
+    const draw = (t: number) => {
+      if (!vivo) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(c.clientWidth * dpr));
+      const h = Math.max(1, Math.round(c.clientHeight * dpr));
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0.025, 0.03, 0.05, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      const verts = new Float32Array([...estatica, ...protagonista(t)]);
+      gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
+
+      const a = reduzido ? 0.12 : Math.sin(t / 4200) * 0.3;
+      const elev = reduzido ? 0.16 : 0.16 + Math.sin(t / 5600) * 0.05;
+      const f = 1 / Math.tan(0.52);
+      const asp = w / h;
+      const near = 0.1,
+        far = 30;
+      const proj = new Float32Array([
+        f / asp,
+        0,
+        0,
+        0,
+        0,
+        f,
+        0,
+        0,
+        0,
+        0,
+        (far + near) / (near - far),
+        -1,
+        0,
+        0,
+        (2 * far * near) / (near - far),
+        0,
+      ]);
+      const ry = new Float32Array([
+        Math.cos(a),
+        0,
+        -Math.sin(a),
+        0,
+        0,
+        1,
+        0,
+        0,
+        Math.sin(a),
+        0,
+        Math.cos(a),
+        0,
+        0,
+        -0.35,
+        -7.4,
+        1,
+      ]);
+      const rx = new Float32Array([
+        1,
+        0,
+        0,
+        0,
+        0,
+        Math.cos(elev),
+        Math.sin(elev),
+        0,
+        0,
+        -Math.sin(elev),
+        Math.cos(elev),
+        0,
+        0,
+        0,
+        0,
+        1,
+      ]);
+      gl.uniformMatrix4fv(ml, false, mul(proj, mul(ry, rx)));
+      gl.drawArrays(gl.TRIANGLES, 0, verts.length / 9);
+      if (!reduzido) raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => {
+      vivo = false;
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  if (semWebgl) {
+    return (
+      <div
+        role="img"
+        aria-label="Empresa Viva — ambiente indisponível neste aparelho"
+        className="grid w-full place-items-center rounded-[2rem] bg-gradient-to-b from-zinc-900 to-black text-center ring-1 ring-white/10"
+        style={{ height: altura }}
+      >
+        <p className="max-w-[240px] px-4 text-sm text-zinc-300">
+          Ambiente 3D indisponível neste aparelho. As estações e o assistente continuam funcionando
+          abaixo.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <canvas
+      ref={ref}
+      className="w-full rounded-[2rem] ring-1 ring-white/10"
+      style={{ height: altura }}
+      aria-label="Ambiente 3D Empresa Viva com protagonista e seis estações"
+    />
+  );
 }

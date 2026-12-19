@@ -5,6 +5,7 @@ import { statusEfetivo } from "@/lib/status-expediente";
 import { avaliarItensRecepcao, type DestinoPainel } from "@/lib/recepcao-itens";
 import { servicoCompleto } from "@/lib/servicos-validacao";
 import { MASCOTES } from "@/lib/mascotes";
+import { Cena3D } from "./Cena3D";
 
 // ORDEM 92 — Central Empresa Viva integrada ao painel real (/painel).
 // Tudo aqui lê o estado real da aplicação (useChefeStore): status efetivo,
@@ -148,6 +149,11 @@ export function CentralEmpresaViva({ onAbrirChat, onIr }: Props) {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_0%,rgba(255,255,255,.20),transparent_45%),radial-gradient(circle_at_0%_100%,rgba(255,255,255,.07),transparent_40%)]" />
       <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
 
+      <div className="relative">
+        <Cena3D altura={300} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-zinc-950 to-transparent" aria-hidden />
+        <p className="absolute left-5 top-4 text-[10px] font-black uppercase tracking-[.28em] text-amber-200/90 drop-shadow">Sua empresa viva · ao vivo</p>
+      </div>
       <div className="relative p-5 pb-4">
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
@@ -178,7 +184,7 @@ export function CentralEmpresaViva({ onAbrirChat, onIr }: Props) {
             <img
               src={MASCOTES[mascote] ?? MASCOTES.lobinho}
               alt={`Assistente ${mascote}`}
-              className="relative h-28 w-24 object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,.55)] transition duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+              className="ceo-flutua relative h-36 w-28 object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,.55)] transition duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none"
             />
             <span
               className={`absolute bottom-2 right-1 h-3 w-3 rounded-full ring-2 ring-zinc-950 ${COR_STATUS[status]}`}

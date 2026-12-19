@@ -29,7 +29,6 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
   const [contas, setContas] = useState<ContaVinculada>({});
   const [editando, setEditando] = useState<string | null>(null);
   const [valor, setValor] = useState("");
-  const [janela, setJanela] = useState<string | null>(null);
   const portfolio = useChefeStore((s) => s.portfolio);
   const profileContas = useChefeStore((s) => s.profile.contasVinculadas);
   const updateProfile = useChefeStore((s) => s.updateProfile);
@@ -69,9 +68,7 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
                 <button type="button" onClick={() => salvar(id)} className="rounded-xl bg-foreground px-3.5 text-xs font-black text-background">Vincular</button>
               </div>
             )}
-            {!editavel && handle && (
-              <iframe title={`Perfil ${nome}`} src={id === "instagram" ? `https://www.instagram.com/${handle}/embed` : `https://www.tiktok.com/@${handle}`} className="pointer-events-none mt-3 h-56 w-full rounded-xl border border-border bg-background" loading="lazy" />
-            )}
+            {portfolio.some((x) => id === "tiktok" ? x.mediaType === "video" : x.mediaType !== "video") && (
             <div className="mt-3 grid grid-cols-3 gap-1.5">
               {[0, 1, 2].map((i) => {
                 const item = portfolio.filter((x) => id === "tiktok" ? x.mediaType === "video" : x.mediaType !== "video")[i];
@@ -83,45 +80,21 @@ export function ContasVinculadas({ editavel = false }: { editavel?: boolean }) {
                 );
               })}
             </div>
+            )}
+            {!editavel && handle && (
+              <p className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider">
+                Abrir perfil <ExternalLink className="h-3 w-3" />
+              </p>
+            )}
           </div>
         );
         return handle && !editavel ? (
-          <button key={id} type="button" onClick={() => setJanela(id)} className="block w-full text-left">{card}</button>
+          <a key={id} href={`${url}${handle}`} target="_blank" rel="noreferrer" className="block w-full text-left" aria-label={`Abrir ${nome} @${handle}`}>{card}</a>
         ) : (
           <div key={id}>{card}</div>
         );
       })}
       </div>
-      {janela && (() => {
-        const rede = REDES.find((r) => r.id === janela)!;
-        const handle = contas[rede.id];
-        const itens = portfolio.filter((x) => rede.id === "tiktok" ? x.mediaType === "video" : x.mediaType !== "video");
-        return (
-          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-3" onClick={() => setJanela(null)}>
-            <div className="max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-border bg-background p-4" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center gap-2.5">
-                <img src={`https://unavatar.io/${rede.id}/${handle}`} alt="" className="h-10 w-10 rounded-full object-cover ring-1 ring-border" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-black">@{handle}</p><p className="text-[11px] text-muted-foreground">{rede.nome}</p></div>
-                <button type="button" aria-label="Fechar" onClick={() => setJanela(null)} className="grid h-8 w-8 place-items-center rounded-full border border-border"><X className="h-4 w-4" /></button>
-              </div>
-              <iframe title={`Perfil ${rede.nome}`} src={rede.id === "instagram" ? `https://www.instagram.com/${handle}/embed` : `https://www.tiktok.com/@${handle}`} className="mt-3 h-[420px] w-full rounded-2xl border border-border bg-background" loading="lazy" />
-              {!editavel && handle && (
-              <iframe title={`Perfil ${nome}`} src={id === "instagram" ? `https://www.instagram.com/${handle}/embed` : `https://www.tiktok.com/@${handle}`} className="pointer-events-none mt-3 h-56 w-full rounded-xl border border-border bg-background" loading="lazy" />
-            )}
-            <div className="mt-3 grid grid-cols-3 gap-1.5">
-                {itens.length === 0 && <p className="col-span-3 py-6 text-center text-xs text-muted-foreground">Nenhuma postagem aqui ainda.</p>}
-                {itens.map((item) => (
-                  <div key={item.id} className="relative aspect-[0.85] overflow-hidden rounded-lg ring-1 ring-border">
-                    {item.mediaType === "video" ? <video src={item.url} autoPlay loop muted playsInline className="h-full w-full object-cover" /> : <img src={item.url} alt="" className="h-full w-full object-cover" loading="lazy" />}
-                    {item.mediaType === "video" && <Play className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow" />}
-                  </div>
-                ))}
-              </div>
-              <a href={`${rede.url}${handle}`} target="_blank" rel="noreferrer" className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-background">Abrir no {rede.nome} <ExternalLink className="h-3.5 w-3.5" /></a>
-            </div>
-          </div>
-        );
-      })()}
     </div>
   );
 }

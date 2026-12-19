@@ -53,7 +53,7 @@ function Index() {
       <InstallBanner />
 
       {/* 🏠 TELA 1 — PERFIL & FEED */}
-      {tab === 'home' && <TelaPerfilFeed mediaSlot={<PostsReelsCarousel />} onOpenChat={() => setChatOpen(true)} />}
+      {tab === 'home' && <TelaPerfilFeed mediaSlot={<PostsReelsCarousel />} onOpenChat={() => setChatOpen(true)} onSolicitar={() => setTab('copiloto')} />}
 
       {/* 👨‍✈️ TELA 2 — CO-PILOTO (STATUS, FILA, AGENDA, MAPA) */}
       {tab === 'copiloto' && (
@@ -104,13 +104,13 @@ function Index() {
       )}
 
       {/* BARRA DE NAVEGAÇÃO ESTILO INSTAGRAM */}
-      <nav className="fixed bottom-0 left-1/2 z-50 w-full max-w-md -translate-x-1/2 border-t border-border bg-background/95 backdrop-blur-md">
+      <nav className="fixed bottom-3 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-[24rem] -translate-x-1/2 overflow-hidden rounded-full border border-white/15 bg-zinc-950/85 shadow-2xl backdrop-blur-xl">
         <div className="grid grid-cols-3">
           <button
             onClick={() => setTab('home')}
             aria-label="Perfil e Feed"
             aria-current={tab === 'home'}
-            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'home' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
+            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'home' ? 'text-white' : 'text-zinc-400'}`}
           >
             <Home size={24} strokeWidth={tab === 'home' ? 2.6 : 2} />Vitrine
           </button>
@@ -118,7 +118,7 @@ function Index() {
             onClick={() => setTab('copiloto')}
             aria-label="Co-piloto, status e fila"
             aria-current={tab === 'copiloto'}
-            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'copiloto' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
+            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'copiloto' ? 'text-white' : 'text-zinc-400'}`}
           >
             <UserRoundCog size={24} strokeWidth={tab === 'copiloto' ? 2.6 : 2} />Atendimento
           </button>
@@ -126,7 +126,7 @@ function Index() {
             onClick={() => setTab('mapa')}
             aria-label="Mapa e trajeto ao vivo"
             aria-current={tab === 'mapa'}
-            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'mapa' ? 'text-foreground' : 'text-muted-foreground opacity-60'}`}
+            className={`flex flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-opacity ${tab === 'mapa' ? 'text-white' : 'text-zinc-400'}`}
           >
             <MapPin size={24} strokeWidth={tab === 'mapa' ? 2.6 : 2} />Acompanhar
           </button>

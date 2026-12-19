@@ -71,43 +71,68 @@ function EmpresaViva() {
   };
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-md bg-black p-4 pb-28 text-white">
-      <h1 className="mb-1 text-xl font-black">CEO CHEFE · Empresa Viva</h1>
-      <p className="mb-3 text-sm text-zinc-400">
-        {ROTULO_STATUS[status]} · toque numa estação para ver os dados reais dela.
-      </p>
-      <Cena3D />
-      <nav aria-label="Estações da Empresa Viva" className="mt-3 grid grid-cols-3 gap-2">
-        {ESTACOES.map((nome) => (
-          <button
-            key={nome}
-            type="button"
-            onClick={() => setEstacao(nome)}
-            aria-pressed={estacao === nome}
-            className={
-              estacao === nome
-                ? "rounded-2xl bg-white px-2 py-3 text-xs font-black text-black"
-                : "rounded-2xl border border-white/15 bg-zinc-950 px-2 py-3 text-xs font-bold text-zinc-200"
-            }
-          >
-            {nome}
-          </button>
-        ))}
-      </nav>
-      <section
-        aria-live="polite"
-        className="mt-3 rounded-3xl border border-white/15 bg-zinc-950/90 p-4"
-      >
-        <h2 className="font-black">{estacao}</h2>
-        <p className="mt-1 text-sm leading-relaxed text-zinc-300">{detalhe[estacao]}</p>
+    <main className="relative mx-auto min-h-screen w-full max-w-md overflow-hidden bg-[#07090f] pb-10 text-white">
+      <div className="relative">
+        <Cena3D altura={560} />
+        <div
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,9,15,.55),transparent_35%,transparent_62%,#07090f)]"
+          aria-hidden
+        />
+        <header className="absolute inset-x-0 top-0 p-5">
+          <p className="text-[10px] font-black uppercase tracking-[.3em] text-amber-200/90">
+            CEO CHEFE
+          </p>
+          <h1 className="mt-1 text-4xl font-black leading-none tracking-tight">
+            Empresa
+            <br />
+            Viva<span className="text-amber-400">.</span>
+          </h1>
+          <p className="mt-2 text-sm font-semibold text-white/85">
+            {profile.brandName || "Seu negócio"} · {ROTULO_STATUS[status]}
+          </p>
+          <p className="text-xs text-white/60">
+            Expediente {profile.serviceOpenHour}h–{profile.serviceCloseHour}h · espaço{" "}
+            {configurados}/{itens.length} configurado
+          </p>
+        </header>
+        <nav
+          aria-label="Estações da Empresa Viva"
+          className="absolute inset-x-3 bottom-3 grid grid-cols-3 gap-1.5"
+        >
+          {ESTACOES.map((nome) => (
+            <button
+              key={nome}
+              type="button"
+              onClick={() => setEstacao(nome)}
+              aria-pressed={estacao === nome}
+              className={
+                estacao === nome
+                  ? "rounded-full bg-white px-2 py-2.5 text-[11px] font-black text-black shadow-xl"
+                  : "rounded-full bg-zinc-950/70 px-2 py-2.5 text-[11px] font-bold text-zinc-100 ring-1 ring-white/20 backdrop-blur"
+              }
+            >
+              {nome}
+            </button>
+          ))}
+        </nav>
+      </div>
+      <section aria-live="polite" className="px-5 pt-2">
+        <p className="text-[10px] font-black uppercase tracking-[.28em] text-amber-200/80">
+          Estação ativa
+        </p>
+        <h2 className="mt-1 text-3xl font-black tracking-tight">{estacao}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-zinc-300">{detalhe[estacao]}</p>
+        <button
+          type="button"
+          onClick={() => setChatAberto(true)}
+          className="mt-5 w-full rounded-full bg-white px-4 py-3.5 text-sm font-black text-black active:scale-[.98]"
+        >
+          Falar com seu assistente
+        </button>
+        <p className="mt-3 text-center text-[11px] text-zinc-500">
+          Um protagonista coordena as seis especialidades nos bastidores.
+        </p>
       </section>
-      <button
-        type="button"
-        onClick={() => setChatAberto(true)}
-        className="mt-3 w-full rounded-2xl bg-white px-4 py-3 text-sm font-black text-black"
-      >
-        Falar com seu assistente
-      </button>
       <CEOChefeChat open={chatAberto} onClose={() => setChatAberto(false)} contexto="painel" />
     </main>
   );

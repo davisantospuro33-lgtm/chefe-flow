@@ -17,16 +17,20 @@ import { ContasVinculadas } from "./ContasVinculadas";
 import { Reviews } from "./Reviews";
 import { useChefeStore } from '@/lib/chefe-store';
 import { servicoCompleto } from '@/lib/servicos-validacao';
+import { statusEfetivo } from '@/lib/status-expediente';
+import { MASCOTES } from '@/lib/mascotes';
+import { LogoInstagram, LogoTikTok } from './ContasVinculadas';
 
 interface TelaPerfilFeedProps {
   headerActions?: ReactNode;
   /** Abre o assistente único da experiência, preservando conversa e contexto. */
   onOpenChat?: () => void;
+  onSolicitar?: () => void;
   /** Carrossel de Posts & Reels renderizado logo abaixo do card institucional */
   mediaSlot?: ReactNode;
 }
 
-export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpenChat }) => {
+export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpenChat, onSolicitar }) => {
   const [aba, setAba] = useState<"bemvindo" | "servicos" | "portfolio" | "vinculadas">("bemvindo");
   const profile = useChefeStore((s) => s.profile);
   // ORDEM 76: vitrine só mostra serviço completo salvo; rascunho incompleto
@@ -36,6 +40,13 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
     .filter((_, i) => (profile.serviceDays ?? []).includes(i))
     .join(" · ");
   const horario = `${profile.serviceOpenHour}h-${profile.serviceCloseHour}h`;
+  const statusBruto = useChefeStore((st) => st.status);
+  const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays, profile.origemSalva.expediente);
+  const rotuloStatus = { available: 'Disponível agora', busy: 'Em atendimento', break: 'Em pausa', closed: 'Encerrado no momento' }[status];
+  const corStatus = { available: 'bg-emerald-400', busy: 'bg-amber-400', break: 'bg-yellow-300', closed: 'bg-zinc-500' }[status];
+  const servicoDestaque = servicos[0];
+  const mascote = profile.mascote || 'lobinho';
+  const redes = profile.contasVinculadas ?? {};
 
   const openChat = () => onOpenChat?.();
 
@@ -44,36 +55,79 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
       {/* 1. HEADER GLOBAL */}
       <ChefeHeader onOpenChat={openChat} />
 
-      {/* 2. HEADER PERFIL (IDENTIDADE E BIO) */}
-      <section className="px-4 pt-4">
-        <div className="flex items-center gap-4">
-          <div className="relative">
-            <div className="h-20 w-20 rounded-full bg-foreground p-[2px]">
-              <img
-                src={profile.avatarUrl ?? ''}
-                alt={`Foto de perfil de ${profile.username}`}
-                className="h-full w-full rounded-full border-2 border-background object-cover"
-              />
+      {/* 2. UNIVERSO DO PROFISSIONAL — primeira impressão (ORDEM 115) */}
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0" aria-hidden>
+          {profile.avatarUrl && <img src={profile.avatarUrl} alt="" className="h-full w-full scale-110 object-cover opacity-45 blur-[2px]" />}
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,7,12,.35),rgba(5,7,12,.72)_55%,#07090f)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_18%,rgba(255,190,80,.28),transparent_42%),radial-gradient(circle_at_8%_88%,rgba(70,150,255,.22),transparent_45%)]" />
+        </div>
+        <div className="relative px-5 pb-6 pt-5 text-white">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-[.28em] text-amber-200/90">CEO CHEFE · Empresa viva</p>
+              <h2 className="mt-2 text-[42px] font-black leading-[.92] tracking-tight drop-shadow">{profile.brandName || profile.headline}</h2>
+              <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-white/90">
+                {profile.username}
+                <BadgeCheck className="h-4 w-4 shrink-0 fill-[#0095F6] text-white" aria-label="Perfil Verificado" />
+              </p>
+              <p className="mt-1 max-w-[230px] text-xs leading-relaxed text-white/70">{profile.headline}</p>
             </div>
+            <button type="button" onClick={openChat} aria-label={`Falar com ${mascote}, seu assistente`} className="relative shrink-0 active:scale-95">
+              <span className="absolute inset-x-3 bottom-1 h-5 rounded-full bg-black/70 blur-md" aria-hidden />
+              <img src={MASCOTES[mascote] ?? MASCOTES.lobinho} alt={`Assistente ${mascote}`} className="ceo-flutua relative h-40 w-32 object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.6)]" />
+              <span className={`absolute bottom-3 right-2 h-3.5 w-3.5 rounded-full ring-2 ring-black ${corStatus}`} aria-hidden />
+            </button>
           </div>
 
-          <div className="flex-1">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-lg font-bold">{profile.username}</h2>
-            <BadgeCheck className="w-3.5 h-3.5 fill-[#0095F6] text-white stroke-[1.5] shrink-0" aria-label="Perfil Verificado" />
-            </div>
-
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 ring-1 ring-white/20 backdrop-blur">
+              <span className={`h-2 w-2 rounded-full ${corStatus}`} aria-hidden /> {rotuloStatus}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 ring-1 ring-white/20 backdrop-blur">
+              <Clock size={13} /> {dias} · {horario}
+            </span>
+            {redes.instagram && (
+              <a href={`https://www.instagram.com/${redes.instagram}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 ring-1 ring-white/20 backdrop-blur">
+                <LogoInstagram size={13} /> @{redes.instagram}
+              </a>
+            )}
+            {redes.tiktok && (
+              <a href={`https://www.tiktok.com/@${redes.tiktok}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 ring-1 ring-white/20 backdrop-blur">
+                <LogoTikTok size={13} /> @{redes.tiktok}
+              </a>
+            )}
+            {profile.phoneOfficial && (
+              <a href={`https://wa.me/${profile.phoneOfficial.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/85 px-3 py-1.5 text-white">
+                <MessageCircle size={13} /> WhatsApp
+              </a>
+            )}
           </div>
-        </div>
 
-        <div className="mt-3">
-          <h3 className="text-xs font-bold">{profile.headline}</h3>
-          <p className="mt-0.5 whitespace-pre-line text-xs text-muted-foreground">{profile.bio}</p>
-        </div>
+          {servicoDestaque ? (
+            <div className="mt-4 flex items-end justify-between gap-3 border-t border-white/15 pt-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[.24em] text-white/60">Serviço em destaque</p>
+                <p className="mt-1 text-2xl font-black leading-none">{servicoDestaque.nome}</p>
+                <p className="mt-1 text-xs text-white/70">{servicoDestaque.tempoMin} min de atendimento</p>
+              </div>
+              <p className="text-3xl font-black leading-none text-amber-200">R$ {servicoDestaque.preco}</p>
+            </div>
+          ) : (
+            <p className="mt-4 border-t border-white/15 pt-4 text-sm text-white/70">Serviços em cadastro — em breve aqui com preço e duração.</p>
+          )}
 
-        {/* CARROSSEL DE DESTAQUES (dinâmico · Painel) */}
-        <div className="border-b border-border py-2">
-          <Highlights />
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => (onSolicitar ? onSolicitar() : setAba('servicos'))} className="rounded-full bg-white px-4 py-3 text-sm font-black text-zinc-950 active:scale-[.98]">
+              Solicitar atendimento
+            </button>
+            <button type="button" onClick={openChat} className="rounded-full bg-white/12 px-4 py-3 text-sm font-black text-white ring-1 ring-white/25 backdrop-blur active:scale-[.98]">
+              Falar com o {mascote}
+            </button>
+          </div>
+          <div className="mt-4 border-t border-white/10 pt-1 [&_*]:text-white">
+            <Highlights />
+          </div>
         </div>
       </section>
 
@@ -107,36 +161,25 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
       </div>
 
       {aba === "bemvindo" && (
-        <section className="mt-2 p-4">
-          {(profile.apresentacao || (typeof localStorage !== "undefined" && localStorage.getItem("chefe-apresentacao"))) && (
-            <p className="mb-3 whitespace-pre-line text-sm leading-relaxed">{profile.apresentacao || localStorage.getItem("chefe-apresentacao")}</p>
-          )}
-          <div className="glass-strong rounded-2xl border border-border p-5 shadow-xl">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="text-xl">👋</span>
-              <h3 className="text-lg font-bold">
-                Bem-vindo ao <span className="text-foreground">CHEFE</span>.
-              </h3>
-            </div>
-            <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-              Criamos este espaço para deixar nosso atendimento mais{" "}
-              <strong className="text-foreground">organizado, transparente e inteligente</strong>. Aqui
-              você acompanha tudo em tempo real, sem precisar perguntar nada pelo WhatsApp.
-            </p>
-            <div className="flex items-start gap-3 rounded-xl border border-border bg-background/60 p-3.5">
-              <div className="mt-0.5 rounded-lg bg-muted p-2 text-foreground">
-                <Sparkles size={16} />
+        <section className="px-5 py-5">
+          <p className="text-[10px] font-black uppercase tracking-[.28em] text-muted-foreground">Bem-vindo ao universo</p>
+          <h3 className="mt-2 text-3xl font-black leading-tight">{profile.brandName || 'CHEFE'}<span className="text-amber-400">.</span></h3>
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+            {profile.apresentacao || profile.bio || 'Atendimento organizado, transparente e inteligente: status, fila e agenda em tempo real, sem precisar perguntar nada.'}
+          </p>
+          <div className="mt-5 space-y-3">
+            {[
+              ['Status em tempo real', `${rotuloStatus} · expediente ${dias} · ${horario}`],
+              ['Assistente presente', `O ${mascote} recebe você, apresenta serviços e acompanha seu atendimento.`],
+              ['Sem espera cega', 'Você sabe sua posição, a previsão e a hora de sair de casa.'],
+            ].map(([titulo, texto]) => (
+              <div key={titulo} className="flex gap-3 border-l-2 border-amber-400/70 pl-3">
+                <div>
+                  <p className="text-sm font-black">{titulo}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{texto}</p>
+                </div>
               </div>
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                  O CHEFE pensa por você
-                </h4>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  O sistema avisa a hora exata de sair de casa, calcula a fila e atualiza seu celular
-                  automaticamente com total visão de status.
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
         </section>
       )}
@@ -187,7 +230,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
           title="CEOCHEFE - Atendimento & Copiloto IA"
           aria-label="Abrir CEOCHEFE"
         >
-          <MessageCircle size={24} />
+          <img src={MASCOTES[mascote] ?? MASCOTES.lobinho} alt="" className="h-9 w-9 object-contain" />
           <span className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-background bg-foreground" />
         </button>
       </div>
