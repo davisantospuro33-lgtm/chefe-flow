@@ -628,6 +628,14 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
   confirmAgenda: async (id) => {
     const dur = get().profile.serviceDurationMin || 40;
     if (!podeConfirmar(get().agenda, id, dur).ok) return false;
+    // ORDEM 123: reverifica disponibilidade contra o banco no ato da
+    // gravação (store pode estar atrasado); update condicionado a
+    // status='pendente' impede confirmação duplicada concorrente.
+    const { data: frescos, error: erroLeitura } = await supabase
+      .from("chefe_agenda")
+      .select("id,name,phone,scheduled_at,status,notified_leave");
+    if (erroLeitura || !frescos) return false;
+    if (!podeConfirmar(frescos.map(mapAgenda), id, dur).ok) return false;
     const { data, error } = await supabase
       .from("chefe_agenda")
       .update({ status: "confirmado" })

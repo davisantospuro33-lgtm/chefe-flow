@@ -1,0 +1,26 @@
+-- ORDEM 123: PREPARADA, NAO APLICADA. Aplicar somente em ambiente isolado,
+-- com backup confirmado e autorizacao especifica do fundador.
+-- Objetivo: duas solicitacoes incompativeis simultaneas nao ocupam o mesmo
+-- intervalo, mesmo fora do frontend. Pendente e confirmado ocupam
+-- capacidade (mesma regra de ocupaCapacidade no cliente); cancelado libera.
+--
+-- 1) Detectar conflitos historicos ANTES de restringir (nao apaga nada):
+-- select a.id, b.id, a.scheduled_at, b.scheduled_at
+-- from public.chefe_agenda a join public.chefe_agenda b
+--   on a.id < b.id and a.status in ('pendente','confirmado')
+--  and b.status in ('pendente','confirmado')
+--  and a.scheduled_at < b.scheduled_at + interval '40 minutes'
+--  and b.scheduled_at < a.scheduled_at + interval '40 minutes';
+-- Resolucao: fundador decide caso a caso (cancelar/remarcar); sem delete automatico.
+--
+-- 2) Duracao por registro (servicos com duracoes diferentes):
+-- alter table public.chefe_agenda add column if not exists duracao_min int not null default 40;
+--
+-- 3) Exclusao de sobreposicao (requer btree_gist):
+-- create extension if not exists btree_gist;
+-- alter table public.chefe_agenda add constraint chefe_agenda_sem_sobreposicao
+--   exclude using gist (
+--     tstzrange(scheduled_at, scheduled_at + make_interval(mins => duracao_min)) with &&
+--   ) where (status in ('pendente','confirmado'));
+-- Reversao: alter table public.chefe_agenda drop constraint chefe_agenda_sem_sobreposicao;
+-- Nota multiprofissional futura: incluir professional_id with = na exclusao.
