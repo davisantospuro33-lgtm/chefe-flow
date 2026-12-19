@@ -235,8 +235,8 @@ interface ChefeState {
   incPresencial: () => Promise<void>;
   decPresencial: () => Promise<void>;
 
-  startCut: () => Promise<void>;
-  completeAndNext: () => Promise<void>;
+  startCut: () => Promise<boolean>;
+  completeAndNext: () => Promise<boolean>;
   addTenMinutes: () => Promise<void>;
   resetDemo: () => Promise<void>;
 
@@ -479,19 +479,29 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
 
   startCut: async () => {
     const next = Math.max(get().stage, 2);
+    const { data, error } = await supabase
+      .from("chefe_state")
+      .update({ stage: next })
+      .eq("id", 1)
+      .select("id");
+    if (error || !data?.length) return false;
     set({ stage: next });
-    await supabase.from("chefe_state").update({ stage: next }).eq("id", 1);
+    return true;
   },
   completeAndNext: async () => {
     const q = get().queue;
     if (q.length > 0) {
-      await supabase.from("chefe_queue").delete().eq("id", q[0].id);
+      const { error } = await supabase.from("chefe_queue").delete().eq("id", q[0].id);
+      if (error) return false;
     }
-    set({ stage: 0, extraMinutes: 0 });
-    await supabase
+    const { data, error } = await supabase
       .from("chefe_state")
       .update({ stage: 0, extra_minutes: 0 })
-      .eq("id", 1);
+      .eq("id", 1)
+      .select("id");
+    if (error || !data?.length) return false;
+    set({ stage: 0, extraMinutes: 0 });
+    return true;
   },
   addTenMinutes: async () => {
     const next = get().extraMinutes + 10;

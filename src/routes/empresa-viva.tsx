@@ -131,14 +131,11 @@ function EmpresaViva() {
       {
         confirmarAgenda: confirmAgenda,
         aceitarEncaixe: aceitarPendente,
-        concluirEChamar: async () => {
-          await completeAndNext();
-          return useChefeStore.getState().stage === 0;
-        },
+        concluirEChamar: () => completeAndNext(),
         iniciarAtendimento: async () => {
-          await startCut();
-          await setStatusStore("busy");
-          return useChefeStore.getState().stage > 0;
+          const ok = await startCut();
+          if (ok) await setStatusStore("busy");
+          return ok;
         },
         definirStatus: setStatusStore,
       },
