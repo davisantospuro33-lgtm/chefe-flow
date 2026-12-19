@@ -7,6 +7,7 @@
 
 export type EstadoOperacao =
   | "consulta"
+  | "vazio"
   | "preparada"
   | "executada"
   | "aguardando-autorizacao"
@@ -53,10 +54,12 @@ const norm = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "");
 
 let sequencia = 0;
-const recentes = new Map<string, { em: number; op: Operacao }>();
+const concluidasPorId = new Map<string, Operacao>();
+const emExecucao = new Map<string, Promise<Operacao>>();
 
 export function limparIdempotencia() {
-  recentes.clear();
+  concluidasPorId.clear();
+  emExecucao.clear();
 }
 
 export async function executarComando(
@@ -64,28 +67,63 @@ export async function executarComando(
   ctx: EstadoMotor,
   acoes: AcoesMotor,
   agora = Date.now(),
+  operacaoIdCliente?: string,
+): Promise<Operacao> {
+  // Reenvio técnico da MESMA operação (ex.: falha de conexão): devolve o
+  // resultado anterior sem repetir efeito. Nova intenção = novo id.
+  if (operacaoIdCliente) {
+    const anterior = concluidasPorId.get(operacaoIdCliente);
+    if (anterior)
+      return {
+        ...anterior,
+        estado: "duplicada",
+        resposta: `Reenvio da operação ${anterior.id} — efeito não repetido: ${anterior.resposta}`,
+      };
+    const voando = emExecucao.get(`id:${operacaoIdCliente}`);
+    if (voando) return voando;
+  }
+  const promessa = executarInterno(texto, ctx, acoes, agora);
+  if (operacaoIdCliente) {
+    emExecucao.set(`id:${operacaoIdCliente}`, promessa);
+    promessa.then((op) => {
+      concluidasPorId.set(operacaoIdCliente, op);
+      emExecucao.delete(`id:${operacaoIdCliente}`);
+    });
+  }
+  return promessa;
+}
+
+executarInterno.alvos = new Set<string>();
+async function executarInterno(
+  texto: string,
+  ctx: EstadoMotor,
+  acoes: AcoesMotor,
+  agora: number,
 ): Promise<Operacao> {
   const t = norm(texto).trim();
   const tem = (...p: string[]) => p.some((x) => t.includes(x));
   const id = `op-${agora.toString(36)}-${++sequencia}`;
   const base = { id, comando: texto, em: agora };
 
-  const duplicada = (chave: string): Operacao | null => {
-    const anterior = recentes.get(chave);
-    if (anterior && agora - anterior.em < 5000) {
-      return {
-        ...anterior.op,
-        id,
-        estado: "duplicada",
-        resposta: `Comando repetido — operação anterior mantida sem duplicar: ${anterior.op.resposta}`,
-      };
-    }
-    return null;
-  };
+  // Trava por entidade-alvo só enquanto executa: dois comandos concorrentes
+  // sobre o mesmo alvo não gravam duas vezes; depois de concluir, uma nova
+  // intenção legítima sobre o mesmo alvo volta a ser possível.
+  const alvosEmExecucao = executarInterno.alvos;
+  const duplicada = (chave: string): Operacao | null =>
+    alvosEmExecucao.has(chave)
+      ? {
+          ...base,
+          especialidade: "Coordenador",
+          estado: "duplicada",
+          resposta:
+            "Essa operação já está em execução sobre o mesmo atendimento — não vou duplicar a gravação.",
+        }
+      : null;
   const registrar = (chave: string, op: Operacao) => {
-    recentes.set(chave, { em: agora, op });
+    alvosEmExecucao.delete(chave);
     return op;
   };
+  const travar = (chave: string) => alvosEmExecucao.add(chave);
 
   // --- Execuções operacionais (comando explícito = autorização) ---
   if (
@@ -103,8 +141,8 @@ export async function executarComando(
       return {
         ...base,
         especialidade: "Recepção",
-        estado: "falhou",
-        resposta: "Não há solicitação aguardando confirmação agora.",
+        estado: "vazio",
+        resposta: "Nenhuma solicitação aguardando confirmação — estado vazio válido, nada a fazer.",
       };
     if (total > 1 && !tem("encaixe"))
       return {
@@ -122,6 +160,7 @@ export async function executarComando(
     const chave = `confirmar:${alvoAgenda?.id ?? alvoEncaixe?.id}`;
     const dup = duplicada(chave);
     if (dup) return dup;
+    travar(chave);
     const ok = alvoAgenda
       ? await acoes.confirmarAgenda(alvoAgenda.id)
       : alvoEncaixe
@@ -143,12 +182,13 @@ export async function executarComando(
       return {
         ...base,
         especialidade: "Coordenador",
-        estado: "falhou",
-        resposta: "Não há atendimento ativo para encerrar. Nada foi alterado.",
+        estado: "vazio",
+        resposta: "Não há atendimento ativo para encerrar — nada foi alterado.",
       };
     const chave = `concluir:${ctx.fila[0]?.id ?? "sem-fila"}`;
     const dup = duplicada(chave);
     if (dup) return dup;
+    travar(chave);
     const proximo = ctx.fila[1] ?? null;
     await acoes.concluirEChamar();
     return registrar(chave, {
@@ -166,12 +206,13 @@ export async function executarComando(
       return {
         ...base,
         especialidade: "Fila e Encaixe",
-        estado: "falhou",
-        resposta: "Fila vazia — ninguém para chamar.",
+        estado: "vazio",
+        resposta: "Fila vazia — nenhum próximo cliente no momento.",
       };
     const chave = `chamar:${ctx.fila[0].id}`;
     const dup = duplicada(chave);
     if (dup) return dup;
+    travar(chave);
     await acoes.iniciarAtendimento();
     return registrar(chave, {
       ...base,
@@ -207,6 +248,7 @@ export async function executarComando(
     const chave = `status:${alvo}`;
     const dup = duplicada(chave);
     if (dup) return dup;
+    travar(chave);
     await acoes.definirStatus(alvo);
     return registrar(chave, {
       ...base,
