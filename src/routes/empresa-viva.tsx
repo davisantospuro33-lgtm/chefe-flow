@@ -6,6 +6,7 @@ import { useChefeStore } from "@/lib/chefe-store";
 import { statusEfetivo } from "@/lib/status-expediente";
 import { servicoCompleto } from "@/lib/servicos-validacao";
 import { avaliarItensRecepcao } from "@/lib/recepcao-itens";
+import { interpretarComando, type ResultadoComando } from "@/lib/comandos-lobinho";
 
 export const Route = createFileRoute("/empresa-viva")({ component: EmpresaViva });
 
@@ -29,6 +30,9 @@ const ROTULO_STATUS: Record<string, string> = {
 function EmpresaViva() {
   const [estacao, setEstacao] = useState<Estacao>("Recepção");
   const [chatAberto, setChatAberto] = useState(false);
+  const [comando, setComando] = useState("");
+  const [resultado, setResultado] = useState<ResultadoComando | null>(null);
+  const [ouvindo, setOuvindo] = useState(false);
   const profile = useChefeStore((s) => s.profile);
   const bruto = useChefeStore((s) => s.status);
   const pendentes = useChefeStore((s) => s.pendentes);
@@ -70,10 +74,71 @@ function EmpresaViva() {
     Coordenador: `Assistente ${profile.mascote || "não escolhido"} coordena as seis áreas · ${configurados}/${itens.length} do espaço configurado · ${pendentes.length} encaixe(s) aguardando`,
   };
 
+  const atividade: Record<string, boolean> = {
+    Recepção: pendentes.length > 0 || solicitacoesHoje > 0,
+    Serviços: false,
+    Agenda: confirmadosHoje > 0,
+    "Fila e Encaixe": queue.length > 0 || presencialCount > 0 || pendentes.length > 0,
+    "Smart Tracking": status === "busy" || queue.length > 0,
+    Coordenador: pendentes.length > 0,
+  };
+  const executar = (texto: string) => {
+    if (!texto.trim()) return;
+    setResultado(
+      interpretarComando(texto, {
+        statusRotulo: ROTULO_STATUS[status],
+        expediente: `${profile.serviceOpenHour}h–${profile.serviceCloseHour}h`,
+        servicos: servicosCompletos,
+        pendentes: pendentes.length,
+        filaVirtual: queue.length,
+        presenciais: presencialCount,
+        agendaHojeConfirmados: confirmadosHoje,
+        proximoHorario: null,
+        configurados,
+        totalItens: itens.length,
+      }),
+    );
+  };
+  const ouvir = () => {
+    type Reconhecimento = {
+      lang: string;
+      onresult:
+        | ((e: { results?: { [i: number]: { [j: number]: { transcript: string } } } }) => void)
+        | null;
+      onend: (() => void) | null;
+      onerror: (() => void) | null;
+      start: () => void;
+    };
+    const w = window as unknown as {
+      webkitSpeechRecognition?: new () => Reconhecimento;
+      SpeechRecognition?: new () => Reconhecimento;
+    };
+    const Rec = w.webkitSpeechRecognition ?? w.SpeechRecognition;
+    if (!Rec) {
+      setResultado({
+        especialidade: "Coordenador",
+        executado: false,
+        resposta: "Voz não disponível neste navegador. Digite o comando.",
+      });
+      return;
+    }
+    const rec = new Rec();
+    rec.lang = "pt-BR";
+    setOuvindo(true);
+    rec.onresult = (e) => {
+      const texto = e.results?.[0]?.[0]?.transcript ?? "";
+      setComando(texto);
+      executar(texto);
+    };
+    rec.onend = () => setOuvindo(false);
+    rec.onerror = () => setOuvindo(false);
+    rec.start();
+  };
+
   return (
     <main className="relative mx-auto min-h-screen w-full max-w-md overflow-hidden bg-[#07090f] pb-10 text-white">
       <div className="relative">
-        <Cena3D altura={560} />
+        <Cena3D altura={560} atividade={atividade} />
         <div
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,9,15,.55),transparent_35%,transparent_62%,#07090f)]"
           aria-hidden
@@ -129,9 +194,56 @@ function EmpresaViva() {
         >
           Falar com seu assistente
         </button>
-        <p className="mt-3 text-center text-[11px] text-zinc-500">
-          Um protagonista coordena as seis especialidades nos bastidores.
-        </p>
+        <div className="mt-6">
+          <p className="text-[10px] font-black uppercase tracking-[.28em] text-amber-200/80">
+            Comando ao Lobinho
+          </p>
+          <div className="mt-2 flex gap-2">
+            <input
+              value={comando}
+              onChange={(e) => setComando(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && executar(comando)}
+              placeholder="Ex.: quais solicitações chegaram?"
+              aria-label="Comando para o Lobinho"
+              className="min-w-0 flex-1 rounded-full bg-white/[0.07] px-4 py-3 text-sm text-white ring-1 ring-white/15 outline-none placeholder:text-zinc-500"
+            />
+            <button
+              type="button"
+              onClick={ouvir}
+              aria-label="Comando por voz"
+              className="shrink-0 rounded-full bg-white/[0.07] px-4 py-3 text-sm font-black ring-1 ring-white/15"
+            >
+              {ouvindo ? "Ouvindo…" : "Voz"}
+            </button>
+            <button
+              type="button"
+              onClick={() => executar(comando)}
+              className="shrink-0 rounded-full bg-white px-4 py-3 text-sm font-black text-black"
+            >
+              Enviar
+            </button>
+          </div>
+          {resultado && (
+            <div
+              aria-live="polite"
+              className="mt-3 rounded-3xl bg-white/[0.05] p-4 ring-1 ring-white/10"
+            >
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                {resultado.especialidade} ·{" "}
+                {resultado.executado
+                  ? "executado sobre dados reais"
+                  : resultado.precisaAutorizacao
+                    ? "aguardando sua autorização"
+                    : "orientação"}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-zinc-100">{resultado.resposta}</p>
+            </div>
+          )}
+          <p className="mt-3 text-center text-[11px] text-zinc-500">
+            Lobinho na frente; Ursinho, Cachorrinho, Coelhinha, Gatinha e Raposinha nas estações —
+            ponto verde só com atividade real.
+          </p>
+        </div>
       </section>
       <CEOChefeChat open={chatAberto} onClose={() => setChatAberto(false)} contexto="painel" />
     </main>

@@ -10,7 +10,13 @@ import { useEffect, useRef, useState } from "react";
 
 type RGB = [number, number, number];
 
-export function Cena3D({ altura = 460 }: { altura?: number }) {
+export function Cena3D({
+  altura = 460,
+  atividade = {},
+}: {
+  altura?: number;
+  atividade?: Record<string, boolean>;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [semWebgl, setSemWebgl] = useState(false);
 
@@ -167,7 +173,7 @@ export function Cena3D({ altura = 460 }: { altura?: number }) {
       for (let i = 0; i < 6; i++) {
         const lado = i < 3 ? -1 : 1;
         const fila = i % 3;
-        const x = lado * (2.55 + fila * 0.12) - 0.62;
+        const x = lado * (1.98 + fila * 0.10) - 0.62;
         const z = -2.55 + fila * 1.28;
         box(v, x, -1.5, z, 1.24, 0.78, 0.62, GRAFITE2); // bancada
         box(v, x - 0.04, -0.78, z - 0.04, 1.32, 0.08, 0.7, MADEIRA2); // tampo
@@ -241,6 +247,195 @@ export function Cena3D({ altura = 460 }: { altura?: number }) {
       return v;
     };
 
+    // ORDEM 118 — elenco: cinco especialistas com silhueta própria nas
+    // estações (procedural honesto, sem fingir GLB/PBR). Só se movem
+    // trabalhando quando há atividade real da especialidade.
+    const personagem = (
+      v: number[],
+      cx: number,
+      cz: number,
+      escala: number,
+      pelo: RGB,
+      focinho: RGB,
+      orelha: "redonda" | "caida" | "longa" | "triangulo" | "pontuda",
+      roupa: RGB,
+      ativo: boolean,
+      t: number,
+      fase: number,
+    ) => {
+      const e = escala;
+      const bob = ativo && !reduzido ? Math.abs(Math.sin(t / 300 + fase)) * 0.07 * e : 0;
+      const y = -1.5 + bob;
+      box(v, cx - 0.3 * e, -1.495, cz - 0.05 * e, 0.6 * e, 0.015, 0.5 * e, [0.05, 0.05, 0.07]);
+      box(v, cx - 0.2 * e, y, cz, 0.16 * e, 0.34 * e, 0.2 * e, roupa);
+      box(v, cx + 0.06 * e, y, cz, 0.16 * e, 0.34 * e, 0.2 * e, roupa);
+      box(v, cx - 0.32 * e, y + 0.32 * e, cz - 0.02 * e, 0.64 * e, 0.58 * e, 0.38 * e, roupa);
+      box(v, cx - 0.32 * e, y + 0.58 * e, cz + 0.37 * e, 0.64 * e, 0.08 * e, 0.03 * e, DETALHE);
+      const hy = y + 0.92 * e;
+      box(v, cx - 0.3 * e, hy, cz - 0.04 * e, 0.6 * e, 0.54 * e, 0.5 * e, pelo);
+      box(v, cx - 0.16 * e, hy + 0.04 * e, cz + 0.42 * e, 0.32 * e, 0.24 * e, 0.22 * e, focinho);
+      box(
+        v,
+        cx - 0.07 * e,
+        hy + 0.2 * e,
+        cz + 0.62 * e,
+        0.14 * e,
+        0.09 * e,
+        0.07 * e,
+        [0.05, 0.05, 0.08],
+      );
+      box(
+        v,
+        cx - 0.2 * e,
+        hy + 0.34 * e,
+        cz + 0.45 * e,
+        0.09 * e,
+        0.12 * e,
+        0.03 * e,
+        [0.04, 0.04, 0.07],
+      );
+      box(
+        v,
+        cx + 0.12 * e,
+        hy + 0.34 * e,
+        cz + 0.45 * e,
+        0.09 * e,
+        0.12 * e,
+        0.03 * e,
+        [0.04, 0.04, 0.07],
+      );
+      if (orelha === "redonda") {
+        box(v, cx - 0.34 * e, hy + 0.48 * e, cz, 0.2 * e, 0.2 * e, 0.12 * e, pelo);
+        box(v, cx + 0.16 * e, hy + 0.48 * e, cz, 0.2 * e, 0.2 * e, 0.12 * e, pelo);
+      } else if (orelha === "caida") {
+        box(v, cx - 0.42 * e, hy + 0.1 * e, cz, 0.16 * e, 0.48 * e, 0.14 * e, [0.35, 0.22, 0.12]);
+        box(v, cx + 0.28 * e, hy + 0.1 * e, cz, 0.16 * e, 0.48 * e, 0.14 * e, [0.35, 0.22, 0.12]);
+      } else if (orelha === "longa") {
+        box(v, cx - 0.22 * e, hy + 0.52 * e, cz, 0.14 * e, 0.62 * e, 0.1 * e, pelo);
+        box(v, cx + 0.1 * e, hy + 0.52 * e, cz, 0.14 * e, 0.62 * e, 0.1 * e, pelo);
+        box(
+          v,
+          cx - 0.18 * e,
+          hy + 0.62 * e,
+          cz + 0.1 * e,
+          0.07 * e,
+          0.42 * e,
+          0.03 * e,
+          [0.95, 0.55, 0.65],
+        );
+        box(
+          v,
+          cx + 0.14 * e,
+          hy + 0.62 * e,
+          cz + 0.1 * e,
+          0.07 * e,
+          0.42 * e,
+          0.03 * e,
+          [0.95, 0.55, 0.65],
+        );
+      } else if (orelha === "triangulo") {
+        box(v, cx - 0.3 * e, hy + 0.52 * e, cz, 0.18 * e, 0.3 * e, 0.1 * e, pelo);
+        box(v, cx + 0.14 * e, hy + 0.52 * e, cz, 0.18 * e, 0.3 * e, 0.1 * e, pelo);
+        box(v, cx + 0.34 * e, y + 0.3 * e, cz - 0.3 * e, 0.12 * e, 0.55 * e, 0.12 * e, pelo);
+      } else {
+        box(v, cx - 0.32 * e, hy + 0.5 * e, cz, 0.2 * e, 0.4 * e, 0.12 * e, pelo);
+        box(v, cx + 0.14 * e, hy + 0.5 * e, cz, 0.2 * e, 0.4 * e, 0.12 * e, pelo);
+        box(
+          v,
+          cx - 0.14 * e,
+          y + 0.24 * e,
+          cz - 0.52 * e,
+          0.3 * e,
+          0.3 * e,
+          0.5 * e,
+          [0.92, 0.45, 0.12],
+        );
+        box(v, cx - 0.1 * e, y + 0.4 * e, cz - 0.88 * e, 0.22 * e, 0.22 * e, 0.34 * e, CREME);
+      }
+      if (ativo)
+        box(
+          v,
+          cx - 0.06 * e,
+          hy + (orelha === "longa" ? 1.28 : 0.92) * e,
+          cz + 0.2 * e,
+          0.12 * e,
+          0.12 * e,
+          0.12 * e,
+          VERDE,
+        );
+    };
+    const equipe = (t: number): number[] => {
+      const v: number[] = [];
+      // Ursinho (Recepção), Cachorrinho (Serviços), Coelhinha (Agenda),
+      // Gatinha (Fila e Encaixe), Raposinha (Smart Tracking). Coordenador = Lobinho.
+      personagem(
+        v,
+        -3.15,
+        -1.55,
+        0.92,
+        [0.48, 0.32, 0.18],
+        CREME,
+        "redonda",
+        [0.16, 0.3, 0.42],
+        !!atividade["Recepção"],
+        t,
+        0,
+      );
+      personagem(
+        v,
+        -3.05,
+        -0.25,
+        0.86,
+        [0.78, 0.58, 0.34],
+        CREME,
+        "caida",
+        [0.12, 0.38, 0.3],
+        !!atividade["Serviços"],
+        t,
+        1.4,
+      );
+      personagem(
+        v,
+        -3.15,
+        1.05,
+        0.84,
+        [0.94, 0.88, 0.9],
+        [1, 1, 1],
+        "longa",
+        [0.55, 0.3, 0.55],
+        !!atividade["Agenda"],
+        t,
+        2.8,
+      );
+      personagem(
+        v,
+        3.15,
+        -1.55,
+        0.84,
+        [0.72, 0.72, 0.78],
+        CREME,
+        "triangulo",
+        [0.45, 0.16, 0.3],
+        !!atividade["Fila e Encaixe"],
+        t,
+        4.2,
+      );
+      personagem(
+        v,
+        3.1,
+        -0.2,
+        0.88,
+        [0.92, 0.45, 0.12],
+        CREME,
+        "pontuda",
+        [0.1, 0.34, 0.44],
+        !!atividade["Smart Tracking"],
+        t,
+        5.6,
+      );
+      return v;
+    };
+
     const estatica = cenaEstatica();
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -282,12 +477,12 @@ export function Cena3D({ altura = 460 }: { altura?: number }) {
       gl.clearColor(0.025, 0.03, 0.05, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      const verts = new Float32Array([...estatica, ...protagonista(t)]);
+      const verts = new Float32Array([...estatica, ...equipe(t), ...protagonista(t)]);
       gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
 
       const a = reduzido ? 0.12 : Math.sin(t / 4200) * 0.3;
       const elev = reduzido ? 0.16 : 0.16 + Math.sin(t / 5600) * 0.05;
-      const f = 1 / Math.tan(0.52);
+      const f = 1 / Math.tan(0.60);
       const asp = w / h;
       const near = 0.1,
         far = 30;
@@ -354,7 +549,7 @@ export function Cena3D({ altura = 460 }: { altura?: number }) {
       vivo = false;
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [JSON.stringify(atividade)]);
 
   if (semWebgl) {
     return (
