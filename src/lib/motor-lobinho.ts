@@ -1,0 +1,288 @@
+// ORDEM 119 — motor de execução do Lobinho.
+// Consulta executa na hora. Comando operacional explícito do profissional
+// É a autorização (sem confirmação repetitiva) e executa pelas ações reais
+// existentes do store, verificando o retorno. Ambiguidade não executa.
+// Idempotência: mesma chave (comando+alvo) repetida em janela curta devolve
+// o resultado anterior sem repetir a operação.
+
+export type EstadoOperacao =
+  | "consulta"
+  | "preparada"
+  | "executada"
+  | "aguardando-autorizacao"
+  | "falhou"
+  | "conflito"
+  | "duplicada";
+
+export interface Operacao {
+  id: string;
+  comando: string;
+  especialidade: string;
+  estado: EstadoOperacao;
+  resposta: string;
+  em: number;
+}
+
+export interface AcoesMotor {
+  confirmarAgenda: (id: string) => Promise<boolean>;
+  aceitarEncaixe: (id: string) => Promise<boolean>;
+  concluirEChamar: () => Promise<void>;
+  iniciarAtendimento: () => Promise<void>;
+  definirStatus: (s: "available" | "busy" | "break" | "closed") => Promise<void>;
+}
+
+export interface EstadoMotor {
+  statusRotulo: string;
+  expediente: string;
+  servicos: { nome: string; preco: string; tempoMin: number }[];
+  solicitacoesAgenda: { id: string; nome: string; horario: string }[];
+  encaixes: { id: string; nome: string }[];
+  fila: { id: string; nome: string }[];
+  presenciais: number;
+  agendaHojeConfirmados: number;
+  proximoHorario: string | null;
+  configurados: number;
+  totalItens: number;
+  atendimentoAtivo: boolean;
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+let sequencia = 0;
+const recentes = new Map<string, { em: number; op: Operacao }>();
+
+export function limparIdempotencia() {
+  recentes.clear();
+}
+
+export async function executarComando(
+  texto: string,
+  ctx: EstadoMotor,
+  acoes: AcoesMotor,
+  agora = Date.now(),
+): Promise<Operacao> {
+  const t = norm(texto).trim();
+  const tem = (...p: string[]) => p.some((x) => t.includes(x));
+  const id = `op-${agora.toString(36)}-${++sequencia}`;
+  const base = { id, comando: texto, em: agora };
+
+  const duplicada = (chave: string): Operacao | null => {
+    const anterior = recentes.get(chave);
+    if (anterior && agora - anterior.em < 5000) {
+      return {
+        ...anterior.op,
+        id,
+        estado: "duplicada",
+        resposta: `Comando repetido — operação anterior mantida sem duplicar: ${anterior.op.resposta}`,
+      };
+    }
+    return null;
+  };
+  const registrar = (chave: string, op: Operacao) => {
+    recentes.set(chave, { em: agora, op });
+    return op;
+  };
+
+  // --- Execuções operacionais (comando explícito = autorização) ---
+  if (
+    tem(
+      "confirma essa solicitacao",
+      "confirma a solicitacao",
+      "aceita essa solicitacao",
+      "aceita o encaixe",
+      "organiza um encaixe",
+      "organiza o encaixe",
+    )
+  ) {
+    const total = ctx.solicitacoesAgenda.length + ctx.encaixes.length;
+    if (total === 0)
+      return {
+        ...base,
+        especialidade: "Recepção",
+        estado: "falhou",
+        resposta: "Não há solicitação aguardando confirmação agora.",
+      };
+    if (total > 1 && !tem("encaixe"))
+      return {
+        ...base,
+        especialidade: "Recepção",
+        estado: "conflito",
+        resposta: `Há ${total} solicitações aguardando (${[...ctx.solicitacoesAgenda.map((s) => s.nome), ...ctx.encaixes.map((e) => e.nome)].join(", ")}). Diga qual confirmar para eu não decidir por você.`,
+      };
+    const alvoAgenda = tem("encaixe") ? null : ctx.solicitacoesAgenda[0];
+    const alvoEncaixe = tem("encaixe")
+      ? ctx.encaixes[0]
+      : ctx.encaixes[0] && !alvoAgenda
+        ? ctx.encaixes[0]
+        : null;
+    const chave = `confirmar:${alvoAgenda?.id ?? alvoEncaixe?.id}`;
+    const dup = duplicada(chave);
+    if (dup) return dup;
+    const ok = alvoAgenda
+      ? await acoes.confirmarAgenda(alvoAgenda.id)
+      : alvoEncaixe
+        ? await acoes.aceitarEncaixe(alvoEncaixe.id)
+        : false;
+    const nome = alvoAgenda?.nome ?? alvoEncaixe?.nome ?? "";
+    return registrar(chave, {
+      ...base,
+      especialidade: alvoEncaixe ? "Fila e Encaixe" : "Recepção",
+      estado: ok ? "executada" : "falhou",
+      resposta: ok
+        ? `Solicitação de ${nome} confirmada e persistida. O cliente já vê o novo estado no acompanhamento.`
+        : `Não consegui confirmar ${nome}: conflito ou falha de persistência. Nada foi alterado.`,
+    });
+  }
+
+  if (tem("terminei", "conclui esse", "finalizei")) {
+    if (!ctx.atendimentoAtivo)
+      return {
+        ...base,
+        especialidade: "Coordenador",
+        estado: "falhou",
+        resposta: "Não há atendimento ativo para encerrar. Nada foi alterado.",
+      };
+    const chave = `concluir:${ctx.fila[0]?.id ?? "sem-fila"}`;
+    const dup = duplicada(chave);
+    if (dup) return dup;
+    const proximo = ctx.fila[1] ?? null;
+    await acoes.concluirEChamar();
+    return registrar(chave, {
+      ...base,
+      especialidade: "Coordenador",
+      estado: "executada",
+      resposta: proximo
+        ? `Atendimento concluído e registrado. Próximo da fila: ${proximo.nome} — acompanhamento atualizado.`
+        : "Atendimento concluído e registrado. Fila vazia agora.",
+    });
+  }
+
+  if (tem("chama o proximo", "chamar o proximo", "proximo cliente")) {
+    if (ctx.fila.length === 0)
+      return {
+        ...base,
+        especialidade: "Fila e Encaixe",
+        estado: "falhou",
+        resposta: "Fila vazia — ninguém para chamar.",
+      };
+    const chave = `chamar:${ctx.fila[0].id}`;
+    const dup = duplicada(chave);
+    if (dup) return dup;
+    await acoes.iniciarAtendimento();
+    return registrar(chave, {
+      ...base,
+      especialidade: "Fila e Encaixe",
+      estado: "executada",
+      resposta: `${ctx.fila[0].nome} chamado(a) — é a vez dele(a). Acompanhamento atualizado.`,
+    });
+  }
+
+  if (
+    tem(
+      "disponibilidade",
+      "fica disponivel",
+      "entra em pausa",
+      "encerra o dia",
+      "fecha agora",
+      "abre agora",
+    )
+  ) {
+    const alvo = tem("pausa")
+      ? "break"
+      : tem("encerra", "fecha")
+        ? "closed"
+        : tem("atendendo")
+          ? "busy"
+          : "available";
+    const rotulo = {
+      available: "Disponível agora",
+      busy: "Em atendimento",
+      break: "Em pausa",
+      closed: "Encerrado",
+    }[alvo];
+    const chave = `status:${alvo}`;
+    const dup = duplicada(chave);
+    if (dup) return dup;
+    await acoes.definirStatus(alvo);
+    return registrar(chave, {
+      ...base,
+      especialidade: "Coordenador",
+      estado: "executada",
+      resposta: `Disponibilidade atualizada para: ${rotulo}. Vitrine e acompanhamento refletem o mesmo estado.`,
+    });
+  }
+
+  // --- Consultas (executam leitura real) ---
+  if (tem("solicitac", "chegaram", "aguardando")) {
+    const nomes = [
+      ...ctx.solicitacoesAgenda.map((s) => `${s.nome} (${s.horario})`),
+      ...ctx.encaixes.map((e) => `${e.nome} (encaixe)`),
+    ];
+    return {
+      ...base,
+      especialidade: "Recepção",
+      estado: "consulta",
+      resposta: nomes.length
+        ? `Aguardando sua decisão: ${nomes.join(", ")}.`
+        : "Nenhuma solicitação aguardando decisão agora.",
+    };
+  }
+  if (tem("servico", "preco", "catalogo", "quanto custa", "corte")) {
+    return {
+      ...base,
+      especialidade: "Serviços",
+      estado: "consulta",
+      resposta: ctx.servicos.length
+        ? ctx.servicos.map((s) => `${s.nome} · R$ ${s.preco} · ${s.tempoMin} min`).join(" · ")
+        : "Nenhum serviço completo salvo ainda.",
+    };
+  }
+  if (tem("agenda", "horario", "compromisso")) {
+    return {
+      ...base,
+      especialidade: "Agenda",
+      estado: "consulta",
+      resposta:
+        ctx.agendaHojeConfirmados > 0
+          ? `Hoje: ${ctx.agendaHojeConfirmados} confirmado(s)${ctx.proximoHorario ? `, próximo às ${ctx.proximoHorario}` : ""}.`
+          : "Nenhum atendimento confirmado na agenda de hoje.",
+    };
+  }
+  if (tem("fila", "encaixe", "quem esta", "clientes aguardando")) {
+    return {
+      ...base,
+      especialidade: "Fila e Encaixe",
+      estado: "consulta",
+      resposta: ctx.fila.length
+        ? `Fila: ${ctx.fila.map((f, i) => `${i + 1}. ${f.nome}`).join(" · ")} · presenciais ${ctx.presenciais}.`
+        : `Fila virtual vazia · presenciais ${ctx.presenciais} · encaixes aguardando ${ctx.encaixes.length}.`,
+    };
+  }
+  if (tem("acompanh", "tracking", "rastre")) {
+    return {
+      ...base,
+      especialidade: "Smart Tracking",
+      estado: "consulta",
+      resposta: `Estado real: ${ctx.statusRotulo} · fila ${ctx.fila.length + ctx.presenciais}. Distância/rota só com localização voluntária do cliente.`,
+    };
+  }
+  if (tem("operacao", "como esta", "resumo")) {
+    return {
+      ...base,
+      especialidade: "Coordenador",
+      estado: "consulta",
+      resposta: `${ctx.statusRotulo} · expediente ${ctx.expediente} · solicitações ${ctx.solicitacoesAgenda.length + ctx.encaixes.length} · fila ${ctx.fila.length + ctx.presenciais} · agenda hoje ${ctx.agendaHojeConfirmados} · espaço ${ctx.configurados}/${ctx.totalItens}.`,
+    };
+  }
+  return {
+    ...base,
+    especialidade: "Coordenador",
+    estado: "preparada",
+    resposta:
+      "Posso consultar solicitações, serviços, agenda e fila — e executar: confirmar solicitação, organizar encaixe, chamar o próximo, concluir atendimento e atualizar disponibilidade.",
+  };
+}

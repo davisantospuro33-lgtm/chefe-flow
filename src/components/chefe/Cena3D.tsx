@@ -173,13 +173,24 @@ export function Cena3D({
       for (let i = 0; i < 6; i++) {
         const lado = i < 3 ? -1 : 1;
         const fila = i % 3;
-        const x = lado * (1.98 + fila * 0.10) - 0.62;
+        const x = lado * (1.98 + fila * 0.1) - 0.62;
         const z = -2.55 + fila * 1.28;
         box(v, x, -1.5, z, 1.24, 0.78, 0.62, GRAFITE2); // bancada
         box(v, x - 0.04, -0.78, z - 0.04, 1.32, 0.08, 0.7, MADEIRA2); // tampo
         box(v, x + 0.14, -0.7, z + 0.08, 0.96, 0.66, 0.07, [0.05, 0.06, 0.08]); // moldura tela
         box(v, x + 0.2, -0.64, z + 0.16, 0.84, 0.54, 0.03, coresTela[i]); // tela acesa
         box(v, x + 0.52, -0.86, z + 0.3, 0.2, 0.16, 0.1, GRAFITE); // suporte
+        for (let b = 0; b < 3; b++)
+          box(
+            v,
+            x + 0.28 + b * 0.26,
+            -0.58,
+            z + 0.2,
+            0.16,
+            0.1 + b * 0.09,
+            0.02,
+            [0.04, 0.06, 0.08],
+          );
         box(v, x + 1.02, -0.66, z + 0.55, 0.12, 0.12, 0.12, VERDE); // status
         // sombra projetada da bancada
         box(v, x - 0.08, -1.495, z + 0.55, 1.4, 0.012, 0.5, [0.16, 0.1, 0.06]);
@@ -241,6 +252,11 @@ export function Cena3D({
       box(v, 0.17, hy + 0.46, 0.68, 0.13, 0.17, 0.04, [0.04, 0.04, 0.07]);
       box(v, -0.26, hy + 0.56, 0.71, 0.05, 0.05, 0.02, [1, 1, 1]);
       box(v, 0.21, hy + 0.56, 0.71, 0.05, 0.05, 0.02, [1, 1, 1]);
+      box(v, -0.32, hy + 0.66, 0.68, 0.17, 0.05, 0.03, PELO_ESCURO);
+      box(v, 0.15, hy + 0.66, 0.68, 0.17, 0.05, 0.03, PELO_ESCURO);
+      box(v, -0.4, hy + 0.22, 0.66, 0.14, 0.09, 0.03, [0.96, 0.62, 0.58]);
+      box(v, 0.26, hy + 0.22, 0.66, 0.14, 0.09, 0.03, [0.96, 0.62, 0.58]);
+      box(v, -0.09, y + 0.98, 0.58, 0.18, 0.18, 0.04, DETALHE);
       // bochechas
       box(v, -0.44, hy + 0.02, 0.3, 0.16, 0.3, 0.34, CREME);
       box(v, 0.28, hy + 0.02, 0.3, 0.16, 0.3, 0.34, CREME);
@@ -482,7 +498,7 @@ export function Cena3D({
 
       const a = reduzido ? 0.12 : Math.sin(t / 4200) * 0.3;
       const elev = reduzido ? 0.16 : 0.16 + Math.sin(t / 5600) * 0.05;
-      const f = 1 / Math.tan(0.60);
+      const f = 1 / Math.tan(0.6);
       const asp = w / h;
       const near = 0.1,
         far = 30;

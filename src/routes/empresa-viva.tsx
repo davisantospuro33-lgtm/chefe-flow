@@ -6,7 +6,7 @@ import { useChefeStore } from "@/lib/chefe-store";
 import { statusEfetivo } from "@/lib/status-expediente";
 import { servicoCompleto } from "@/lib/servicos-validacao";
 import { avaliarItensRecepcao } from "@/lib/recepcao-itens";
-import { interpretarComando, type ResultadoComando } from "@/lib/comandos-lobinho";
+import { executarComando, type Operacao } from "@/lib/motor-lobinho";
 
 export const Route = createFileRoute("/empresa-viva")({ component: EmpresaViva });
 
@@ -31,7 +31,15 @@ function EmpresaViva() {
   const [estacao, setEstacao] = useState<Estacao>("Recepção");
   const [chatAberto, setChatAberto] = useState(false);
   const [comando, setComando] = useState("");
-  const [resultado, setResultado] = useState<ResultadoComando | null>(null);
+  const [resultado, setResultado] = useState<Operacao | null>(null);
+  const [historico, setHistorico] = useState<Operacao[]>([]);
+  const [falarResposta, setFalarResposta] = useState(false);
+  const stage = useChefeStore((s) => s.stage);
+  const confirmAgenda = useChefeStore((s) => s.confirmAgenda);
+  const aceitarPendente = useChefeStore((s) => s.aceitarPendente);
+  const completeAndNext = useChefeStore((s) => s.completeAndNext);
+  const startCut = useChefeStore((s) => s.startCut);
+  const setStatusStore = useChefeStore((s) => s.setStatus);
   const [ouvindo, setOuvindo] = useState(false);
   const profile = useChefeStore((s) => s.profile);
   const bruto = useChefeStore((s) => s.status);
@@ -82,22 +90,62 @@ function EmpresaViva() {
     "Smart Tracking": status === "busy" || queue.length > 0,
     Coordenador: pendentes.length > 0,
   };
-  const executar = (texto: string) => {
+  const executar = async (texto: string) => {
     if (!texto.trim()) return;
-    setResultado(
-      interpretarComando(texto, {
+    const futuras = agenda
+      .filter((a) => a.status === "confirmado" && a.scheduledAt >= Date.now())
+      .sort((a, b) => a.scheduledAt - b.scheduledAt);
+    const op = await executarComando(
+      texto,
+      {
         statusRotulo: ROTULO_STATUS[status],
         expediente: `${profile.serviceOpenHour}h–${profile.serviceCloseHour}h`,
         servicos: servicosCompletos,
-        pendentes: pendentes.length,
-        filaVirtual: queue.length,
+        solicitacoesAgenda: agenda
+          .filter((a) => a.status === "pendente")
+          .map((a) => ({
+            id: a.id,
+            nome: a.name,
+            horario: new Date(a.scheduledAt).toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          })),
+        encaixes: pendentes.map((p) => ({ id: p.id, nome: p.name })),
+        fila: [...queue]
+          .sort((a, b) => a.position - b.position)
+          .map((q) => ({ id: q.id, nome: q.name })),
         presenciais: presencialCount,
         agendaHojeConfirmados: confirmadosHoje,
-        proximoHorario: null,
+        proximoHorario: futuras[0]
+          ? new Date(futuras[0].scheduledAt).toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : null,
         configurados,
         totalItens: itens.length,
-      }),
+        atendimentoAtivo: stage > 0 || status === "busy",
+      },
+      {
+        confirmarAgenda: confirmAgenda,
+        aceitarEncaixe: aceitarPendente,
+        concluirEChamar: completeAndNext,
+        iniciarAtendimento: async () => {
+          await startCut();
+          await setStatusStore("busy");
+        },
+        definirStatus: setStatusStore,
+      },
     );
+    setResultado(op);
+    setHistorico((h) => [op, ...h].slice(0, 8));
+    if (falarResposta && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const fala = new SpeechSynthesisUtterance(op.resposta);
+      fala.lang = "pt-BR";
+      window.speechSynthesis.speak(fala);
+    }
   };
   const ouvir = () => {
     type Reconhecimento = {
@@ -116,9 +164,12 @@ function EmpresaViva() {
     const Rec = w.webkitSpeechRecognition ?? w.SpeechRecognition;
     if (!Rec) {
       setResultado({
+        id: "voz-indisponivel",
+        comando: "",
         especialidade: "Coordenador",
-        executado: false,
+        estado: "falhou",
         resposta: "Voz não disponível neste navegador. Digite o comando.",
+        em: Date.now(),
       });
       return;
     }
@@ -128,7 +179,7 @@ function EmpresaViva() {
     rec.onresult = (e) => {
       const texto = e.results?.[0]?.[0]?.transcript ?? "";
       setComando(texto);
-      executar(texto);
+      void executar(texto);
     };
     rec.onend = () => setOuvindo(false);
     rec.onerror = () => setOuvindo(false);
@@ -202,7 +253,7 @@ function EmpresaViva() {
             <input
               value={comando}
               onChange={(e) => setComando(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && executar(comando)}
+              onKeyDown={(e) => e.key === "Enter" && void executar(comando)}
               placeholder="Ex.: quais solicitações chegaram?"
               aria-label="Comando para o Lobinho"
               className="min-w-0 flex-1 rounded-full bg-white/[0.07] px-4 py-3 text-sm text-white ring-1 ring-white/15 outline-none placeholder:text-zinc-500"
@@ -217,7 +268,7 @@ function EmpresaViva() {
             </button>
             <button
               type="button"
-              onClick={() => executar(comando)}
+              onClick={() => void executar(comando)}
               className="shrink-0 rounded-full bg-white px-4 py-3 text-sm font-black text-black"
             >
               Enviar
@@ -229,14 +280,37 @@ function EmpresaViva() {
               className="mt-3 rounded-3xl bg-white/[0.05] p-4 ring-1 ring-white/10"
             >
               <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                {resultado.especialidade} ·{" "}
-                {resultado.executado
-                  ? "executado sobre dados reais"
-                  : resultado.precisaAutorizacao
-                    ? "aguardando sua autorização"
-                    : "orientação"}
+                {resultado.especialidade} · {resultado.estado} · {resultado.id}
               </p>
               <p className="mt-1 text-sm leading-relaxed text-zinc-100">{resultado.resposta}</p>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setFalarResposta((v) => !v)}
+            aria-pressed={falarResposta}
+            className="mt-3 rounded-full bg-white/[0.07] px-4 py-2 text-[11px] font-black ring-1 ring-white/15"
+          >
+            Resposta falada: {falarResposta ? "ligada" : "desligada"}
+          </button>
+          {historico.length > 0 && (
+            <div className="mt-4">
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                Histórico de operações
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {historico.map((op) => (
+                  <li
+                    key={op.id}
+                    className="rounded-2xl bg-white/[0.04] px-3 py-2 text-[11px] text-zinc-300 ring-1 ring-white/[0.07]"
+                  >
+                    <span className="font-black text-zinc-100">
+                      {op.especialidade} · {op.estado}
+                    </span>{" "}
+                    — {op.comando}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           <p className="mt-3 text-center text-[11px] text-zinc-500">
