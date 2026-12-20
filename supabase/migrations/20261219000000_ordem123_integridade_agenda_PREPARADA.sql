@@ -1,3 +1,4 @@
+-- SUPERSEDIDA pela ORDEM 124: supabase/preparadas/ordem124_integridade_agenda.sql
 -- ORDEM 123: PREPARADA, NAO APLICADA. Aplicar somente em ambiente isolado,
 -- com backup confirmado e autorizacao especifica do fundador.
 -- Objetivo: duas solicitacoes incompativeis simultaneas nao ocupam o mesmo

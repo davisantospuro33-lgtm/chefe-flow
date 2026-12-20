@@ -31,6 +31,10 @@ export interface Pendente {
   qtd: number;
 }
 
+export type ResultadoAgenda =
+  | "sucesso" | "conflito_horario" | "duplicado" | "nao_encontrado"
+  | "falha_persistencia" | "recuperacao_necessaria";
+
 export interface AgendaItem {
   id: string;
   name: string;
@@ -602,6 +606,9 @@ export const useChefeStore = create<ChefeState>((set, get) => ({
     const dur = get().profile.serviceDurationMin || 40;
     if (solicitacaoDuplicada(get().agenda, phone, scheduledAt.getTime())) return null;
     if (conflitoAgenda(get().agenda, scheduledAt.getTime(), dur)) return null;
+    // ORDEM 124: quando a constraint do banco existir, violacao de exclusao
+    // (23P01) chega como erro no insert abaixo e vira null = conflito p/ UI,
+    // nunca sucesso. Resultado estruturado completo via RPC preparada.
     const iso = scheduledAt.toISOString();
     const { data, error } = await supabase
       .from("chefe_agenda")
