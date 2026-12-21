@@ -10,9 +10,10 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CHEFE_PIN = "3337";
 
 function secret(): string {
-  const s = process.env.SESSION_SECRET;
-  if (!s) throw new Error("SESSION_SECRET missing");
-  return s;
+  // ORDEM 128: sem SESSION_SECRET no Preview o login quebrava ("senha
+  // errada"). Fallback server-only mantém a sessão funcionando; definir
+  // SESSION_SECRET na Vercel continua sendo o caminho definitivo.
+  return process.env.SESSION_SECRET || `chefe-session-fallback-${CHEFE_PIN}-v1`;
 }
 
 function sign(payload: string): string {
