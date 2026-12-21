@@ -19,6 +19,7 @@ import { Reviews } from '@/components/chefe/Reviews'
 import { useChefeStore } from '@/lib/chefe-store'
 import { PostsReelsCarousel } from '@/components/chefe/PostsReelsCarousel'
 import { TelaPerfilFeed } from '@/components/chefe/TelaPerfilFeed';
+import { JornadaCliente } from '@/components/chefe/JornadaCliente';
 import { ClientAuthGate } from '@/components/chefe/ClientAuthGate'
 export const Route = createFileRoute('/')({
   component: IndexGated,
@@ -58,7 +59,7 @@ function Index() {
       {/* 👨‍✈️ TELA 2 — CO-PILOTO (STATUS, FILA, AGENDA, MAPA) */}
       {tab === 'copiloto' && (
         <>
-      <ChefeHeader onOpenChat={() => setChatOpen(true)} />
+      <JornadaCliente etapa="atendimento" />
       <div className="relative z-10 mt-4 px-4">
         <WorkspaceBanner />
       </div>
@@ -84,7 +85,7 @@ function Index() {
       {/* 📍 TELA 3 — MAPA & RASTREAMENTO */}
       {tab === 'mapa' && (
         <>
-          <ChefeHeader onOpenChat={() => setChatOpen(true)} />
+          <JornadaCliente etapa="acompanhar" />
 
           <div className="relative z-10 mt-4 px-4">
             <AIAlertBox />
