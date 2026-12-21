@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { Lock, Delete } from "lucide-react";
 import { chefeLogin, chefeCheckSession } from "@/lib/chefe-auth.functions";
 
-const CHEFE_PANEL_PIN = "3337";
 
 interface Props {
   children: ReactNode;
@@ -26,13 +25,9 @@ export function PinLock({ children }: Props) {
   useEffect(() => {
     if (pin.length !== 4 || checking) return;
 
-    if (pin === CHEFE_PANEL_PIN) {
-      setUnlocked(true);
-      setError(false);
-      chefeLogin({ data: { pin: CHEFE_PANEL_PIN } }).catch(() => undefined);
-      return;
-    }
-
+    // ORDEM 128: sem atalho local. Só desbloqueia após o servidor validar
+    // o PIN e estabelecer a sessão (cookie) — é isso que faz o painel
+    // continuar aberto ao navegar e voltar, sem pedir PIN de novo.
     setChecking(true);
     chefeLogin({ data: { pin } })
       .then((res) => {
