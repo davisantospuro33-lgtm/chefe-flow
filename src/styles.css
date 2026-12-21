@@ -370,3 +370,37 @@ button:active { transform: scale(.97); }
 @keyframes ceoFlutua { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 .ceo-flutua { animation: ceoFlutua 3.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ceo-flutua { animation: none; } }
+
+/* ORDEM 129 — PRECISION EXPERIENCE: identidade CEO CHEFE.
+   Grafite profundo, preto mineral, titânio, branco frio, azul elétrico.
+   Sem dourado, sem gradiente gratuito, sem cara de dashboard genérico. */
+:root {
+  --ceo-grafite: oklch(0.16 0.012 250);
+  --ceo-mineral: oklch(0.11 0.008 250);
+  --ceo-titanio: oklch(0.62 0.02 250);
+  --ceo-branco: oklch(0.96 0.005 240);
+  --ceo-azul: oklch(0.62 0.19 255);
+  --ceo-ciano: oklch(0.78 0.13 215);
+  --background: var(--ceo-mineral);
+  --foreground: var(--ceo-branco);
+  --primary: var(--ceo-azul);
+  --ring: var(--ceo-azul);
+}
+body {
+  background:
+    radial-gradient(120% 60% at 50% -10%, oklch(0.62 0.19 255 / 0.14), transparent 60%),
+    linear-gradient(180deg, var(--ceo-grafite), var(--ceo-mineral) 40%);
+  color: var(--ceo-branco);
+  letter-spacing: -0.01em;
+}
+h1, h2, h3 { letter-spacing: -0.03em; font-weight: 800; }
+/* Superfícies: profundidade por borda de luz, não por cartão repetido */
+[class*="rounded-3xl"], [class*="rounded-2xl"] {
+  border: 1px solid oklch(1 0 0 / 0.07);
+  box-shadow: 0 18px 40px oklch(0 0 0 / 0.35), inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+button { transition: transform .15s ease, filter .15s ease; }
+button:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
