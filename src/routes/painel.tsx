@@ -11,6 +11,7 @@ import { AgentesEspecializados } from "@/components/chefe/AgentesEspecializados"
 import { RecepcaoProfissional } from "@/components/chefe/RecepcaoProfissional";
 import { CentralEmpresaViva } from "@/components/chefe/CentralEmpresaViva";
 import { GestaoPrecision } from "@/components/chefe/GestaoPrecision";
+import { CaixaEntrada } from "@/components/chefe/CaixaEntrada";
 import { CEOChefeChat } from "@/components/chefe/CEOChefeChat";
 import { Component, type ReactNode } from "react";
 class BlocoSeguro extends Component<{ nome: string; children: ReactNode }, { erro: string }> {
@@ -118,6 +119,7 @@ function Painel() {
         }}
       />
 
+      <CaixaEntrada />
       <GestaoPrecision />
 
       <div className="mb-4 flex items-center gap-2">
