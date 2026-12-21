@@ -63,6 +63,7 @@ export function CaixaEntrada() {
               {c.estado === "aguardando-decisao" && (
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => decidir(c.id, "autorizado")} className="flex-1 rounded-xl bg-blue-600 py-2.5 text-sm font-black text-white">Autorizar link</button>
+                  <button type="button" onClick={() => decidir(c.id, "aguardando-decisao")} className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm font-black text-zinc-200">Aguardar</button>
                   <button type="button" onClick={() => decidir(c.id, "nao-autorizado")} className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm font-black text-zinc-200">Não autorizar</button>
                 </div>
               )}

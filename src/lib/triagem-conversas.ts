@@ -14,6 +14,7 @@ export interface Triagem {
   intencao: "corte" | "vaga" | "preco" | "espera" | "outro";
   pessoas: number;
   duracaoTotalMin: number;
+  totalReais: number;
   interesse: boolean;
   resumo: string;
 }
@@ -22,11 +23,12 @@ const NUMEROS: Record<string, number> = {
   um: 1, uma: 1, dois: 2, duas: 2, tres: 3, três: 3, quatro: 4, cinco: 5,
 };
 
-export function triarMensagem(texto: string, duracaoServicoMin = 40): Triagem {
+export function triarMensagem(texto: string, duracaoServicoMin = 40, precoServico = 25): Triagem {
   const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   let pessoas = 1;
-  const m = t.match(/somos (\w+)|(\d+) pessoas/);
+  const m = t.match(/(?:somos|vamos em) (\w+)|(\d+) pessoas/);
   if (m) pessoas = NUMEROS[m[1]] ?? Number(m[2]) ?? 1;
+  else if (/meus dois filhos|duas criancas|dois filhos/.test(t)) pessoas = 3;
   else if (/com meu filho|com minha filha|com meu pai|com minha mae|eu e /.test(t)) pessoas = 2;
 
   const intencao: Triagem["intencao"] =
@@ -40,6 +42,7 @@ export function triarMensagem(texto: string, duracaoServicoMin = 40): Triagem {
     intencao,
     pessoas,
     duracaoTotalMin: pessoas * duracaoServicoMin,
+    totalReais: pessoas * precoServico,
     interesse,
     resumo: interesse
       ? `${pessoas} pessoa(s) · ${pessoas * duracaoServicoMin} min de capacidade · intenção: ${intencao}`

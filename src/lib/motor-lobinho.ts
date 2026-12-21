@@ -177,6 +177,25 @@ async function executarInterno(
     });
   }
 
+  if (tem("segura novas entradas", "pausa a fila", "movimento intenso")) {
+    await acoes.definirStatus("break");
+    return { ...base, especialidade: "Fila e Encaixe", estado: "executada",
+      resposta: "Novas entradas virtuais pausadas. Sequência e confirmados preservados." };
+  }
+  if (tem("retomar as entradas", "libera a fila", "pode retomar")) {
+    await acoes.definirStatus("available");
+    return { ...base, especialidade: "Fila e Encaixe", estado: "executada",
+      resposta: "Entradas retomadas — capacidade recalculada pela fila atual." };
+  }
+  if (tem("atrasados em", "atrasado em")) {
+    const min = Number(t.match(/(\d+)\s*min/)?.[1] ?? 0);
+    return { ...base, especialidade: "Smart Tracking", estado: "preparada",
+      resposta: min > 0 ? `Atraso de ${min} min registrado para recálculo das previsões.` : "Quantos minutos de atraso, chefe?" };
+  }
+  if (tem("quantas vagas", "vagas ainda")) {
+    return { ...base, especialidade: "Agenda", estado: "consulta",
+      resposta: `Fila com ${ctx.fila.length} pessoa(s), ${ctx.solicitacoesAgenda.length + ctx.encaixes.length} solicitação(ões) pendente(s). Vaga só é garantida após confirmação.` };
+  }
   if (tem("avise o cliente", "avisa o cliente", "estou atrasado", "to atrasado")) {
     return {
       ...base,
