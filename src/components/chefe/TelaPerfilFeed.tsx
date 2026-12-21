@@ -43,7 +43,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
   const statusBruto = useChefeStore((st) => st.status);
   const status = statusEfetivo(statusBruto, new Date(), profile.serviceOpenHour, profile.serviceCloseHour, profile.serviceDays, profile.origemSalva.expediente);
   const rotuloStatus = { available: 'Disponível agora', busy: 'Em atendimento', break: 'Em pausa', closed: 'Encerrado no momento' }[status];
-  const corStatus = { available: 'bg-emerald-400', busy: 'bg-amber-400', break: 'bg-yellow-300', closed: 'bg-zinc-500' }[status];
+  const corStatus = { available: 'bg-emerald-400', busy: 'bg-cyan-400', break: 'bg-cyan-300', closed: 'bg-zinc-500' }[status];
   const servicoDestaque = servicos[0];
   const mascote = profile.mascote || 'lobinho';
   const redes = profile.contasVinculadas ?? {};
@@ -65,7 +65,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
         <div className="relative px-5 pb-6 pt-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[.28em] text-amber-200/90">CEO CHEFE · Empresa viva</p>
+              <p className="text-[10px] font-black uppercase tracking-[.28em] text-cyan-200/90">CEO CHEFE · Empresa viva</p>
               <h2 className="mt-2 text-[42px] font-black leading-[.92] tracking-tight drop-shadow">{profile.brandName || profile.headline}</h2>
               <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-white/90">
                 {profile.username}
@@ -111,7 +111,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
                 <p className="mt-1 text-2xl font-black leading-none">{servicoDestaque.nome}</p>
                 <p className="mt-1 text-xs text-white/70">{servicoDestaque.tempoMin} min de atendimento</p>
               </div>
-              <p className="text-3xl font-black leading-none text-amber-200">R$ {servicoDestaque.preco}</p>
+              <p className="text-3xl font-black leading-none text-cyan-200">R$ {servicoDestaque.preco}</p>
             </div>
           ) : (
             <p className="mt-4 border-t border-white/15 pt-4 text-sm text-white/70">Serviços em cadastro — em breve aqui com preço e duração.</p>
@@ -163,7 +163,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
       {aba === "bemvindo" && (
         <section className="px-5 py-5">
           <p className="text-[10px] font-black uppercase tracking-[.28em] text-muted-foreground">Bem-vindo ao universo</p>
-          <h3 className="mt-2 text-3xl font-black leading-tight">{profile.brandName || 'CHEFE'}<span className="text-amber-400">.</span></h3>
+          <h3 className="mt-2 text-3xl font-black leading-tight">{profile.brandName || 'CHEFE'}<span className="text-cyan-400">.</span></h3>
           <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
             {profile.apresentacao || profile.bio || 'Atendimento organizado, transparente e inteligente: status, fila e agenda em tempo real, sem precisar perguntar nada.'}
           </p>
@@ -173,7 +173,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
               ['Assistente presente', `O ${mascote} recebe você, apresenta serviços e acompanha seu atendimento.`],
               ['Sem espera cega', 'Você sabe sua posição, a previsão e a hora de sair de casa.'],
             ].map(([titulo, texto]) => (
-              <div key={titulo} className="flex gap-3 border-l-2 border-amber-400/70 pl-3">
+              <div key={titulo} className="flex gap-3 border-l-2 border-cyan-400/70 pl-3">
                 <div>
                   <p className="text-sm font-black">{titulo}</p>
                   <p className="text-xs leading-relaxed text-muted-foreground">{texto}</p>
@@ -188,7 +188,7 @@ export const TelaPerfilFeed: React.FC<TelaPerfilFeedProps> = ({ mediaSlot, onOpe
         <section className="mt-2 space-y-3 p-4">
           <div className="glass-strong flex items-center justify-between rounded-2xl border border-border px-5 py-3 shadow-xl">
             <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              <Clock size={14} className="text-amber-500" /> {dias}
+              <Clock size={14} className="text-cyan-500" /> {dias}
             </span>
             <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-500">
               {horario}

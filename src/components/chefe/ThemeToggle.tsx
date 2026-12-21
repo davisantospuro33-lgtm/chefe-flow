@@ -36,7 +36,7 @@ export const ThemeToggle = () => {
       aria-label={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
     >
       {isDark ? (
-        <Sun className="w-4 h-4 text-amber-400 fill-amber-400/20" />
+        <Sun className="w-4 h-4 text-cyan-400 fill-cyan-400/20" />
       ) : (
         <Moon className="w-4 h-4 text-slate-900 fill-slate-900/20" />
       )}

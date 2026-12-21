@@ -49,7 +49,7 @@ export function AgendaAdmin() {
                       a.status === "confirmado"
                         ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30"
                         : a.status === "pendente"
-                          ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30"
+                          ? "bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-400/30"
                           : "bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/30"
                     }`}
                   >
@@ -87,7 +87,7 @@ export function AgendaAdmin() {
                         "noopener,noreferrer",
                       );
                     }}
-                    className="rounded-xl bg-amber-500/15 px-2 py-1.5 text-amber-300 ring-1 ring-amber-400/30"
+                    className="rounded-xl bg-cyan-500/15 px-2 py-1.5 text-cyan-300 ring-1 ring-cyan-400/30"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
                   </button>

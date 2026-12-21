@@ -144,7 +144,7 @@ export function Cena3D({
     const PELO_ESCURO: RGB = [0.3, 0.33, 0.42];
     const CREME: RGB = [0.95, 0.9, 0.8];
     const ROUPA: RGB = [0.08, 0.1, 0.16];
-    const DETALHE: RGB = [0.95, 0.65, 0.15];
+    const DETALHE: RGB = [0.1, 0.55, 1];
 
     const cenaEstatica = (): number[] => {
       const v: number[] = [];
@@ -223,7 +223,7 @@ export function Cena3D({
       box(v, 0.1, y, 0.18, 0.22, 0.52, 0.26, ROUPA);
       box(v, -0.34, y, 0.34, 0.28, 0.13, 0.34, CREME);
       box(v, 0.08, y, 0.34, 0.28, 0.13, 0.34, CREME);
-      // tronco (jaqueta) + faixa dourada
+      // tronco (jaqueta) + faixa azul elétrica
       box(v, -0.44, y + 0.5, 0.1, 0.88, 0.78, 0.46, ROUPA);
       box(v, -0.44, y + 0.86, 0.57, 0.88, 0.1, 0.03, DETALHE);
       box(v, -0.1, y + 0.5, 0.57, 0.2, 0.78, 0.03, CREME);

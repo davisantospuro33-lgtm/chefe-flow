@@ -347,7 +347,7 @@ function Painel() {
                         "noopener,noreferrer",
                       );
                     }}
-                    className="flex items-center justify-center gap-1 rounded-xl bg-amber-500/15 px-2 py-2 text-[11px] font-bold text-amber-300 ring-1 ring-amber-400/30"
+                    className="flex items-center justify-center gap-1 rounded-xl bg-cyan-500/15 px-2 py-2 text-[11px] font-bold text-cyan-300 ring-1 ring-cyan-400/30"
                   >
                     <MessageCircle className="h-3.5 w-3.5" /> Remarcar
                   </motion.button>
@@ -445,7 +445,7 @@ function Painel() {
       {/* Pessoas no Salão — ajuste rápido */}
       <section className="mt-4 glass rounded-3xl p-5">
         <div className="mb-1 flex items-center gap-2">
-          <Users className="h-4 w-4 text-amber-300" />
+          <Users className="h-4 w-4 text-cyan-300" />
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             📍 Pessoas no Salão Agora (sofá)
           </p>
@@ -466,7 +466,7 @@ function Painel() {
             <Minus className="h-6 w-6" />
           </motion.button>
           <div className="min-w-[80px] text-center">
-            <div className="text-5xl font-black tabular-nums leading-none text-amber-300">
+            <div className="text-5xl font-black tabular-nums leading-none text-cyan-300">
               {pessoasNoSalao}
             </div>
             <div className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -479,7 +479,7 @@ function Painel() {
               setPessoasNoSalao(pessoasNoSalao + 1);
               toast("Salão: +1");
             }}
-            className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-500 to-rose-500 text-white shadow-lg"
+            className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-cyan-500 to-rose-500 text-white shadow-lg"
           >
             <Plus className="h-6 w-6" />
           </motion.button>
@@ -715,7 +715,7 @@ function EditorPerfil({ secao }: { secao: "identidade" | "servicos" | "ambiente"
           {servicos.map((sv) => (
             <div key={sv.id}>
               <button type="button" onClick={() => setServicoAberto(servicoAberto === sv.id ? null : sv.id)} className="flex w-full items-center justify-between py-3 text-left">
-                <span><span className="block text-sm font-black">{sv.nome || "Novo serviço"}</span><span className="block text-[11px] text-muted-foreground">{sv.tempoMin} min · R$ {sv.preco || "0,00"}</span>{orientacaoServico(sv) && <span className="mt-0.5 block text-[11px] font-semibold text-amber-300/90">{orientacaoServico(sv)}</span>}</span>
+                <span><span className="block text-sm font-black">{sv.nome || "Novo serviço"}</span><span className="block text-[11px] text-muted-foreground">{sv.tempoMin} min · R$ {sv.preco || "0,00"}</span>{orientacaoServico(sv) && <span className="mt-0.5 block text-[11px] font-semibold text-cyan-300/90">{orientacaoServico(sv)}</span>}</span>
                 <span className="text-muted-foreground">{servicoAberto === sv.id ? "⌄" : "›"}</span>
               </button>
               {servicoAberto === sv.id && (

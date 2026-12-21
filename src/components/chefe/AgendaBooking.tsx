@@ -162,10 +162,10 @@ export function AgendaBooking() {
       >
         <div className="rounded-[calc(1.5rem-1.5px)] glass-strong p-5">
           <div className="mb-3 flex items-center gap-2">
-            <CalendarDays className={`h-4 w-4 ${confirmed ? "text-emerald-300" : "text-amber-300"}`} />
+            <CalendarDays className={`h-4 w-4 ${confirmed ? "text-emerald-300" : "text-cyan-300"}`} />
             <p
               className={`text-[11px] font-black uppercase tracking-widest ${
-                confirmed ? "text-emerald-300" : "text-amber-300"
+                confirmed ? "text-emerald-300" : "text-cyan-300"
               }`}
             >
               {confirmed ? "Seu horário está confirmado" : "Aguardando confirmação do CHEFE"}

@@ -333,7 +333,7 @@ export function StoriesManager() {
                         whileTap={{ scale: 0.97 }}
                         disabled={uploading}
                         onClick={() => highlightCoverInput.current?.click()}
-                        className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-400 hover:bg-amber-500/30 disabled:opacity-50 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-cyan-500/20 px-3 py-2 text-xs font-bold text-cyan-400 hover:bg-cyan-500/30 disabled:opacity-50 transition-colors"
                       >
                         <Upload className="h-3 w-3" />
                         Capa

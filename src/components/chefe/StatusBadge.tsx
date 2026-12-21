@@ -18,9 +18,9 @@ export function StatusBadge() {
     },
     busy: {
       label: "LOTADO · APENAS ENCAIXE",
-      color: "bg-amber-500",
-      textColor: "text-amber-400",
-      borderColor: "border-amber-500/30",
+      color: "bg-cyan-500",
+      textColor: "text-cyan-400",
+      borderColor: "border-cyan-500/30",
     },
     break: {
       label: "PAUSA RÁPIDA · VOLTA EM BREVE",

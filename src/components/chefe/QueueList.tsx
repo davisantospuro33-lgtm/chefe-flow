@@ -106,7 +106,7 @@ export function QueueList({ compact = false }: Props) {
           </ul>
         )}
 
-        <button className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 py-1 text-[9px] font-black uppercase tracking-wider text-white shadow-sm active:scale-95 transition-transform">
+        <button className="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-rose-500 py-1 text-[9px] font-black uppercase tracking-wider text-white shadow-sm active:scale-95 transition-transform">
           Pedir Encaixe ➔
         </button>
       </div>

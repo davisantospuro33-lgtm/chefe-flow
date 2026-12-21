@@ -24,7 +24,7 @@ export function Reviews() {
                     key={i}
                     className={`h-3 w-3 ${
                       i < Math.round(r.rating)
-                        ? "fill-amber-400 text-amber-400"
+                        ? "fill-cyan-400 text-cyan-400"
                         : "text-muted-foreground/30"
                     }`}
                   />

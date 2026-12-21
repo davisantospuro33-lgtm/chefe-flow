@@ -25,9 +25,9 @@ export const STATUS_CONFIG = {
     label: "EM PAUSA RÁPIDA",
     title: "Chefe deu uma pausa rápida.",
     sub: "Volto em breve (10 a 20 min). Você já pode entrar na fila ou agendar seu horário.",
-    dot: "bg-amber-400",
-    text: "text-amber-300",
-    badge: "bg-gradient-to-r from-amber-500/20 to-amber-400/5 ring-1 ring-amber-500/30",
+    dot: "bg-cyan-400",
+    text: "text-cyan-300",
+    badge: "bg-gradient-to-r from-cyan-500/20 to-cyan-400/5 ring-1 ring-cyan-500/30",
   },
   closed: {
     label: "EXPEDIENTE ENCERRADO",

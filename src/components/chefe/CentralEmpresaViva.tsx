@@ -23,8 +23,8 @@ const ROTULO_STATUS: Record<string, string> = {
 
 const COR_STATUS: Record<string, string> = {
   available: "bg-emerald-400",
-  busy: "bg-amber-400",
-  break: "bg-yellow-300",
+  busy: "bg-cyan-400",
+  break: "bg-cyan-300",
   closed: "bg-zinc-500",
 };
 
@@ -108,6 +108,20 @@ export function CentralEmpresaViva({ onAbrirChat, onIr }: Props) {
       : "Configuração do espaço completa.",
   ];
 
+  // ORDEM 126: "o que fazer agora" — uma prioridade, dados reais.
+  const stage = useChefeStore((s) => s.stage);
+  const solicitacoesAgenda = agenda.filter((a) => a.status === "pendente");
+  const agoraAcao =
+    solicitacoesAgenda.length + pendentes.length > 0
+      ? { texto: `${solicitacoesAgenda.length + pendentes.length} solicitação(ões) aguardando sua decisão`, destino: { tab: "tela2" } as DestinoPainel }
+      : stage > 0
+        ? { texto: `Atendimento em andamento${queue[0] ? ` · próximo: ${queue[0].name}` : ""}`, destino: { tab: "tela2" } as DestinoPainel }
+        : queue.length > 0
+          ? { texto: `Chamar o próximo: ${queue[0].name}`, destino: { tab: "tela2" } as DestinoPainel }
+          : proximaAgenda
+            ? { texto: `Próximo confirmado às ${new Date(proximaAgenda.scheduledAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} — ${proximaAgenda.name}`, destino: { tab: "tela2" } as DestinoPainel }
+            : { texto: status === "closed" ? "Expediente encerrado — nada pendente" : "Tudo em dia — nenhum cliente aguardando", destino: { tab: "tela2" } as DestinoPainel };
+
   const metricas = [
     {
       icone: Users,
@@ -152,7 +166,7 @@ export function CentralEmpresaViva({ onAbrirChat, onIr }: Props) {
       <div className="relative">
         <Cena3D altura={300} />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-zinc-950 to-transparent" aria-hidden />
-        <p className="absolute left-5 top-4 text-[10px] font-black uppercase tracking-[.28em] text-amber-200/90 drop-shadow">Sua empresa viva · ao vivo</p>
+        <p className="absolute left-5 top-4 text-[10px] font-black uppercase tracking-[.28em] text-cyan-200/90 drop-shadow">Sua empresa viva · ao vivo</p>
       </div>
       <div className="relative p-5 pb-4">
         <div className="flex items-start gap-4">
@@ -264,9 +278,9 @@ export function CentralEmpresaViva({ onAbrirChat, onIr }: Props) {
             className="mt-3 flex gap-2 border-t border-white/[0.07] pt-3"
           >
             {[
-              { rotulo: "Vitrine", destino: { tab: "tela1" } as DestinoPainel },
-              { rotulo: "Operação", destino: { tab: "tela2" } as DestinoPainel },
-              { rotulo: "Acompanhar", destino: { tab: "tela3" } as DestinoPainel },
+              { rotulo: "Vitrine", destino: { tab: "tela1" } as const },
+              { rotulo: "Operação", destino: { tab: "tela2" } as const },
+              { rotulo: "Acompanhar", destino: { tab: "tela3" } as const },
             ].map((a) => (
               <button
                 key={a.rotulo}

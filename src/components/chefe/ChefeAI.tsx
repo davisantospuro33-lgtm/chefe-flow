@@ -115,7 +115,7 @@ export function ChefeAI() {
       {/* Header do Cérebro */}
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-xl bg-amber-500/20 text-amber-400">
+          <div className="grid h-8 w-8 place-items-center rounded-xl bg-cyan-500/20 text-cyan-400">
             <Sparkles className="h-4 w-4 text-black" />
           </div>
           <div>
@@ -142,8 +142,8 @@ export function ChefeAI() {
             <div
               className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] ${
                 msg.sender === "user"
-                  ? "bg-amber-500 text-black font-bold"
-                  : "bg-amber-500/20 text-amber-400"
+                  ? "bg-cyan-500 text-black font-bold"
+                  : "bg-cyan-500/20 text-cyan-400"
               }`}
             >
               {msg.sender === "user" ? <User className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
@@ -152,7 +152,7 @@ export function ChefeAI() {
             <div
               className={`max-w-[85%] rounded-2xl p-3 ${
                 msg.sender === "user"
-                  ? "bg-amber-500 text-black font-medium"
+                  ? "bg-cyan-500 text-black font-medium"
                   : "bg-white/[0.07] text-white border border-white/10"
               }`}
             >
@@ -179,11 +179,11 @@ export function ChefeAI() {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSend()}
           placeholder="Peça encaixe, pergunte a fila..."
-          className="flex-1 rounded-2xl bg-white/5 border border-white/10 px-3 py-2 text-xs text-white placeholder:text-muted-foreground focus:outline-none focus:border-amber-500/50"
+          className="flex-1 rounded-2xl bg-white/5 border border-white/10 px-3 py-2 text-xs text-white placeholder:text-muted-foreground focus:outline-none focus:border-cyan-500/50"
         />
         <button
           onClick={handleSend}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-500 text-black hover:bg-amber-400 transition-colors"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-cyan-500 text-black hover:bg-cyan-400 transition-colors"
         >
           <Send className="h-4 w-4" />
         </button>

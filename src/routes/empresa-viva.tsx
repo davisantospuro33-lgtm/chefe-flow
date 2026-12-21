@@ -197,19 +197,19 @@ function EmpresaViva() {
           aria-hidden
         />
         <header className="absolute inset-x-0 top-0 p-5">
-          <p className="text-[10px] font-black uppercase tracking-[.3em] text-amber-200/90">
+          <p className="text-[10px] font-black uppercase tracking-[.3em] text-cyan-200/90">
             CEO CHEFE
           </p>
           <h1 className="mt-1 text-4xl font-black leading-none tracking-tight">
             Empresa
             <br />
-            Viva<span className="text-amber-400">.</span>
+            Viva<span className="text-cyan-400">.</span>
           </h1>
           <p className="mt-2 text-sm font-semibold text-white/85">
             {profile.brandName || "Seu negócio"} · {ROTULO_STATUS[status]}
           </p>
           {!syncConectado && (
-            <p className="mt-1 inline-block rounded-full bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-200 ring-1 ring-amber-400/40">
+            <p className="mt-1 inline-block rounded-full bg-cyan-500/20 px-2.5 py-1 text-[11px] font-bold text-cyan-200 ring-1 ring-cyan-400/40">
               Sincronização ao vivo reconectando — dados podem estar desatualizados
             </p>
           )}
@@ -240,7 +240,7 @@ function EmpresaViva() {
         </nav>
       </div>
       <section aria-live="polite" className="px-5 pt-2">
-        <p className="text-[10px] font-black uppercase tracking-[.28em] text-amber-200/80">
+        <p className="text-[10px] font-black uppercase tracking-[.28em] text-cyan-200/80">
           Estação ativa
         </p>
         <h2 className="mt-1 text-3xl font-black tracking-tight">{estacao}</h2>
@@ -253,7 +253,7 @@ function EmpresaViva() {
           Falar com seu assistente
         </button>
         <div className="mt-6">
-          <p className="text-[10px] font-black uppercase tracking-[.28em] text-amber-200/80">
+          <p className="text-[10px] font-black uppercase tracking-[.28em] text-cyan-200/80">
             Comando ao Lobinho
           </p>
           <div className="mt-2 flex gap-2">
