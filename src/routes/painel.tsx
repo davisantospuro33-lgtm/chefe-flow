@@ -67,6 +67,7 @@ function Painel() {
   const [tela1Tab, setTela1Tab] = useState<Tela1Tab>("maozinha");
   const [socialAberto, setSocialAberto] = useState<null | "stories" | "destaques">(null);
   const [chatAberto, setChatAberto] = useState(false);
+  const [area, setArea] = useState<"operacao" | "conversas" | "gestao">("operacao");
   const highlights = useChefeStore((s) => s.highlights);
   const status = useChefeStore((s) => s.status);
   const setStatus = useChefeStore((s) => s.setStatus);
@@ -119,8 +120,17 @@ function Painel() {
         }}
       />
 
-      <CaixaEntrada />
-      <GestaoPrecision />
+      {/* ORDEM 136: operação, conversas e gestão não disputam a mesma tela */}
+      <nav aria-label="Áreas do painel" className="mx-auto mb-2 flex w-full max-w-md gap-1 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10">
+        {([["operacao","Operação"],["conversas","Conversas"],["gestao","Gestão"]] as const).map(([id,rotulo]) => (
+          <button key={id} type="button" onClick={() => setArea(id)}
+            className={`flex-1 rounded-full py-2.5 text-sm font-black transition ${area === id ? "bg-blue-600 text-white" : "text-zinc-400"}`}>
+            {rotulo}
+          </button>
+        ))}
+      </nav>
+      {area === "conversas" && <CaixaEntrada />}
+      {area === "gestao" && <GestaoPrecision />}
 
       <div className="mb-4 flex items-center gap-2">
         <h2 className="max-w-[9rem] truncate text-xl font-black tracking-wider uppercase">{profile.brandName || "CHEFE"}</h2>
@@ -162,12 +172,12 @@ function Painel() {
         </div>
       )}
 
-      <RecepcaoProfissional
+      {area === "gestao" && (<RecepcaoProfissional
         onIr={(destino) => {
           setTab(destino.tab);
           if (destino.tela1Tab) setTela1Tab(destino.tela1Tab);
         }}
-      />
+      />)}
 
       {/* ORDEM 92: assistente protagonista no painel, mesmo chat contextual da vitrine */}
       <button
