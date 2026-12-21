@@ -10,6 +10,7 @@ import { RelogioOperacional } from "@/components/chefe/RelogioOperacional";
 import { AgentesEspecializados } from "@/components/chefe/AgentesEspecializados";
 import { RecepcaoProfissional } from "@/components/chefe/RecepcaoProfissional";
 import { CentralEmpresaViva } from "@/components/chefe/CentralEmpresaViva";
+import { GestaoPrecision } from "@/components/chefe/GestaoPrecision";
 import { CEOChefeChat } from "@/components/chefe/CEOChefeChat";
 import { Component, type ReactNode } from "react";
 class BlocoSeguro extends Component<{ nome: string; children: ReactNode }, { erro: string }> {
@@ -116,6 +117,8 @@ function Painel() {
           );
         }}
       />
+
+      <GestaoPrecision />
 
       <div className="mb-4 flex items-center gap-2">
         <h2 className="max-w-[9rem] truncate text-xl font-black tracking-wider uppercase">{profile.brandName || "CHEFE"}</h2>
