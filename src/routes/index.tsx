@@ -20,6 +20,7 @@ import { useChefeStore } from '@/lib/chefe-store'
 import { PostsReelsCarousel } from '@/components/chefe/PostsReelsCarousel'
 import { TelaPerfilFeed } from '@/components/chefe/TelaPerfilFeed';
 import { JornadaCliente } from '@/components/chefe/JornadaCliente';
+import { AberturaVitrine } from '@/components/chefe/AberturaVitrine';
 import { ClientAuthGate } from '@/components/chefe/ClientAuthGate'
 export const Route = createFileRoute('/')({
   component: IndexGated,
@@ -54,7 +55,7 @@ function Index() {
       <InstallBanner />
 
       {/* 🏠 TELA 1 — PERFIL & FEED */}
-      {tab === 'home' && <TelaPerfilFeed mediaSlot={<PostsReelsCarousel />} onOpenChat={() => setChatOpen(true)} onSolicitar={() => setTab('copiloto')} />}
+      {tab === 'home' && (<><AberturaVitrine onSolicitar={() => setTab('copiloto')} /><TelaPerfilFeed mediaSlot={<PostsReelsCarousel />} onOpenChat={() => setChatOpen(true)} onSolicitar={() => setTab('copiloto')} /></>)}
 
       {/* 👨‍✈️ TELA 2 — CO-PILOTO (STATUS, FILA, AGENDA, MAPA) */}
       {tab === 'copiloto' && (
