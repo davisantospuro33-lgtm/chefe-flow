@@ -1,6 +1,7 @@
 import { useChefeStore } from "@/lib/chefe-store";
 import { statusEfetivo } from "@/lib/status-expediente";
-import { servicoCompleto } from "@/lib/servicos-validacao";
+import { servicoCompleto, precoNumero } from "@/lib/servicos-validacao";
+import { useState } from "react";
 
 /**
  * ORDEM 130 — jornada do cliente PRECISION EXPERIENCE.
@@ -18,6 +19,7 @@ export function JornadaCliente({ etapa }: { etapa: "atendimento" | "acompanhar" 
     profile.serviceDays, profile.origemSalva.expediente,
   );
   const servicos = (profile.servicosLista ?? []).filter(servicoCompleto);
+  const [pessoas, setPessoas] = useState(1);
   const pendentes = agenda.filter((a) => a.status === "pendente").length;
   const confirmados = agenda.filter((a) => a.status === "confirmado").length;
 
@@ -47,6 +49,25 @@ export function JornadaCliente({ etapa }: { etapa: "atendimento" | "acompanhar" 
           ? `${servicos[0].nome} · R$ ${servicos[0].preco} · ${servicos[0].tempoMin} min.`
           : "Serviços em cadastro."}
       </p>
+
+      {etapa === "atendimento" && servicos[0] && (
+        <div className="mt-4 rounded-2xl bg-white/[0.04] px-4 py-4 ring-1 ring-white/10">
+          <p className="text-sm font-bold text-white">Quantas pessoas serão atendidas?</p>
+          <div className="mt-3 flex gap-2">
+            {[1, 2, 3].map((n) => (
+              <button key={n} type="button" onClick={() => setPessoas(n)}
+                className={`flex-1 rounded-xl py-2.5 font-black ${pessoas === n ? "bg-blue-600 text-white" : "bg-white/10 text-zinc-300"}`}>
+                {n} {n === 1 ? "pessoa" : "pessoas"}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-sm text-zinc-300">
+            {servicos[0].nome} × {pessoas} · <strong className="text-white">{pessoas * servicos[0].tempoMin} min</strong> ·{" "}
+            <strong className="text-cyan-300">R$ {(pessoas * precoNumero(servicos[0].preco)).toFixed(2).replace(".", ",")}</strong>
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">Solicitar não confirma horário — a confirmação vem do profissional após verificar a capacidade.</p>
+        </div>
+      )}
 
       <ol className="mt-5 space-y-0">
         {passos.map((p, i) => (
